@@ -90,7 +90,6 @@ Fix: What to change
 
 - **ASP.NET Core**: Giraffe or Saturn handlers, model validation, auth policies, middleware order
 - **EF Core**: Migration safety, eager loading, `AsNoTracking` for reads
-- **Fable**: Elmish architecture, message handling completeness, view function purity
 
 ## Reference
 

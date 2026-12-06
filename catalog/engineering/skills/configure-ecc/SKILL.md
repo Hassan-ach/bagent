@@ -70,14 +70,12 @@ Prefer the plugin-bundled setup script. Substitute the two selected values and
 include `--move-scope` only for a scope migration:
 
 ```bash
-node "$CLAUDE_PLUGIN_ROOT/scripts/setup.js" --mode claude-plugin \
   --scope <scope> --hooks <hooks> [--move-scope] --dry-run --json
 ```
 
 If `$CLAUDE_PLUGIN_ROOT` is unavailable, use the published npm package:
 
 ```bash
-npx --yes --package ecc-universal ecc setup --mode claude-plugin \
   --scope <scope> --hooks <hooks> [--move-scope] --dry-run --json
 ```
 
@@ -92,14 +90,12 @@ After confirmation, rerun the same route without `--dry-run`. Keep every choice
 explicit and request JSON so success can be checked deterministically:
 
 ```bash
-node "$CLAUDE_PLUGIN_ROOT/scripts/setup.js" --mode claude-plugin \
   --scope <scope> --hooks <hooks> [--move-scope] --yes --json
 ```
 
 Fallback:
 
 ```bash
-npx --yes --package ecc-universal ecc setup --mode claude-plugin \
   --scope <scope> --hooks <hooks> [--move-scope] --yes --json
 ```
 
@@ -134,7 +130,6 @@ recovery instead. After verified changes, tell the user to run
 
 Inventory with `codex plugin marketplace list --json` and
 `codex plugin list --available --json`. Codex's native plugin command has no
-Claude-style `user | project | local` selector. Codex native plugins do support
 provider-specific hooks, but Codex requires explicit trust for them. Let Codex
 show that trust decision; do not ask the Claude four-profile hook question or
 claim those profiles map to Codex.

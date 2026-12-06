@@ -54,9 +54,9 @@ final class ItemListViewModel {
 
 ```swift
 struct ItemListView: View {
-    @State private var viewModel: ItemListViewModel
+    @State private var view
 
-    init(viewModel: ItemListViewModel = ItemListViewModel()) {
+    init(view = ItemListViewModel()) {
         _viewModel = State(initialValue: viewModel)
     }
 
@@ -232,11 +232,11 @@ Use `#Preview` macro with inline mock data for fast iteration:
 
 ```swift
 #Preview("Empty state") {
-    ItemListView(viewModel: ItemListViewModel(repository: EmptyMockRepository()))
+    ItemListView(view(repository: EmptyMockRepository()))
 }
 
 #Preview("Loaded") {
-    ItemListView(viewModel: ItemListViewModel(repository: PopulatedMockRepository()))
+    ItemListView(view(repository: PopulatedMockRepository()))
 }
 ```
 

@@ -10,10 +10,6 @@ tags:
     - rules
     - rust
 compatibility:
-    harnesses:
-        - name: ecc
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - security.md

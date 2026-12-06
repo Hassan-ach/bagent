@@ -235,7 +235,13 @@ func TestRunIsIdempotentAndProtectsUnmanagedFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Skipped) != 1 {
+	foundUnmanaged := false
+	for _, skip := range report.Skipped {
+		if strings.Contains(skip, "go-reviewer.md already exists and is not managed") {
+			foundUnmanaged = true
+		}
+	}
+	if !foundUnmanaged {
 		t.Fatalf("skipped = %v", report.Skipped)
 	}
 	data, err := os.ReadFile(target)

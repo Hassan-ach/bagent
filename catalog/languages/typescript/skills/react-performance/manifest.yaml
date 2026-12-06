@@ -10,13 +10,7 @@ tags:
     - skill
     - typescript
 compatibility:
-    harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
+    harnesses: []
 files:
     - SKILL.md
 requirements:

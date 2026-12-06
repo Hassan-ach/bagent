@@ -176,8 +176,8 @@ end
 ```ruby
 # app/forms/signup_form.rb
 class SignupForm
-  include ActiveModel::Model
-  include ActiveModel::Attributes
+  include Active
+  include Active
 
   attribute :email, :string
   attribute :password, :string

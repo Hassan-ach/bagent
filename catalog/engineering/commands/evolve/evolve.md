@@ -1,5 +1,3 @@
-<!-- claude-code: name: evolve -->
-<!-- claude-code: command: true -->
 
 # Evolve Command
 
@@ -162,7 +160,7 @@ evolved_from:
 ---
 name: debugger
 description: Systematic debugging agent
-model: sonnet
+
 evolved_from:
   - debug-check-logs
   - debug-isolate

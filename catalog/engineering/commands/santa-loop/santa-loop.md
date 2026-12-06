@@ -4,7 +4,6 @@ Adversarial dual-review convergence loop using the santa-method skill. Two indep
 
 ## Purpose
 
-Run two independent reviewers (Claude Opus + an external model) against the current task output. Both must return NICE before the code is pushed. If either returns NAUGHTY, fix all flagged issues, commit, and re-run fresh reviewers — up to 3 rounds.
 
 ## Usage
 
@@ -60,7 +59,6 @@ The verdict gate (Step 4) maps these to NICE/NAUGHTY: both PASS → NICE, either
 
 #### Reviewer A: Claude Agent (always runs)
 
-Launch an Agent (agent `code-reviewer`, model `opencode/claude-opus-5-5`) with the full rubric + all files under review. The prompt must include:
 - The complete rubric
 - All file contents under review
 - "You are an independent quality reviewer. You have NOT seen any other review. Your job is to find problems, not to approve."
@@ -118,7 +116,6 @@ EOF
       ;;
     gemini)
       REVIEWER_PROMPT=$(cat "$PROMPT_FILE")
-      gemini -p "$REVIEWER_PROMPT" -m gemini-2.5-pro
       ;;
     antigravity)
       {
@@ -132,7 +129,6 @@ EOF
 
 The subshell removes its prompt on success, backend or prompt-write failure, and handled HUP/INT/TERM signals, preserving the original failure status. A cleanup-only failure also returns nonzero. Forced termination such as SIGKILL cannot run cleanup; inspect private temp files after an interrupted process. A failed external invocation is not an approval and must not silently become a fallback or proceed to the verdict gate.
 
-**Claude Agent fallback:** If the subshell prints `CLAUDE_FALLBACK`, launch a second `code-reviewer` subagent (agent `code-reviewer`, model `opencode/claude-opus-5-5`) with the rubric and file contents directly. The marker is a dispatch instruction, not a review verdict. Log that both reviewers share the same model family; keep their contexts separate.
 
 In all cases, the reviewer must return the same structured JSON verdict as Reviewer A.
 
@@ -182,7 +178,6 @@ Print the output report (see Output section below).
 ```
 SANTA VERDICT: [NICE / NAUGHTY (escalated)]
 
-Reviewer A (Claude Opus):   [PASS/FAIL]
 Reviewer B ([model used]):  [PASS/FAIL]
 
 Agreement:
@@ -196,8 +191,6 @@ Result:     [PUSHED / ESCALATED TO USER]
 
 ## Notes
 
-- Reviewer A (Claude Opus) always runs — guarantees at least one strong reviewer regardless of tooling.
-- Model diversity is the goal for Reviewer B. Record the actual model/provider reported by the selected backend; the Antigravity wrapper name alone does not establish a different model family. The Claude-only fallback provides context isolation but loses model diversity.
 - Use each backend's maintained model-selection contract. Do not pin a transient Antigravity model ID in this workflow.
 - Request review-only output from every reviewer. Codex uses `--sandbox read-only`; Gemini and Antigravity permissions depend on their installed runtime configuration. The CCG wrapper invocation alone does not guarantee a read-only sandbox.
 - Fresh reviewers each round prevents anchoring bias from prior findings.

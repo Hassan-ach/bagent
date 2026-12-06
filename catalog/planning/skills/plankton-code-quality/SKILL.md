@@ -6,7 +6,6 @@ Integration reference for Plankton (credit: @alxfazio), a write-time code qualit
 
 - You want automatic formatting and linting on every file edit (not just at commit time)
 - You need defense against agents modifying linter configs to pass instead of fixing code
-- You want tiered model routing for fixes (Haiku for simple style, Sonnet for logic, Opus for types)
 - You work with multiple languages (Python, TypeScript, Shell, YAML, JSON, TOML, Markdown, Dockerfile)
 
 ## How It Works
@@ -29,9 +28,6 @@ Phase 2: Collect Violations (JSON)
 Phase 3: Delegate + Verify
 ├─ Spawns claude -p subprocess with violations JSON
 ├─ Routes to model tier based on violation complexity:
-│   ├─ Haiku: formatting, imports, style (E/W/F codes) — 120s timeout
-│   ├─ Sonnet: complexity, refactoring (C901, PLR codes, oxlint complexity) — 300s timeout
-│   └─ Opus: type system, deep reasoning (unresolved-attribute) — 600s timeout
 ├─ Re-runs Phase 1+2 to verify fixes
 └─ Exit 0 if clean, Exit 2 if violations remain (reported to main agent)
 ```
@@ -114,7 +110,6 @@ To use Plankton hooks in your own project:
 | Config protection | — | PreToolUse blocks + Stop hook detection |
 | Package manager | Detection + setup | Enforcement (blocks legacy PMs) |
 | CI integration | — | Pre-commit hooks for git |
-| Model routing | Manual (`/model opus`) | Automatic (violation complexity → tier) |
 
 ### Recommended Combination
 
@@ -157,9 +152,6 @@ Plankton's `.claude/hooks/config.json` controls all behavior:
   },
   "subprocess": {
     "tiers": {
-      "haiku":  { "timeout": 120, "max_turns": 10 },
-      "sonnet": { "timeout": 300, "max_turns": 10 },
-      "opus":   { "timeout": 600, "max_turns": 15 }
     },
     "volume_threshold": 5
   }
@@ -177,7 +169,7 @@ Plankton's `.claude/hooks/config.json` controls all behavior:
 |----------|---------|
 | `HOOK_SKIP_SUBPROCESS=1` | Skip Phase 3, report violations directly |
 | `HOOK_SUBPROCESS_TIMEOUT=N` | Override tier timeout |
-| `HOOK_DEBUG_MODEL=1` | Log model selection decisions |
+| `HOOK_DEBUG_` | Log model selection decisions |
 | `HOOK_SKIP_PM=1` | Bypass package manager enforcement |
 
 ## References
@@ -234,7 +226,6 @@ Track:
 ## Gabe's addition: oxlint complexity + ratchet ceiling (JS/TS)
 
 Closes the JS/TS gap in the model-routing table above. Python complexity (ruff C901,
-PLR) already routes to Sonnet. JS/TS had no equivalent rule turned on by default.
 
 ### Turn on oxlint's `complexity` rule when using it
 
@@ -272,7 +263,6 @@ Add oxlint `complexity` violations to the same row as the existing Python entry 
 Phase 3 subprocess table:
 
 ```
-├─ Sonnet: complexity, refactoring (C901, PLR codes, oxlint complexity), 300s timeout
 ```
 
 Same tier as Python's C901/PLR. A complexity violation is a refactoring job either way,

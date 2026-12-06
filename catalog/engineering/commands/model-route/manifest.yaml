@@ -9,12 +9,6 @@ tags:
     - engineering
     - opencode
 compatibility:
-    harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
+    harnesses: []
 files:
     - model-route.md

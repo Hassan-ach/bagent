@@ -1,5 +1,3 @@
-<!-- claude-code: name: promote -->
-<!-- claude-code: command: true -->
 
 # Promote Command
 

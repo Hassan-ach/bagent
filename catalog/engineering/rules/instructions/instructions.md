@@ -2,7 +2,6 @@
 
 This document consolidates the core rules and guidelines from the Claude Code configuration for use with OpenCode.
 
-> **OpenCode V2 translation layer.** The rules below were written for Claude Code. In this OpenCode profile the equivalent names are: tool `bash` → `shell`; tool `task`/subagent → `subagent`; permission `permission` → `permissions` with actions `read`, `edit`, `shell`, `subagent`, `skill`, `execute`; `/compact` → OpenCode auto-compaction (or `/compact` in the TUI when available). When any instruction, command, or skill still uses Claude Code syntax, translate it before acting: `Task`/`subagent_type: "X"` → `subagent` with agent `X` (IDs are lowercase, e.g. `explore`, `code-reviewer`); `TodoWrite` → no todo tool by default, keep the plan in text; `TaskOutput`/`run_in_background: true` → `shell` with `background: true` and wait for the completion notification; `Grep`/`Read`/`Glob` → lowercase `grep`/`read`/`glob`; `mcp__server__tool` → `<server>_<tool>` (for example `mcp__ace-tool__search_context` → `ace-tool_search_context`). Claude Code hook JSON (`hooks/hooks.json`) is **not** executed by OpenCode — ECC behavior comes from `plugins/ecc-hooks.ts` through the V2 plugin API. Do not reference `.claude/` paths, Claude-only frontmatter (`argument-hint`, `allowed-tools`, `disable-model-invocation`), or `mcp__server__tool` names. Skills are advertised by description and loaded on demand — do not assume their bodies are in context.
 
 ## Security Guidelines (CRITICAL)
 
@@ -223,17 +222,14 @@ No user prompt needed:
 
 ### Model Selection Strategy
 
-**Haiku** (90% of Sonnet capability, 3x cost savings):
 - Lightweight agents with frequent invocation
 - Pair programming and code generation
 - Worker agents in multi-agent systems
 
-**Sonnet** (Best coding model):
 - Main development work
 - Orchestrating multi-agent workflows
 - Complex coding tasks
 
-**Opus** (Deepest reasoning):
 - Complex architectural decisions
 - Maximum reasoning requirements
 - Research and analysis tasks

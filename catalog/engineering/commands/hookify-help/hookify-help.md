@@ -2,7 +2,7 @@ Display comprehensive hookify documentation.
 
 ## Hook System Overview
 
-Hookify creates rule files that integrate with Claude Code's hook system to prevent unwanted behaviors.
+Hookify creates rule files that integrate 's hook system to prevent unwanted behaviors.
 ECC's built-in runtime loads these rules automatically while plugin hooks are
 enabled; installing a separate Hookify plugin is not required.
 

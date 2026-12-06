@@ -10,10 +10,6 @@ tags:
     - rules
     - web
 compatibility:
-    harnesses:
-        - name: ecc
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - design-quality.md

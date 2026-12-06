@@ -60,7 +60,31 @@ schemas/                 JSON Schemas for manifests, config and lockfile
 ```
 
 Resource types: `skill`, `agent`, `command`, `rule`, `workflow`, `automation`
-(hooks and plugin runtime code, preserved with all their files).
+(MCP server definitions, hooks and plugin runtime code).
+
+Only automations declare harness compatibility. Skills, agents, commands, rules
+and workflows are plain Markdown and are readable by any harness.
+
+## Harness-specific automations
+
+Automations are stored once, canonically, as their original JSON/TS files. On
+install they are reformatted for the chosen harness:
+
+| Harness | MCP servers | Hooks |
+|---|---|---|
+| `generic` | `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | Claude, Cursor and Gemini hook files |
+| `claude` | `.mcp.json` (`type` set for remote) | `.claude/settings.json` |
+| `cursor` | `.cursor/mcp.json` | `.cursor/hooks.json` |
+| `gemini` | `.gemini/settings.json` | `.gemini/settings.json` |
+| `codex` | `.codex/config.toml` (`[mcp_servers.*]`) | `.codex/hooks.json` |
+| `opencode` | `opencode.json` (`mcp`) | `.opencode/hooks/README.md` (hooks need a plugin) |
+
+`generic` writes the `mcpServers` shape understood by most clients (Claude Code,
+Cursor, VS Code, Copilot, Kiro) into every common location. JSON outputs are
+deep-merged, so one `settings.json` can hold both `mcpServers` and `hooks`.
+
+Model-specific instructions are stripped on import: lines pinned to a model are
+removed so the catalog never requires a model you may not have.
 
 A canonical resource is `catalog/<category>/<sub>/<type>s/<id>/` containing
 `manifest.yaml`, its harness-free body, and optional supporting files. Bulk-import

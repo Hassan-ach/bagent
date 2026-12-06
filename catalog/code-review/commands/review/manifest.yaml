@@ -9,10 +9,6 @@ tags:
     - command
     - pi
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - review.md

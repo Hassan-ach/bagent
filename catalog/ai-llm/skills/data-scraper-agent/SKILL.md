@@ -45,9 +45,6 @@ schedule   summarises Sheets /
 Build agents to auto-fallback across Gemini models on quota exhaustion:
 
 ```
-gemini-2.0-flash-lite (30 RPM) →
-gemini-2.0-flash (15 RPM) →
-gemini-2.5-flash (10 RPM) →
 gemini-flash-lite-latest (fallback)
 ```
 
@@ -217,14 +214,11 @@ import os, json, time, requests
 _last_call = 0.0
 
 MODEL_FALLBACK = [
-    "gemini-2.0-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash",
     "gemini-flash-lite-latest",
 ]
 
 
-def generate(prompt: str, model: str = "", rate_limit: float = 7.0) -> dict:
+def generate(prompt: str, = "", rate_limit: float = 7.0) -> dict:
     """Call Gemini with auto-fallback on 429. Returns parsed JSON or {}."""
     global _last_call
 
@@ -294,7 +288,6 @@ from ai.client import generate
 def analyse_batch(items: list[dict], context: str = "", preference_prompt: str = "") -> list[dict]:
     """Analyse items in batches. Returns items enriched with AI fields."""
     config = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text())
-    model = config.get("ai", {}).get("model", "gemini-2.5-flash")
     rate_limit = config.get("ai", {}).get("rate_limit_seconds", 7.0)
     min_score = config.get("ai", {}).get("min_score", 0)
     batch_size = config.get("ai", {}).get("batch_size", 5)
@@ -306,7 +299,7 @@ def analyse_batch(items: list[dict], context: str = "", preference_prompt: str =
     for i, batch in enumerate(batches):
         print(f"  [AI] Batch {i + 1}/{len(batches)}...")
         prompt = _build_prompt(batch, context, preference_prompt, config)
-        result = generate(prompt, model=model, rate_limit=rate_limit)
+        result = generate(prompt,, rate_limit=rate_limit)
 
         analyses = result.get("analyses", [])
         for j, item in enumerate(batch):
@@ -619,7 +612,7 @@ feedback:
 # AI settings
 ai:
   enabled: true
-  model: "gemini-2.5-flash"
+
   min_score: 0               # filter out items below this score
   rate_limit_seconds: 7      # seconds between API calls
   batch_size: 5              # items per API call
@@ -719,8 +712,6 @@ soup = BeautifulSoup(doc.html, "lxml")
 | Service | Free Limit | Typical Usage |
 |---|---|---|
 | Gemini Flash Lite | 30 RPM, 1500 RPD | ~56 req/day at 3-hr intervals |
-| Gemini 2.0 Flash | 15 RPM, 1500 RPD | Good fallback |
-| Gemini 2.5 Flash | 10 RPM, 500 RPD | Use sparingly |
 | GitHub Actions | Unlimited (public repos) | ~20 min/day |
 | Notion API | Unlimited | ~200 writes/day |
 | Supabase | 500MB DB, 2GB transfer | Fine for most agents |

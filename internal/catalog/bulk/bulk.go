@@ -8,6 +8,7 @@
 package bulk
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -49,6 +50,7 @@ type Options struct {
 type Report struct {
 	Written    []string          `json:"written"`
 	Skipped    []string          `json:"skipped"`
+	Sanitized  map[string]int    `json:"sanitized,omitempty"`
 	Renamed    map[string]string `json:"renamed"`
 	ByCategory map[string]int    `json:"by_category"`
 	ByType     map[string]int    `json:"by_type"`
@@ -67,6 +69,8 @@ type entry struct {
 	tags        []string
 	bodyName    string // primary markdown file, relative to path for dirs
 	keepName    bool   // preserve the source file name (non-markdown payloads)
+	sanitized   int    // model-specific lines removed from markdown payloads
+	duplicateOf string // id of an already-identical catalog resource
 	categoryFix string // explicit category instead of classification
 
 	id       string
@@ -75,7 +79,7 @@ type entry struct {
 
 // Run imports every matching resource from the configured sources.
 func Run(opts Options) (Report, error) {
-	report := Report{Renamed: map[string]string{}, ByCategory: map[string]int{}, ByType: map[string]int{}}
+	report := Report{Renamed: map[string]string{}, ByCategory: map[string]int{}, ByType: map[string]int{}, Sanitized: map[string]int{}}
 	if opts.OutputDir == "" {
 		return report, errors.New("output directory is required")
 	}
@@ -90,6 +94,10 @@ func Run(opts Options) (Report, error) {
 	if err != nil {
 		return report, err
 	}
+	signatures, err := existingSignatures(opts.OutputDir)
+	if err != nil {
+		return report, err
+	}
 	var entries []entry
 	for _, src := range opts.Sources {
 		if src.Name == "" || src.Root == "" {
@@ -101,16 +109,20 @@ func Run(opts Options) (Report, error) {
 		}
 		entries = append(entries, found...)
 	}
-	assignIDs(entries, &report, index, tracked)
+	assignIDs(entries, &report, index, tracked, signatures)
 	for i := range entries {
 		e := &entries[i]
 		report.ByType[string(e.typ)]++
 		report.ByCategory[e.category]++
+		if e.duplicateOf != "" {
+			report.Skipped = append(report.Skipped, e.relDir()+" is identical to "+e.duplicateOf)
+			continue
+		}
 		if opts.DryRun {
 			report.Written = append(report.Written, e.id)
 			continue
 		}
-		written, skip, err := writeEntry(opts.OutputDir, *e, tracked)
+		written, skip, err := writeEntry(opts.OutputDir, e, tracked)
 		if err != nil {
 			return report, err
 		}
@@ -119,6 +131,9 @@ func Run(opts Options) (Report, error) {
 			continue
 		}
 		report.Written = append(report.Written, e.id)
+		if e.sanitized > 0 {
+			report.Sanitized[e.id] = e.sanitized
+		}
 		tracked.Resources[e.relDir()] = trackedResource{Files: written, Source: e.sourceName, Type: string(e.typ)}
 	}
 	if !opts.DryRun {
@@ -135,8 +150,9 @@ func (e entry) relDir() string {
 	return filepath.ToSlash(filepath.Join(e.category, e.typ.Plural(), e.id))
 }
 
-func assignIDs(entries []entry, report *Report, index map[string]string, tracked trackedFile) {
+func assignIDs(entries []entry, report *Report, index map[string]string, tracked trackedFile, signatures map[string]string) {
 	batchUsed := map[string]bool{}
+	batchSigs := map[string]string{}
 	for i := range entries {
 		e := &entries[i]
 		// An existing id is reusable only when it belongs to a resource this
@@ -155,6 +171,20 @@ func assignIDs(entries []entry, report *Report, index map[string]string, tracked
 		base := normalizeID(e.rawID)
 		if base == "" {
 			base = string(e.typ)
+		}
+		if sig, err := entrySignature(*e); err == nil && sig != "" {
+			if id, ok := signatures[sig]; ok {
+				e.id = id
+				e.category = ""
+				e.duplicateOf = id
+				continue
+			}
+			if id, ok := batchSigs[sig]; ok {
+				e.duplicateOf = id
+				e.id = id
+				continue
+			}
+			batchSigs[sig] = base
 		}
 		id := base
 		if used[id] {
@@ -177,6 +207,59 @@ func assignIDs(entries []entry, report *Report, index map[string]string, tracked
 			e.category = classify(id, e.description, e.tags)
 		}
 	}
+}
+
+// existingSignatures maps a payload signature to the id of the resource that
+// already has that exact payload, so re-imports never create duplicates.
+func existingSignatures(outputDir string) (map[string]string, error) {
+	sigs := map[string]string{}
+	err := filepath.WalkDir(outputDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || d.Name() != manifestName {
+			return nil
+		}
+		dir := filepath.Dir(path)
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var m struct {
+			ID    string   `yaml:"id"`
+			Files []string `yaml:"files"`
+		}
+		if err := yaml.Unmarshal(data, &m); err != nil || m.ID == "" {
+			return nil
+		}
+		h := newHasher()
+		for _, f := range sortedCopy(m.Files) {
+			content, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(f)))
+			if err != nil {
+				return nil
+			}
+			h.add(f, content)
+		}
+		sigs[h.sum()] = m.ID
+		return nil
+	})
+	if os.IsNotExist(err) {
+		return sigs, nil
+	}
+	return sigs, err
+}
+
+// entrySignature hashes the payload an entry would write.
+func entrySignature(e entry) (string, error) {
+	content, _, err := prepareFiles(e)
+	if err != nil {
+		return "", err
+	}
+	h := newHasher()
+	for _, name := range sortedCopy(keys(content)) {
+		h.add(name, content[name])
+	}
+	return h.sum(), nil
 }
 
 // existingIndex maps every id already present in the catalog to its resource
@@ -629,59 +712,41 @@ func classify(id, description string, tags []string) string {
 	return best
 }
 
-func writeEntry(outputDir string, e entry, tracked trackedFile) ([]string, string, error) {
+func writeEntry(outputDir string, e *entry, tracked trackedFile) ([]string, string, error) {
 	relDir := e.relDir()
 	resourceDir := filepath.Join(outputDir, filepath.FromSlash(relDir))
 	previous := map[string]bool{}
 	for _, f := range tracked.Resources[relDir].Files {
 		previous[f] = true
 	}
-	sources, primaryTarget, err := sourceFiles(e)
+	content, primaryTarget, err := prepareFiles(*e)
 	if err != nil {
 		return nil, "", err
 	}
-	for f := range sources {
-		target := filepath.Join(resourceDir, filepath.FromSlash(f))
-		if exists(target) && !previous[f] {
-			return nil, relDir + ": " + f + " already exists and is not managed", nil
+	for name := range content {
+		target := filepath.Join(resourceDir, filepath.FromSlash(name))
+		if exists(target) && !previous[name] {
+			return nil, relDir + ": " + name + " already exists and is not managed", nil
 		}
 	}
-	body := ""
-	if primaryTarget != "" {
-		primarySource := sources[primaryTarget]
-		data, err := os.ReadFile(primarySource)
-		if err != nil {
-			return nil, "", fmt.Errorf("read %s: %w", primarySource, err)
-		}
-		_, body = parseFrontmatter(data)
-	}
-	written := make([]string, 0, len(sources))
-	names := make([]string, 0, len(sources))
-	for name := range sources {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	written := make([]string, 0, len(content))
+	names := sortedCopy(keys(content))
 	for _, name := range names {
-		content, err := os.ReadFile(sources[name])
-		if err != nil {
-			return nil, "", err
-		}
-		if name == primaryTarget {
-			content = []byte(body)
-		}
-		if err := fsx.WriteFile(resourceDir, name, content, 0o644); err != nil {
+		if err := fsx.WriteFile(resourceDir, name, content[name], 0o644); err != nil {
 			return nil, "", err
 		}
 		written = append(written, name)
 	}
 	m := domain.Manifest{
-		ID: e.id, Name: displayName(e), Version: version, Type: e.typ,
-		Category: e.category, Description: description(e), Tags: tags(e),
-		Files:         sortedWithFirst(written, primaryTarget),
-		Compatibility: compatibility(e),
+		ID: e.id, Name: displayName(*e), Version: version, Type: e.typ,
+		Category: e.category, Description: description(*e), Tags: tags(*e),
+		Files: sortedWithFirst(written, primaryTarget),
 	}
 	if lang, ok := language(e.category); ok {
 		m.Requirements.Languages = []string{lang}
+	}
+	if e.typ == domain.TypeAutomation {
+		m.Compatibility = compatibility(*e)
 	}
 	manifestData, err := yaml.Marshal(m)
 	if err != nil {
@@ -701,6 +766,69 @@ func writeEntry(outputDir string, e entry, tracked trackedFile) ([]string, strin
 		return nil, "", err
 	}
 	return written, "", nil
+}
+
+// prepareFiles reads the entry's source payload, strips frontmatter from the
+// primary file and model-specific instructions from markdown, and returns the
+// final file contents plus the primary target name.
+func prepareFiles(e entry) (map[string][]byte, string, error) {
+	sources, primaryTarget, err := sourceFiles(e)
+	if err != nil {
+		return nil, "", err
+	}
+	body := ""
+	if primaryTarget != "" {
+		data, err := os.ReadFile(sources[primaryTarget])
+		if err != nil {
+			return nil, "", fmt.Errorf("read %s: %w", sources[primaryTarget], err)
+		}
+		_, body = parseFrontmatter(data)
+	}
+	out := make(map[string][]byte, len(sources))
+	for name, src := range sources {
+		content, err := os.ReadFile(src)
+		if err != nil {
+			return nil, "", err
+		}
+		if name == primaryTarget {
+			content = []byte(body)
+		}
+		if strings.HasSuffix(name, ".md") {
+			sanitized, _ := stripModelLines(string(content))
+			content = []byte(sanitized)
+		}
+		out[name] = content
+	}
+	return out, primaryTarget, nil
+}
+
+// hasher builds a stable payload signature.
+type hasher struct {
+	parts []string
+}
+
+func newHasher() *hasher { return &hasher{} }
+
+func (h *hasher) add(name string, content []byte) {
+	h.parts = append(h.parts, name+"\x00"+fmt.Sprintf("%x", sha256.Sum256(content)))
+}
+
+func (h *hasher) sum() string {
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(h.parts, "\n"))))
+}
+
+func keys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}
+
+func sortedCopy(values []string) []string {
+	out := append([]string(nil), values...)
+	sort.Strings(out)
+	return out
 }
 
 // sourceFiles maps target file names to absolute source paths and returns the
@@ -748,6 +876,37 @@ func sourceFiles(e entry) (map[string]string, string, error) {
 		sources[f] = filepath.Join(e.path, filepath.FromSlash(f))
 	}
 	return sources, e.bodyName, nil
+}
+
+// modelName matches a token naming a specific model or model family.
+var modelName = regexp.MustCompile(`(?i)\b(opus|sonnet|haiku|fable|gpt-?[0-9][\w.-]*|o[134](-mini)?|gemini[- ]?[0-9][\w.-]*|claude-[\w.-]+|llama[- ]?[0-9][\w.-]*|mistral[\w.-]*|deepseek[\w.-]*|command-r[\w.-]*)\b`)
+
+// modelAssignment matches an inline model pin such as `model: "opencode/x"`.
+var modelAssignment = regexp.MustCompile(`(?i)\(?\s*(with\s+|using\s+)?model[:=]\s*("[^"]*"|'[^']*'|\x60[^\x60]*\x60|[\w./:-]+)`)
+
+// modelPhrase matches "with the Opus model", "runs on Sonnet", "using GPT-5".
+var modelPhrase = regexp.MustCompile(`(?i)\b(with|using|on|via)\s+(the\s+)?(model\s+)?["\x60]?(claude|gpt|gemini|opus|sonnet|haiku|fable|o[134]|llama|mistral|deepseek)[\w./ -]*["\x60]?`)
+
+// stripModelLines removes model-specific instructions from markdown. Inline
+// model pins are cut out first; a line is dropped only when a specific model
+// name still remains after that.
+func stripModelLines(text string) (string, int) {
+	lines := strings.Split(text, "\n")
+	out := make([]string, 0, len(lines))
+	removed := 0
+	for _, line := range lines {
+		clean := modelAssignment.ReplaceAllString(line, "")
+		clean = modelPhrase.ReplaceAllString(clean, "")
+		if modelName.MatchString(clean) {
+			removed++
+			continue
+		}
+		if clean != line {
+			removed++
+		}
+		out = append(out, clean)
+	}
+	return strings.Join(out, "\n"), removed
 }
 
 func displayName(e entry) string {

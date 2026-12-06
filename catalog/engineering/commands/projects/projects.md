@@ -1,5 +1,3 @@
-<!-- claude-code: name: projects -->
-<!-- claude-code: command: true -->
 
 # Projects Command
 

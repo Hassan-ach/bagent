@@ -13,7 +13,6 @@ and cost are possible objectives; thresholds and tradeoffs remain task-specific.
 
 ## Inspiration and Confirmation
 
-- [How we made claude.ai 3x faster in two weeks](https://claude.dev/blog/how-we-made-claude-ai-faster/),
   Raymond Wang, Sam Attard, and Issac G., September 23, 2026. The relevant idea is
   to establish measurements tied to user outcomes, guide changes with benchmarks,
   and check whether the improvement holds in actual use.

@@ -9,7 +9,7 @@ main (trunk)
    └── frontend     → PR #3 (base: api-endpoints)   - top (furthest from trunk)
 ```
 
-The **bottom** of the stack is the branch closest to the trunk, and the **top** is the branch furthest from the trunk. Each branch inherits from the one below it. Navigation commands (`up`, `down`, `top`, `bottom`) follow this model: `up` moves away from trunk, `down` moves toward it.
+The **bottom** of the stack is the branch closest to the trunk, and the **top** is the branch furthest from the trunk. Each branch inherits from the one below it. Navigation commands (`up`, `down`, `top`, `bottom`) follow this moves away from trunk, `down` moves toward it.
 
 ## When to use this skill
 

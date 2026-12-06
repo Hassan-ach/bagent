@@ -51,12 +51,12 @@ class ItemListViewModel(
 
 ```kotlin
 @Composable
-fun ItemListScreen(viewModel: ItemListViewModel = koinViewModel()) {
+fun ItemListScreen(view = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     ItemListContent(
         state = state,
-        onSearch = viewModel::onSearch
+        onSearch = view
     )
 }
 
@@ -92,7 +92,7 @@ fun onEvent(event: ItemListEvent) {
 // In Composable — single lambda instead of many
 ItemListContent(
     state = state,
-    onEvent = viewModel::onEvent
+    onEvent = view
 )
 ```
 

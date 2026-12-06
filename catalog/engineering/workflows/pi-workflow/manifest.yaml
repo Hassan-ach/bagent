@@ -9,10 +9,6 @@ tags:
     - pi
     - workflow
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - workflow-guide.md

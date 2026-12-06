@@ -1,5 +1,3 @@
-<!-- claude-code: allowed-tools: ['Bash', 'Read', 'Write', 'Grep', 'Glob'] -->
-<!-- claude-code: name: skill-create -->
 
 # /skill-create - Local Skill Generation
 

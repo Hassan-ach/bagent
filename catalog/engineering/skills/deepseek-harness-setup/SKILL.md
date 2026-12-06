@@ -1,10 +1,7 @@
-# DeepSeek Harness Setup
 
-Run ECC on the DeepSeek Harness. Full guide: `docs/DEEPSEEK-HARNESS-GUIDE.md`.
 
 ## When to Use
 
-- Installing ECC skills or hooks on a DeepSeek Harness install.
 - Deciding which ECC surfaces work on DSH and which do not.
 - Debugging a DSH session that does not show ECC skills or does not fire ECC hooks.
 
@@ -38,8 +35,6 @@ Run ECC on the DeepSeek Harness. Full guide: `docs/DEEPSEEK-HARNESS-GUIDE.md`.
 
    ```yaml
    - insert:
-       - id: ecc-hooks-claude-code
-         name: "@deepseek-ai/dsh-hooks-claude-code"
          config:
            configPath: /absolute/path/to/hooks-dsh.json
    ```

@@ -9,12 +9,6 @@ tags:
     - command
     - opencode
 compatibility:
-    harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
+    harnesses: []
 files:
     - review-pr.md

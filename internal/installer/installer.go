@@ -5,6 +5,7 @@ package installer
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bagi/bagent/internal/automation"
 	"github.com/bagi/bagent/internal/domain"
 	"github.com/bagi/bagent/internal/fsx"
 	"github.com/bagi/bagent/internal/hash"
@@ -231,11 +233,11 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	desired := map[string]string{}
+	desired := map[string][]byte{}
 	producers := map[string]map[string]bool{}
 	for _, name := range unique(i.harnessNames()) {
-		adapter, ok := i.adapters[name]
-		if !ok {
+		adapter, registered := i.adapters[name]
+		if !registered && name != "generic" {
 			result.Unmanaged = append(result.Unmanaged, "adapter "+name+" is not registered")
 			continue
 		}
@@ -245,10 +247,17 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			if err != nil {
 				return err
 			}
-			if !adapter.Capabilities().Supports(r.Manifest.Type) {
-				continue
+			var outputs []domain.OutputFile
+			if r.Manifest.Type == domain.TypeAutomation {
+				// Automations are reformatted for the chosen harness (or the
+				// generic layout) instead of going through markdown adapters.
+				outputs, err = automation.Render(r, name)
+			} else {
+				if !registered || !adapter.Capabilities().Supports(r.Manifest.Type) {
+					continue
+				}
+				outputs, err = adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
 			}
-			outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
 			if err != nil {
 				return fmt.Errorf("adapter %s rendering %s: %w", name, e.ID, err)
 			}
@@ -256,7 +265,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 				if !out.Managed {
 					continue
 				}
-				desired[out.Path] = string(append([]byte(nil), desired[out.Path]...)) + string(out.Data)
+				desired[out.Path] = mergeContent(desired[out.Path], out.Data)
 				if producers[out.Path] == nil {
 					producers[out.Path] = map[string]bool{}
 				}
@@ -271,7 +280,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 	}
 	sort.Strings(paths)
 	for _, rel := range paths {
-		data := []byte(desired[rel])
+		data := desired[rel]
 		conflict, err := checkWrite(i.root, rel, data, locked, policy)
 		if err != nil {
 			return err
@@ -294,6 +303,52 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 		}
 	}
 	return nil
+}
+
+// mergeContent combines two generations of the same managed file. JSON
+// objects are deep-merged (so settings.json can hold both mcpServers and
+// hooks); everything else is appended in order.
+func mergeContent(existing, incoming []byte) []byte {
+	if len(existing) == 0 {
+		return append([]byte(nil), incoming...)
+	}
+	var a, b map[string]interface{}
+	if json.Unmarshal(existing, &a) == nil && json.Unmarshal(incoming, &b) == nil {
+		merged := deepMerge(a, b)
+		if data, err := json.MarshalIndent(merged, "", "  "); err == nil {
+			return append(data, '\n')
+		}
+	}
+	out := append([]byte(nil), existing...)
+	return append(out, incoming...)
+}
+
+func deepMerge(a, b map[string]interface{}) map[string]interface{} {
+	out := make(map[string]interface{}, len(a)+len(b))
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		existing, ok := out[k]
+		if !ok {
+			out[k] = v
+			continue
+		}
+		em, eok := existing.(map[string]interface{})
+		vm, vok := v.(map[string]interface{})
+		if eok && vok {
+			out[k] = deepMerge(em, vm)
+			continue
+		}
+		ea, eok := existing.([]interface{})
+		va, vok := v.([]interface{})
+		if eok && vok {
+			out[k] = append(ea, va...)
+			continue
+		}
+		out[k] = v
+	}
+	return out
 }
 
 // harnessNames returns the configured harnesses, defaulting to all registered

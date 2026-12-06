@@ -31,7 +31,6 @@ uv run python -m scripts.run ~/.claude/rules/common/testing.md
 uv run python -m scripts.run --dry-run ~/.claude/skills/search-first/SKILL.md
 
 # Custom models
-uv run python -m scripts.run --gen-model haiku --model sonnet <path>
 
 # Long multi-step workflows: raise the per-scenario turn cap and timeout
 uv run python -m scripts.run --max-turns 120 --timeout 2400 <path>

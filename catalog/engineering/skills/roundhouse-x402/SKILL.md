@@ -84,7 +84,7 @@ esac
 }
 ```
 
-Keep the key in an env var — never commit a literal key. Claude Code expands `${VAR}` in `.mcp.json` `command`, `args`, `env`, `url`, and `headers`, so the config above works in a project `.mcp.json` when `ROUNDHOUSE_API_KEY` is set. An unset `${ROUNDHOUSE_API_KEY}` with no default does not stop the file from loading: Claude Code warns and leaves the `${ROUNDHOUSE_API_KEY}` text in place (covered credential names in remote `headers` are read as empty instead). Do not add a `${VAR:-default}`. The check above is what refuses a missing or malformed key, so a placeholder is never sent. Prefer this file over passing the header on the `claude mcp add` command line.
+Keep the key in an env var — never commit a literal key. Claude Code expands `${VAR}` in `.mcp.json` `command`, `args`, `env`, `url`, and `headers`, so the config above works in a project `.mcp.json` when `ROUNDHOUSE_API_KEY` is set. An unset `${ROUNDHOUSE_API_KEY}` with no default does not stop the file from loading: Claude Code warns and leaves the `${ROUNDHOUSE_API_KEY}` text in place (covered credential names in remote `headers` are read as empty instead). Do not add a `${VAR:-default}`. The check above is what refuses a missing or malformed key, so a placeholder is never sent. Prefer this file over passing the header  command line.
 
 Clients that do not expand env vars in config (for example Claude Desktop) must not put `Bearer ${ROUNDHOUSE_API_KEY}` in an `env` block: that block overrides the inherited environment with the literal text, so the bridge never sees the key. Use the client's own secret or input mechanism, or export the full header value in the shell that launches the client and omit `env` from the file:
 

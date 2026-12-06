@@ -9,10 +9,6 @@ tags:
     - ai-llm
     - pi
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - verification.md

@@ -264,8 +264,8 @@ watch(id, (newId) => fetchItem(newId));
 </form>
 
 <!-- v-model -->
-<input v-model="name" />
-<CustomInput v-model="value" v-model:title="title" />
+<input v- />
+<CustomInput v- v-="title" />
 ```
 
 ---

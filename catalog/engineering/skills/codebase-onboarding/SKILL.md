@@ -4,7 +4,7 @@ Systematically analyze an unfamiliar codebase and produce a structured onboardin
 
 ## When to Use
 
-- First time opening a project with Claude Code
+- First time opening a project 
 - Joining a new team or repository
 - User asks "help me understand this codebase"
 - User asks to generate a CLAUDE.md for a project

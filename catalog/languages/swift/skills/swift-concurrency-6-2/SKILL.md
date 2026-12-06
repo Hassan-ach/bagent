@@ -118,7 +118,7 @@ final class StickerModel {
     var selection: [PhotosPickerItem]  // Implicitly @MainActor
 }
 
-extension StickerModel: Exportable {  // Implicitly @MainActor conformance
+extension Sticker {  // Implicitly @MainActor conformance
     func export() {
         photoProcessor.exportAsPNG()
     }

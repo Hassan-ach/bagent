@@ -423,7 +423,7 @@ final class Post extends Model
 
     // Prevent N+1 by restricting lazy loading (optional strict mode)
     // AppServiceProvider::boot()
-    // Model::preventLazyLoading(!app()->isProduction());
+    //(!app()->isProduction());
 }
 ```
 

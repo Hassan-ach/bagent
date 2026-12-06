@@ -16,8 +16,6 @@ Patterns for controlling LLM API costs while maintaining quality. Combines model
 Automatically select cheaper models for simple tasks, reserving expensive models for complex ones.
 
 ```python
-MODEL_SONNET = "claude-sonnet-5"
-MODEL_HAIKU = "claude-haiku-4-5-20251001"
 
 _SONNET_TEXT_THRESHOLD = 10_000  # chars
 _SONNET_ITEM_THRESHOLD = 30     # items
@@ -25,7 +23,7 @@ _SONNET_ITEM_THRESHOLD = 30     # items
 def select_model(
     text_length: int,
     item_count: int,
-    force_model: str | None = None,
+    force_ | None = None,
 ) -> str:
     """Select model based on task complexity."""
     if force_model is not None:
@@ -44,7 +42,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class CostRecord:
-    model: str
+
     input_tokens: int
     output_tokens: int
     cost_usd: float
@@ -134,12 +132,12 @@ def process(text: str, config: Config, tracker: CostTracker) -> tuple[Result, Co
 
     # 3. Call with retry + caching
     response = call_with_retry(lambda: client.messages.create(
-        model=model,
+,
         messages=build_cached_messages(system_prompt, text),
     ))
 
     # 4. Track cost (immutable)
-    record = CostRecord(model=model, input_tokens=..., output_tokens=..., cost_usd=...)
+    record = CostRecord, input_tokens=..., output_tokens=..., cost_usd=...)
     tracker = tracker.add(record)
 
     return parse_result(response), tracker
@@ -149,13 +147,6 @@ def process(text: str, config: Config, tracker: CostTracker) -> tuple[Result, Co
 
 | Model | Input ($/1M tokens) | Output ($/1M tokens) | Relative Cost |
 |-------|---------------------|----------------------|---------------|
-| Haiku 3.5 (legacy) | $0.80 | $4.00 | 0.8x |
-| Haiku 4.5 | $1.00 | $5.00 | 1x |
-| Sonnet 5 | $2.00 | $10.00 | 2x |
-| Sonnet 4.6 | $3.00 | $15.00 | 3x |
-| Opus 4.8 | $5.00 | $25.00 | 5x |
-| Fable 5 / Mythos 5 | $10.00 | $50.00 | 10x |
-| Opus 4.0 / 4.1 (legacy) | $15.00 | $75.00 | 15x |
 
 ## Best Practices
 

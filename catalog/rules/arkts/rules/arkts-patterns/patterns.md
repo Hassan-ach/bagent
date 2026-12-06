@@ -57,7 +57,7 @@ struct UserCard {
 ```typescript
 @ComponentV2
 struct ParentPage {
-  @Provider('userState') userModel: UserModel = new UserModel()
+  @Provider('userState') user = new UserModel()
 
   build() {
     Column() {
@@ -68,7 +68,7 @@ struct ParentPage {
 
 @ComponentV2
 struct ChildComponent {
-  @Consumer('userState') userModel: UserModel = new UserModel()
+  @Consumer('userState') user = new UserModel()
 
   build() {
     Text(this.userModel.name)

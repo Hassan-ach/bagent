@@ -9,10 +9,6 @@ tags:
     - engineering
     - skill
 compatibility:
-    harnesses:
-        - name: agentsmd
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - SKILL.md

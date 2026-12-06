@@ -9,10 +9,6 @@ tags:
     - pi
     - testing
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - test-engineering.md

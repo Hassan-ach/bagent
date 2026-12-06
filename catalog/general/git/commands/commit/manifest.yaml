@@ -10,10 +10,6 @@ tags:
     - git
     - pi
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - commit.md

@@ -10,13 +10,7 @@ tags:
     - opencode
     - rust
 compatibility:
-    harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
+    harnesses: []
 files:
     - rust-build.md
 requirements:

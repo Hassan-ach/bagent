@@ -69,7 +69,7 @@ for(const r of rows)console.log([r.timestamp,r.session_id,r.model,r.input_tokens
 ## Report format
 
 1. Summary: today, yesterday, total, session count.
-2. By model: models ranked by total cost.
+2. By ranked by total cost.
 3. Last seven days: date and cost.
 
 Rely on the precomputed `estimated_cost_usd` values written by the tracker; do

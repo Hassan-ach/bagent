@@ -3,14 +3,14 @@ name: Mcp Servers
 version: 0.1.0
 type: automation
 category: mcp
-description: Imported automation from ecc
+description: Imported automation from opencode
 tags:
     - automation
-    - ecc
     - mcp
+    - opencode
 compatibility:
     harnesses:
-        - name: ecc
+        - name: opencode
           strategy: native
           features:
             - hooks

@@ -39,7 +39,6 @@ pf diff                   # compare builds
 
 ## Companion Claude Code Hook: freeze guard
 
-The project ships a Claude Code plugin, [`platform-factory-guard`](https://github.com/CYPT71/platform-factory/tree/main/integrations/claude-code), that runs next to ECC's own hooks:
 
 | Event | Trigger | Behavior |
 |-------|---------|----------|

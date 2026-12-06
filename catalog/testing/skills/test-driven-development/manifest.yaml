@@ -9,10 +9,6 @@ tags:
     - skill
     - testing
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - SKILL.md

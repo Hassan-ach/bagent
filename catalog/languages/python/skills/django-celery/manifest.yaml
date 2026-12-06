@@ -10,13 +10,7 @@ tags:
     - python
     - skill
 compatibility:
-    harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
+    harnesses: []
 files:
     - SKILL.md
     - references/reliability.md

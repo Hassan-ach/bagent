@@ -25,7 +25,6 @@ Skip when:
 
 ## Scope rule — a step is only emitted if the command can carry it
 
-Every emitted command must carry its step's identity and scope. A command accepts arguments only in the form its own file documents (frontmatter `argument-hint` or a `## Usage` section; `docs/COMMAND-REGISTRY.json` is the generated index). The only form that carries a plan step is a free-form task-description argument, because that argument travels with the command when it is pasted.
 
 **Scope-carrying commands** — accept a free-form task description:
 
@@ -45,7 +44,6 @@ BLOCKED — /<command> cannot carry plan scope; run manually if wanted: <exact d
 
 Blocked steps appear in the overview and per-step output and are excluded from the Batch execution block. This is deliberate: a bare `/update-docs` pasted inside a five-step batch has no machine-readable link to the step it was planned for. The user can still run the manual command themselves; the router just refuses to present an unscoped command as if the step were orchestrated.
 
-This table is a validated snapshot of the command files, not an independent source of truth. `tests/skills/plan-orchestrate-registry.test.js` validates every command named here against `commands/<name>.md` and `docs/COMMAND-REGISTRY.json` and fails when they disagree. If a command file and this skill ever disagree at runtime, the command file wins. A command that has since been retired from `commands/` fails closed like a no-argument command — the step is reported `BLOCKED` and the router never emits a name the command surface no longer has.
 
 ## Task description (scope-carrying commands only)
 

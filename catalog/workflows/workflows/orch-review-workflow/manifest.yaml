@@ -9,10 +9,6 @@ tags:
     - workflow
     - workflows
 compatibility:
-    harnesses:
-        - name: ecc
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - orch-review.workflow.js

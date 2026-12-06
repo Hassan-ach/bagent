@@ -9,10 +9,6 @@ tags:
     - code-review
     - pi
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - code-review.md

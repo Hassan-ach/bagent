@@ -1,5 +1,3 @@
-<!-- claude-code: name: prune -->
-<!-- claude-code: command: true -->
 
 # Prune Pending Instincts
 

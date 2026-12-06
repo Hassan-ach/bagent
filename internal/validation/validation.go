@@ -41,8 +41,10 @@ func Manifest(m domain.Manifest) error {
 		}
 		seen[f] = true
 	}
-	if len(m.Compatibility.Harnesses) == 0 {
-		problems = append(problems, "compatibility.harnesses must not be empty")
+	// Markdown resources are readable by any harness; only automations
+	// (hooks, plugins, MCP configs) carry harness-specific compatibility.
+	if m.Type == domain.TypeAutomation && len(m.Compatibility.Harnesses) == 0 {
+		problems = append(problems, "compatibility.harnesses must not be empty for automations")
 	}
 	for _, h := range m.Compatibility.Harnesses {
 		if strings.TrimSpace(h.Name) == "" {

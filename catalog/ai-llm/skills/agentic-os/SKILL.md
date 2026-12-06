@@ -63,7 +63,7 @@ You never write code directly. You delegate to the right agent and synthesize re
 5. Synthesize and present the result back to the user
 
 ## Model Policies
-- Default model: use the repository or harness default.
+- Default the repository or harness default.
 - @dev tasks: prefer a higher-reasoning model for complex architecture.
 - @researcher tasks: use the configured research-capable model and approved search tools.
 - Cost ceiling: warn before exceeding the project's configured spend threshold.

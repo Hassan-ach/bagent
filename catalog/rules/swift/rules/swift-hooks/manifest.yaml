@@ -10,10 +10,6 @@ tags:
     - rules
     - swift
 compatibility:
-    harnesses:
-        - name: ecc
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - hooks.md

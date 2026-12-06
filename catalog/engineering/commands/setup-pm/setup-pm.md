@@ -1,4 +1,3 @@
-<!-- claude-code: disable-model-invocation: true -->
 
 # Package Manager Setup
 

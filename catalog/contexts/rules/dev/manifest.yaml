@@ -9,10 +9,6 @@ tags:
     - ecc
     - rule
 compatibility:
-    harnesses:
-        - name: ecc
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - dev.md

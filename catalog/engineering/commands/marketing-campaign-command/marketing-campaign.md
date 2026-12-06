@@ -1,4 +1,3 @@
-<!-- claude-code: allowed-tools: ['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch', 'Write'] -->
 
 # /marketing-campaign
 

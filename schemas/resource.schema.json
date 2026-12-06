@@ -3,7 +3,7 @@
   "$id": "https://bagent.local/schemas/resource.schema.json",
   "title": "Canonical resource manifest",
   "type": "object",
-  "required": ["id", "name", "version", "type", "category", "description", "files", "compatibility"],
+  "required": ["id", "name", "version", "type", "category", "description", "files"],
   "additionalProperties": false,
   "properties": {
     "id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"},

@@ -647,8 +647,8 @@ vendor/bin/pest --coverage --min=80
 | `RefreshDatabase` | Reset database between tests |
 | `$this->actingAs($user)` | Authenticate as user |
 | `$this->withToken($token)` | Bearer token auth for APIs |
-| `Model::factory()->create()` | Create model with factory |
-| `Model::factory()->count(5)->create()` | Create multiple records |
+| `()->create()` | Create model with factory |
+| `()->count(5)->create()` | Create multiple records |
 | `Http::fake([...])` | Mock HTTP calls |
 | `Mail::fake()` | Trap sent mail |
 | `Notification::fake()` | Trap sent notifications |

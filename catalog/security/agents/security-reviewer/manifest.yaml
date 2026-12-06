@@ -9,12 +9,6 @@ tags:
     - opencode
     - security
 compatibility:
-    harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
+    harnesses: []
 files:
     - security-reviewer.md

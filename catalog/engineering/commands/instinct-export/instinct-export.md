@@ -1,5 +1,3 @@
-<!-- claude-code: name: instinct-export -->
-<!-- claude-code: command: /instinct-export -->
 
 # Instinct Export Command
 

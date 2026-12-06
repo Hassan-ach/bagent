@@ -10,11 +10,7 @@ tags:
     - general
     - skill
 compatibility:
-    harnesses:
-        - name: agentsmd
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - SKILL.md
     - references/ai-patterns-dictionary.md

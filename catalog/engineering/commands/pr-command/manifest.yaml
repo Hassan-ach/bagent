@@ -9,10 +9,6 @@ tags:
     - engineering
     - pi
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - pr.md

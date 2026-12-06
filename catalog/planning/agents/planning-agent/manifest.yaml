@@ -9,10 +9,6 @@ tags:
     - pi
     - planning
 compatibility:
-    harnesses:
-        - name: pi
-          strategy: degraded
-          features:
-            - frontmatter
+    harnesses: []
 files:
     - planning.md

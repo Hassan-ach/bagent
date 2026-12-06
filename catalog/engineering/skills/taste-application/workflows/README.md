@@ -9,7 +9,6 @@ These importable templates were derived from the September 7, 2026 exports of th
 
 For actual existing-footage passthrough and editorial application, use the local pipeline `--takes` path and `forge.py`; these graph variants are generation paths.
 
-All templates have blank required inputs. Endpoint/model IDs and output paths are preserved from the observed exports, including Seedance reference-to-video and Gemini 2.5 Flash. Their inclusion is **not** evidence of current availability or a successful provider run. Validate live schemas before submission. `generate_audio: false` explicitly disables generated audio on all three application generators. This field was verified in the September 7 live Seedance 2.5 UI export. `audio_urls: []` separately supplies no reference audio. Verify the resulting media streams during delivery checks.
 
 ## Compile application inputs locally
 

@@ -240,7 +240,6 @@ docs/releases/<version>/<plan-or-task-name>.tdd.md
 .claude/tdd/<plan-or-task-name>.tdd.md
 ```
 
-If the repository already uses Claude-specific local artifacts, the `.claude/tdd/` location is also acceptable. Include:
 
 1. **Source plan** - link the `*.plan.md` file if one was used, or state that journeys were derived during this TDD run.
 2. **User journeys** - list the journeys from the plan or the ones written in Step 1.

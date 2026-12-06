@@ -4124,7 +4124,7 @@
       "files": [
         "mcp-servers.json"
       ],
-      "source": "ecc",
+      "source": "opencode",
       "type": "automation"
     },
     "planning/agents/gan-planner": {

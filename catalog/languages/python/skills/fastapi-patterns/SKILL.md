@@ -232,7 +232,7 @@ from app.services.user_service import DuplicateUserError, UserService
 router = APIRouter()
 
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_, status_code=status.HTTP_201_CREATED)
 async def create_user(payload: UserCreate, db: DbDep) -> UserResponse:
     service = UserService(db)
     try:
@@ -241,12 +241,12 @@ async def create_user(payload: UserCreate, db: DbDep) -> UserResponse:
         raise HTTPException(status_code=400, detail="Email already registered")
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me", response_)
 async def get_me(current_user: ActiveUserDep) -> UserResponse:
     return current_user
 
 
-@router.get("/", response_model=UserListResponse)
+@router.get("/", response_)
 async def list_users(
     db: DbDep,
     current_user: ActiveUserDep,
@@ -258,7 +258,7 @@ async def list_users(
     return UserListResponse(total=total, items=users)
 
 
-@router.patch("/{user_id}", response_model=UserResponse)
+@router.patch("/{user_id}", response_)
 async def update_user(
     user_id: int,
     payload: UserUpdate,
@@ -475,7 +475,7 @@ async def create_user(payload: UserCreate, db: DbDep):
     return user
 
 # Good: thin route, transactional service handling.
-@router.post("/users/", response_model=UserResponse, status_code=201)
+@router.post("/users/", response_, status_code=201)
 async def create_user(payload: UserCreate, db: DbDep):
     try:
         return await UserService(db).create(payload)

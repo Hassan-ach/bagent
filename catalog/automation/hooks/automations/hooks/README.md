@@ -168,7 +168,6 @@ Runtime hook profiles:
 - `strict` — enables additional reminders and stricter guardrails.
 
 The Claude plugin exposes the same choices as the personal `hooks_enabled` and
-`hook_profile` settings. Run `ecc setup --mode claude-plugin` to install or
 update the plugin and change those preferences.
 
 ### Hookify Rule Runtime

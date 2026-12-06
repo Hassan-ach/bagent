@@ -1,5 +1,3 @@
-<!-- claude-code: name: instinct-import -->
-<!-- claude-code: command: true -->
 
 # Instinct Import Command
 

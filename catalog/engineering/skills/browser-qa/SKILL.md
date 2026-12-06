@@ -10,7 +10,6 @@
 
 ## How It Works
 
-Uses the browser automation MCP (claude-in-chrome, Playwright, or Puppeteer) to interact with live pages like a real user.
 
 ### Safety first — blast radius (run read-only by default)
 
