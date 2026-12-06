@@ -1,0 +1,13 @@
+id: rust-backend
+name: Rust Backend
+description: Async Rust services with strict error handling, TDD, and PostgreSQL.
+resources:
+  - rust-patterns
+  - rust-testing
+  - tdd-workflow
+  - postgres-patterns
+  - code-review
+  - security-review
+  - git-workflow
+  - specification
+  - planning

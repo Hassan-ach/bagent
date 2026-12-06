@@ -1,0 +1,38 @@
+id: rust-reviewer
+name: Rust Reviewer
+version: 0.1.0
+type: agent
+category: languages/rust
+description: 'Senior Rust code reviewer that checks safety, idiomatic patterns and performance. (source: ECC)'
+tags:
+    - rust
+    - review
+    - safety
+dependencies:
+    - id: rust-patterns
+      version: '>=0.1.0'
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+            - tools
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+            - tools
+        - name: cursor
+          strategy: unsupported
+files:
+    - rust-reviewer.md
+requirements:
+    languages:
+        - rust

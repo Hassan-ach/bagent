@@ -1,0 +1,33 @@
+id: commit
+name: Commit Message
+version: 0.1.0
+type: command
+category: general/git
+description: 'Prepare a Conventional Commit message from the staged changes (source: Pi)'
+tags:
+    - git
+    - commit
+    - conventional-commits
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: cursor
+          strategy: unsupported
+files:
+    - commit.md
+requirements:
+    tools:
+        - git
+dependencies: []

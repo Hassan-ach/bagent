@@ -1,0 +1,14 @@
+id: java-spring-boot
+name: Java Spring Boot
+description: Spring Boot services with JPA, security, clean architecture, and TDD.
+resources:
+  - java-patterns
+  - springboot-patterns
+  - springboot-tdd
+  - tdd-workflow
+  - postgres-patterns
+  - code-review
+  - security-review
+  - git-workflow
+  - specification
+  - planning

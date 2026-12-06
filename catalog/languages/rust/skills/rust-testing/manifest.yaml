@@ -1,0 +1,36 @@
+id: rust-testing
+name: rust-testing
+version: 0.1.0
+type: skill
+category: languages/rust
+description: 'Rust testing patterns including unit tests, integration tests, async testing, property-based testing, mocking, and coverage. Follows TDD methodology. Use when writing Rust tests — unit, integration, async, property-based, or coverage. (source: ECC)'
+tags:
+    - rust
+    - testing
+    - tdd
+dependencies:
+    - id: rust-patterns
+      version: '>=0.1.0'
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: cursor
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - rust

@@ -1,0 +1,32 @@
+id: code-review-rule
+name: Code Review Standards
+version: 0.1.0
+type: rule
+category: code-review
+description: 'Standards defining when and how to conduct code reviews before merging changes. (source: ECC)'
+tags:
+    - review
+    - standards
+    - quality
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: claude
+          strategy: native
+          features:
+            - frontmatter
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: cursor
+          strategy: native
+          features:
+            - frontmatter
+files:
+    - code-review-rule.md
+dependencies: []
+requirements: {}

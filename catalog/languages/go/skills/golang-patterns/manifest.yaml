@@ -1,0 +1,34 @@
+id: golang-patterns
+name: golang-patterns
+version: 0.1.0
+type: skill
+category: languages/go
+description: 'Idiomatic Go patterns, best practices, and conventions for building robust, efficient, and maintainable Go applications. Use when writing or reviewing Go code and idiomatic structure or conventions are in question. (source: ECC)'
+tags:
+    - go
+    - patterns
+    - idiomatic
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: cursor
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - go
+dependencies: []

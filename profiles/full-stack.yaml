@@ -1,0 +1,11 @@
+id: full-stack
+name: Full Stack
+description: TypeScript front ends backed by Go services, with API design and security.
+extends:
+  - go-backend
+resources:
+  - typescript-patterns
+  - tdd-workflow
+  - code-review
+  - security-review
+  - git-workflow

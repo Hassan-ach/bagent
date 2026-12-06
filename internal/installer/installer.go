@@ -1,0 +1,436 @@
+// Package installer applies install plans to a project's .agents directory.
+// Every managed file is hash-tracked; modified or unmanaged files are never
+// silently overwritten.
+package installer
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/bagi/bagent/internal/domain"
+	"github.com/bagi/bagent/internal/fsx"
+	"github.com/bagi/bagent/internal/hash"
+	"github.com/bagi/bagent/internal/manifest"
+)
+
+const agentsDir = ".agents"
+
+// Installer applies plans relative to one project root.
+type Installer struct {
+	catalog   domain.Catalog
+	root      string
+	adapters  map[string]domain.Adapter
+	harnesses []string
+}
+
+var _ domain.Installer = (*Installer)(nil)
+
+// New creates an installer for root. Adapters are optional.
+func New(c domain.Catalog, root string, adapters ...domain.Adapter) *Installer {
+	m := make(map[string]domain.Adapter, len(adapters))
+	for _, a := range adapters {
+		m[a.Name()] = a
+	}
+	return &Installer{catalog: c, root: root, adapters: m}
+}
+
+// Preview renders a plan as human-readable text without writing anything.
+func (i *Installer) Preview(_ context.Context, plan domain.InstallPlan) (string, error) {
+	var b strings.Builder
+	b.WriteString("Installation plan:\n")
+	if len(plan.Actions) == 0 {
+		b.WriteString("  (no changes)\n")
+	}
+	for _, a := range plan.Actions {
+		fmt.Fprintf(&b, "  %-9s %s", a.Kind, a.ID)
+		if a.From != "" {
+			fmt.Fprintf(&b, " (%s -> %s)", a.From, a.To)
+		} else if a.To != "" {
+			fmt.Fprintf(&b, " (%s)", a.To)
+		}
+		if a.Because != "" {
+			fmt.Fprintf(&b, " — %s", a.Because)
+		}
+		b.WriteString("\n")
+	}
+	return b.String(), nil
+}
+
+// Apply writes the plan, records hashes, renders adapters and persists state.
+func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg domain.ProjectConfig) (domain.ApplyResult, error) {
+	result := domain.ApplyResult{Installed: []domain.InstalledEntry{}}
+	policy := cfg.Conflict
+	if policy == "" {
+		policy = domain.ConflictFail
+	}
+	agentsRoot := filepath.Join(i.root, agentsDir)
+	entries, err := manifest.LoadInstalled(filepath.Join(agentsRoot, manifest.InstalledFile))
+	if err != nil {
+		return result, err
+	}
+	lock, err := manifest.LoadLockfile(filepath.Join(agentsRoot, manifest.LockFile))
+	if err != nil {
+		return result, err
+	}
+	locked := lockedFiles(lock)
+	byID := make(map[string]domain.InstalledEntry, len(entries))
+	for _, e := range entries {
+		byID[e.ID] = e
+	}
+
+	for _, action := range plan.Actions {
+		switch action.Kind {
+		case domain.ActionRemove:
+			if err := i.remove(ctx, action.ID, byID, locked, policy, &result); err != nil {
+				return result, err
+			}
+		case domain.ActionAdd, domain.ActionUpgrade, domain.ActionDowngrade:
+			if err := i.install(ctx, action, byID, locked, policy, &result); err != nil {
+				return result, err
+			}
+		case domain.ActionKeep:
+			// nothing to write
+		}
+	}
+
+	if err := i.renderAdapters(ctx, byID, lock, policy, &result); err != nil {
+		return result, err
+	}
+
+	installed := make([]domain.InstalledEntry, 0, len(byID))
+	for _, e := range byID {
+		installed = append(installed, e)
+	}
+	sort.Slice(installed, func(a, b int) bool { return installed[a].ID < installed[b].ID })
+
+	cfg = syncConfig(cfg, byID, i.catalog)
+	if err := manifest.SaveProject(filepath.Join(agentsRoot, manifest.ConfigFile), cfg); err != nil {
+		return result, err
+	}
+	if err := manifest.SaveInstalled(filepath.Join(agentsRoot, manifest.InstalledFile), installed); err != nil {
+		return result, err
+	}
+
+	lock.Version = 1
+	lock.GeneratedAt = time.Now().UTC()
+	lock.Resources = make(map[string]domain.LockedResource, len(byID))
+	for _, e := range installed {
+		r, err := i.catalog.Get(ctx, e.ID)
+		if err != nil {
+			return result, err
+		}
+		deps := make([]string, 0, len(r.Manifest.Dependencies))
+		for _, d := range r.Manifest.Dependencies {
+			deps = append(deps, d.ID)
+		}
+		files := make([]domain.LockedFile, 0, len(e.Files))
+		for _, rel := range e.Files {
+			sum, err := hash.File(filepath.Join(i.root, filepath.FromSlash(rel)))
+			if err != nil {
+				return result, fmt.Errorf("hash installed file %s: %w", rel, err)
+			}
+			files = append(files, domain.LockedFile{Path: rel, SHA256: sum})
+		}
+		lock.Resources[e.ID] = domain.LockedResource{
+			ID: e.ID, Version: e.Version, Checksum: e.Checksum,
+			Source:  domain.SourceRef{Catalog: e.Catalog, Path: r.Origin.Path},
+			Depends: deps, Files: files,
+		}
+	}
+	if err := manifest.SaveLockfile(filepath.Join(agentsRoot, manifest.LockFile), lock); err != nil {
+		return result, err
+	}
+	result.Installed = installed
+	return result, nil
+}
+
+func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+	r, err := i.catalog.Get(ctx, action.ID)
+	if err != nil {
+		return err
+	}
+	if existing, ok := byID[r.Manifest.ID]; ok && existing.Checksum == r.Origin.Checksum && action.Kind == domain.ActionAdd {
+		for _, rel := range existing.Files {
+			expected, tracked := locked[rel]
+			if !tracked {
+				continue
+			}
+			actual, err := hash.File(filepath.Join(i.root, filepath.FromSlash(rel)))
+			if err != nil {
+				return fmt.Errorf("%w: %s is missing: %v", domain.ErrManagedFileModified, rel, err)
+			}
+			if actual != expected {
+				return fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+			}
+		}
+		return nil
+	}
+	files := append([]string(nil), r.Manifest.Files...)
+	sort.Strings(files)
+	written := make([]string, 0, len(files))
+	for _, name := range files {
+		data, ok := r.Content.Files[name]
+		if !ok {
+			return fmt.Errorf("resource %s is missing file %s", r.Manifest.ID, name)
+		}
+		rel := filepath.ToSlash(filepath.Join(agentsDir, r.Manifest.Type.Plural(), r.Manifest.ID, filepath.FromSlash(name)))
+		conflict, err := checkWrite(i.root, rel, data, locked, policy)
+		if err != nil {
+			return err
+		}
+		if conflict != nil {
+			result.Conflicts = append(result.Conflicts, *conflict)
+			if conflict.Resolution == "skip" {
+				continue
+			}
+		}
+		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
+			return err
+		}
+		written = append(written, rel)
+	}
+	byID[r.Manifest.ID] = domain.InstalledEntry{
+		ID: r.Manifest.ID, Version: r.Manifest.Version, Checksum: r.Origin.Checksum,
+		Catalog: r.Origin.Catalog, Files: written, Direct: true,
+	}
+	return nil
+}
+
+func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+	entry, ok := byID[id]
+	if !ok {
+		return nil
+	}
+	for _, rel := range entry.Files {
+		conflict, err := checkRemove(i.root, rel, locked, policy)
+		if err != nil {
+			return err
+		}
+		if conflict != nil {
+			result.Conflicts = append(result.Conflicts, *conflict)
+			if conflict.Resolution == "skip" {
+				continue
+			}
+		}
+		if err := fsx.Remove(i.root, rel); err != nil {
+			return err
+		}
+	}
+	delete(byID, id)
+	return nil
+}
+
+func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, lock domain.Lockfile, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+	ids := make([]string, 0, len(byID))
+	for id := range byID {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	desired := map[string]string{}
+	producers := map[string]map[string]bool{}
+	for _, name := range unique(i.harnessNames()) {
+		adapter, ok := i.adapters[name]
+		if !ok {
+			result.Unmanaged = append(result.Unmanaged, "adapter "+name+" is not registered")
+			continue
+		}
+		for _, id := range ids {
+			e := byID[id]
+			r, err := i.catalog.Get(ctx, e.ID)
+			if err != nil {
+				return err
+			}
+			outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
+			if err != nil {
+				return fmt.Errorf("adapter %s rendering %s: %w", name, e.ID, err)
+			}
+			for _, out := range outputs {
+				if !out.Managed {
+					continue
+				}
+				desired[out.Path] = string(append([]byte(nil), desired[out.Path]...)) + string(out.Data)
+				if producers[out.Path] == nil {
+					producers[out.Path] = map[string]bool{}
+				}
+				producers[out.Path][e.ID] = true
+			}
+		}
+	}
+	locked := lockedFiles(lock)
+	paths := make([]string, 0, len(desired))
+	for path := range desired {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	for _, rel := range paths {
+		data := []byte(desired[rel])
+		conflict, err := checkWrite(i.root, rel, data, locked, policy)
+		if err != nil {
+			return err
+		}
+		if conflict != nil {
+			result.Conflicts = append(result.Conflicts, *conflict)
+			if conflict.Resolution == "skip" {
+				continue
+			}
+		}
+		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
+			return err
+		}
+		for id := range producers[rel] {
+			e := byID[id]
+			if !contains(e.Files, rel) {
+				e.Files = append(e.Files, rel)
+				byID[id] = e
+			}
+		}
+	}
+	return nil
+}
+
+// harnessNames returns the configured harnesses, defaulting to all registered
+// adapters when the CLI has not set an explicit list.
+func (i *Installer) harnessNames() []string {
+	if len(i.harnesses) == 0 {
+		names := make([]string, 0, len(i.adapters))
+		for name := range i.adapters {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		return names
+	}
+	return i.harnesses
+}
+
+// SetHarnesses configures which adapters render during Apply.
+func (i *Installer) SetHarnesses(names []string) { i.harnesses = append([]string(nil), names...) }
+
+func checkWrite(root, rel string, data []byte, locked map[string]string, policy domain.ConflictPolicy) (*domain.Conflict, error) {
+	path, err := fsx.SafePath(root, rel)
+	if err != nil {
+		return nil, err
+	}
+	if !fsx.Exists(path) {
+		return nil, nil
+	}
+	expected, tracked := locked[rel]
+	if !tracked {
+		c := &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}
+		if policy == domain.ConflictForce {
+			return c, nil
+		}
+		return c, fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+	}
+	actual, err := hash.File(path)
+	if err != nil {
+		return nil, err
+	}
+	if actual == expected {
+		return nil, nil
+	}
+	c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
+	switch policy {
+	case domain.ConflictFail:
+		return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+	case domain.ConflictSkip:
+		return c, nil
+	case domain.ConflictBackup:
+		if err := os.Rename(path, path+".bak"); err != nil {
+			return nil, err
+		}
+		return c, nil
+	default:
+		return c, nil
+	}
+}
+
+func checkRemove(root, rel string, locked map[string]string, policy domain.ConflictPolicy) (*domain.Conflict, error) {
+	path, err := fsx.SafePath(root, rel)
+	if err != nil {
+		return nil, err
+	}
+	if !fsx.Exists(path) {
+		return nil, nil
+	}
+	expected, tracked := locked[rel]
+	if !tracked {
+		return &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}, fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+	}
+	actual, err := hash.File(path)
+	if err != nil {
+		return nil, err
+	}
+	if actual == expected {
+		return nil, nil
+	}
+	c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
+	if policy == domain.ConflictFail {
+		return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+	}
+	return c, nil
+}
+
+func lockedFiles(l domain.Lockfile) map[string]string {
+	out := map[string]string{}
+	for _, r := range l.Resources {
+		for _, f := range r.Files {
+			out[f.Path] = f.SHA256
+		}
+	}
+	return out
+}
+
+func syncConfig(cfg domain.ProjectConfig, byID map[string]domain.InstalledEntry, c domain.Catalog) domain.ProjectConfig {
+	out := cfg.Clone()
+	known := map[string]bool{}
+	for i := range out.Resources {
+		known[out.Resources[i].ID] = true
+	}
+	for id := range byID {
+		if !known[id] {
+			out.Resources = append(out.Resources, domain.SelectedResource{ID: id, Direct: false})
+		}
+	}
+	for i := range out.Resources {
+		sel := &out.Resources[i]
+		if sel.Direct == false {
+			if e, ok := byID[sel.ID]; ok {
+				sel.Direct = e.Direct
+			}
+		}
+		if r, err := c.Get(context.Background(), sel.ID); err == nil {
+			sel.Dependencies = make([]string, 0, len(r.Manifest.Dependencies))
+			for _, d := range r.Manifest.Dependencies {
+				sel.Dependencies = append(sel.Dependencies, d.ID)
+			}
+		}
+	}
+	sort.Slice(out.Resources, func(a, b int) bool { return out.Resources[a].ID < out.Resources[b].ID })
+	return out
+}
+
+func unique(values []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, v := range values {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func contains(values []string, want string) bool {
+	for _, v := range values {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}

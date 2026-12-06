@@ -1,0 +1,13 @@
+id: go-backend
+name: Go Backend
+description: Idiomatic Go services with testing, PostgreSQL persistence, and review discipline.
+resources:
+  - golang-patterns
+  - golang-testing
+  - tdd-workflow
+  - postgres-patterns
+  - code-review
+  - security-review
+  - git-workflow
+  - specification
+  - planning

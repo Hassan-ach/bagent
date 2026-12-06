@@ -1,0 +1,167 @@
+package catalog
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+
+	"github.com/bagi/bagent/internal/domain"
+	"github.com/bagi/bagent/internal/manifest"
+)
+
+// FSCatalog loads canonical resources from a catalog directory tree.
+type FSCatalog struct {
+	name      string
+	root      string
+	resources map[string]domain.Resource
+}
+
+var _ domain.Catalog = (*FSCatalog)(nil)
+
+// NewFS loads all resources below root. An empty tree is valid.
+func NewFS(root string) (*FSCatalog, error) {
+	c := &FSCatalog{name: "official", root: root, resources: map[string]domain.Resource{}}
+	if _, err := os.Stat(root); os.IsNotExist(err) {
+		return c, nil
+	}
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || d.Name() != manifest.ManifestFile {
+			return nil
+		}
+		dir := filepath.Dir(path)
+		r, err := manifest.LoadResource(dir)
+		if err != nil {
+			return fmt.Errorf("load resource at %s: %w", dir, err)
+		}
+		if r.Manifest.ID == "" {
+			return fmt.Errorf("resource at %s has no id", dir)
+		}
+		if _, exists := c.resources[r.Manifest.ID]; exists {
+			return fmt.Errorf("duplicate resource id %s", r.Manifest.ID)
+		}
+		c.resources[r.Manifest.ID] = r
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// Name returns the catalog name.
+func (c *FSCatalog) Name() string { return c.name }
+
+// Root returns the catalog root path.
+func (c *FSCatalog) Root() string { return c.root }
+
+// Get returns a resource by id.
+func (c *FSCatalog) Get(_ context.Context, id string) (domain.Resource, error) {
+	r, ok := c.resources[id]
+	if !ok {
+		return domain.Resource{}, fmt.Errorf("%w: %s", domain.ErrNotFound, id)
+	}
+	return r.Clone(), nil
+}
+
+// GetVersion returns a resource whose version satisfies constraint.
+func (c *FSCatalog) GetVersion(ctx context.Context, id, constraint string) (domain.Resource, error) {
+	r, err := c.Get(ctx, id)
+	if err != nil {
+		return domain.Resource{}, err
+	}
+	return matchVersion(r, constraint)
+}
+
+// List returns resources matching f, sorted by id.
+func (c *FSCatalog) List(_ context.Context, f domain.ListFilter) ([]domain.Resource, error) {
+	var out []domain.Resource
+	for _, r := range c.resources {
+		if matchesFilter(r, f) {
+			out = append(out, r.Clone())
+		}
+	}
+	sortByID(out)
+	return out, nil
+}
+
+// Search returns resources matching q, highest score first.
+func (c *FSCatalog) Search(ctx context.Context, q domain.Query) ([]domain.SearchResult, error) {
+	var out []domain.SearchResult
+	for _, r := range c.resources {
+		if len(q.Types) > 0 {
+			found := false
+			for _, t := range q.Types {
+				if r.Manifest.Type == t {
+					found = true
+					break
+				}
+			}
+			if !found {
+				continue
+			}
+		}
+		if q.Category != "" && r.Manifest.Category != q.Category {
+			continue
+		}
+		if q.Tag != "" {
+			found := false
+			for _, tag := range r.Manifest.Tags {
+				if tag == q.Tag {
+					found = true
+					break
+				}
+			}
+			if !found {
+				continue
+			}
+		}
+		s := score(r, q.Text)
+		if s > 0 {
+			out = append(out, domain.SearchResult{Resource: r.Clone(), Score: s})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Score == out[j].Score {
+			return out[i].Resource.Manifest.ID < out[j].Resource.Manifest.ID
+		}
+		return out[i].Score > out[j].Score
+	})
+	if q.Limit > 0 && len(out) > q.Limit {
+		out = out[:q.Limit]
+	}
+	return out, nil
+}
+
+// Categories returns category paths with per-type counts.
+func (c *FSCatalog) Categories(_ context.Context) ([]domain.Category, error) {
+	byPath := map[string]*domain.Category{}
+	for _, r := range c.resources {
+		cat, ok := byPath[r.Manifest.Category]
+		if !ok {
+			cat = &domain.Category{Path: r.Manifest.Category, Counts: map[domain.ResourceType]int{}}
+			byPath[cat.Path] = cat
+		}
+		cat.Counts[r.Manifest.Type]++
+	}
+	out := make([]domain.Category, 0, len(byPath))
+	for _, cat := range byPath {
+		out = append(out, *cat)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out, nil
+}
+
+// Checksum returns the content checksum of a resource.
+func (c *FSCatalog) Checksum(ctx context.Context, id string) (string, error) {
+	r, err := c.Get(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return r.Origin.Checksum, nil
+}

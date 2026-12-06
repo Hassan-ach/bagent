@@ -1,0 +1,12 @@
+id: distributed-systems
+name: Distributed Systems
+description: Distributed architecture, messaging, idempotency, observability, and failure analysis.
+resources:
+  - distributed-patterns
+  - postgres-patterns
+  - tdd-workflow
+  - code-review
+  - security-review
+  - git-workflow
+  - specification
+  - planning

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bagent.local/schemas/lockfile.schema.json",
+  "title": "Reproducible lockfile (.agents/bagent.lock.json)",
+  "type": "object",
+  "required": ["version", "generated_at", "resources"],
+  "properties": {
+    "version": {"type": "integer", "minimum": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "resources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "version", "checksum", "source", "depends_on", "files"],
+        "properties": {
+          "id": {"type": "string"},
+          "version": {"type": "string"},
+          "checksum": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "source": {
+            "type": "object",
+            "properties": {
+              "catalog": {"type": "string"},
+              "path": {"type": "string"},
+              "url": {"type": "string"},
+              "revision": {"type": "string"}
+            }
+          },
+          "depends_on": {"type": "array", "items": {"type": "string"}},
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "sha256"],
+              "properties": {
+                "path": {"type": "string"},
+                "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

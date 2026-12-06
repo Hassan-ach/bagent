@@ -1,0 +1,106 @@
+// Package validation enforces manifest and catalog invariants.
+package validation
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/bagi/bagent/internal/domain"
+	"github.com/bagi/bagent/internal/semver"
+)
+
+// Manifest validates a single manifest and returns all discovered problems.
+func Manifest(m domain.Manifest) error {
+	var problems []string
+	if strings.TrimSpace(m.ID) == "" {
+		problems = append(problems, "id is required")
+	}
+	if strings.TrimSpace(m.Name) == "" {
+		problems = append(problems, "name is required")
+	}
+	if !semver.Valid(m.Version) {
+		problems = append(problems, fmt.Sprintf("version %q is not valid semver", m.Version))
+	}
+	if !m.Type.Valid() {
+		problems = append(problems, fmt.Sprintf("type %q is invalid", m.Type))
+	}
+	if strings.TrimSpace(m.Category) == "" {
+		problems = append(problems, "category is required")
+	}
+	if strings.TrimSpace(m.Description) == "" {
+		problems = append(problems, "description is required")
+	}
+	if len(m.Files) == 0 {
+		problems = append(problems, "files must not be empty")
+	}
+	seen := map[string]bool{}
+	for _, f := range m.Files {
+		if f == "" || seen[f] {
+			problems = append(problems, fmt.Sprintf("duplicate or empty file %q", f))
+		}
+		seen[f] = true
+	}
+	if len(m.Compatibility.Harnesses) == 0 {
+		problems = append(problems, "compatibility.harnesses must not be empty")
+	}
+	for _, h := range m.Compatibility.Harnesses {
+		if strings.TrimSpace(h.Name) == "" {
+			problems = append(problems, "harness name is required")
+		}
+		if !h.Strategy.Valid() {
+			problems = append(problems, fmt.Sprintf("strategy %q is invalid", h.Strategy))
+		}
+		for _, f := range h.Features {
+			if !f.Valid() {
+				problems = append(problems, fmt.Sprintf("feature %q is invalid", f))
+			}
+		}
+	}
+	for _, d := range m.Dependencies {
+		if strings.TrimSpace(d.ID) == "" {
+			problems = append(problems, "dependency id is required")
+		}
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	sort.Strings(problems)
+	return fmt.Errorf("%w: %s", domain.ErrInvalidManifest, strings.Join(problems, "; "))
+}
+
+// Catalog validates a set of resources and cross-resource references.
+func Catalog(resources []domain.Resource) error {
+	var problems []string
+	byID := make(map[string]domain.Resource, len(resources))
+	for _, r := range resources {
+		if err := Manifest(r.Manifest); err != nil {
+			problems = append(problems, r.Manifest.ID+": "+err.Error())
+		}
+		if _, exists := byID[r.Manifest.ID]; exists {
+			problems = append(problems, "duplicate resource id "+r.Manifest.ID)
+		}
+		byID[r.Manifest.ID] = r
+	}
+	for _, r := range resources {
+		for _, d := range r.Manifest.Dependencies {
+			dep, exists := byID[d.ID]
+			if !exists {
+				if !d.Optional {
+					problems = append(problems, fmt.Sprintf("%s: missing dependency %s", r.Manifest.ID, d.ID))
+				}
+				continue
+			}
+			if d.Constraint != "" {
+				if _, err := semver.Matches(dep.Manifest.Version, d.Constraint); err != nil {
+					problems = append(problems, fmt.Sprintf("%s: bad constraint for %s: %v", r.Manifest.ID, d.ID, err))
+				}
+			}
+		}
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	sort.Strings(problems)
+	return fmt.Errorf("%w: %s", domain.ErrInvalidManifest, strings.Join(problems, "; "))
+}

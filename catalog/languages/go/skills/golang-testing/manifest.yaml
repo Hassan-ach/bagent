@@ -1,0 +1,36 @@
+id: golang-testing
+name: golang-testing
+version: 0.1.0
+type: skill
+category: languages/go
+description: 'Go testing patterns including table-driven tests, subtests, benchmarks, fuzzing, and test coverage. Follows TDD methodology with idiomatic Go practices. Use when writing Go tests — table-driven cases, subtests, benchmarks, fuzzing, or coverage. (source: ECC)'
+tags:
+    - go
+    - testing
+    - table-driven
+dependencies:
+    - id: golang-patterns
+      version: '>=0.1.0'
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: cursor
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - go

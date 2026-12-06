@@ -1,0 +1,36 @@
+id: code-architect
+name: Code Architect
+version: 0.1.0
+type: agent
+category: engineering
+description: 'Designs feature architectures by analyzing existing codebase patterns and conventions, then providing implementation blueprints with concrete files, interfaces, data flow, and build order. (source: ECC)'
+tags:
+    - architecture
+    - design
+    - planning
+dependencies:
+    - id: hexagonal-architecture
+      version: '>=0.1.0'
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+            - tools
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+            - tools
+        - name: cursor
+          strategy: unsupported
+files:
+    - code-architect.md
+requirements: {}

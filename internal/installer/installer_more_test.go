@@ -1,0 +1,497 @@
+package installer
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/bagi/bagent/internal/catalog"
+	"github.com/bagi/bagent/internal/domain"
+	"github.com/bagi/bagent/internal/hash"
+	"github.com/bagi/bagent/internal/manifest"
+)
+
+func installPlan(kind domain.ActionKind, id string) domain.InstallPlan {
+	return domain.InstallPlan{Actions: []domain.PlanAction{{Kind: kind, ID: id}}}
+}
+
+func mustApply(t *testing.T, i *Installer, plan domain.InstallPlan, cfg domain.ProjectConfig) domain.ApplyResult {
+	t.Helper()
+	result, err := i.Apply(context.Background(), plan, cfg)
+	if err != nil {
+		t.Fatalf("Apply(%v): %v", plan.Actions, err)
+	}
+	return result
+}
+
+func readText(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return string(data)
+}
+
+func TestApplyRemoveAction(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := New(c, root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if _, err := os.Stat(skill); err != nil {
+		t.Fatalf("precondition: %v", err)
+	}
+	// A file that is already gone must not block the removal.
+	if err := os.Remove(filepath.Join(root, ".agents/skills/demo/refs/note.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	result := mustApply(t, i, installPlan(domain.ActionRemove, "demo"), cfg)
+	if len(result.Installed) != 0 {
+		t.Fatalf("installed after remove = %+v", result.Installed)
+	}
+	if _, err := os.Stat(skill); !os.IsNotExist(err) {
+		t.Fatalf("SKILL.md still exists: %v", err)
+	}
+	lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lock.Resources) != 0 {
+		t.Fatalf("lock resources after remove = %+v", lock.Resources)
+	}
+	entries, err := manifest.LoadInstalled(filepath.Join(root, ".agents/manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("installed entries after remove = %+v", entries)
+	}
+}
+
+func TestApplyRemoveUnknownIsNoop(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(), root)
+	result := mustApply(t, i, installPlan(domain.ActionRemove, "ghost"), testConfig(root))
+	if len(result.Installed) != 0 {
+		t.Fatalf("installed = %+v", result.Installed)
+	}
+}
+
+func TestApplyRemoveModifiedManagedFileFails(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	if err := os.WriteFile(filepath.Join(root, ".agents/skills/demo/SKILL.md"), []byte("user edit"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionRemove, "demo"), cfg)
+	if !errors.Is(err, domain.ErrManagedFileModified) {
+		t.Fatalf("expected ErrManagedFileModified, got %v", err)
+	}
+}
+
+func TestApplyRemoveModifiedFilePolicies(t *testing.T) {
+	tests := []struct {
+		name           string
+		policy         domain.ConflictPolicy
+		wantResolution string
+		wantKept       bool
+	}{
+		{name: "skip keeps file", policy: domain.ConflictSkip, wantResolution: "skip", wantKept: true},
+		{name: "backup still removes", policy: domain.ConflictBackup, wantResolution: "backup", wantKept: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+			cfg := testConfig(root, "demo")
+			mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+			skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+			if err := os.WriteFile(skill, []byte("user edit"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg.Conflict = tt.policy
+			result, err := i.Apply(context.Background(), installPlan(domain.ActionRemove, "demo"), cfg)
+			if err != nil {
+				t.Fatalf("Apply: %v", err)
+			}
+			if len(result.Conflicts) != 1 {
+				t.Fatalf("conflicts = %+v", result.Conflicts)
+			}
+			if got := result.Conflicts[0].Resolution; got != tt.wantResolution {
+				t.Fatalf("resolution = %q, want %q", got, tt.wantResolution)
+			}
+			_, statErr := os.Stat(skill)
+			if tt.wantKept && statErr != nil {
+				t.Fatalf("skipped file should remain: %v", statErr)
+			}
+			if !tt.wantKept && !os.IsNotExist(statErr) {
+				t.Fatalf("file should be gone: %v", statErr)
+			}
+		})
+	}
+}
+
+func TestApplyRemoveUntrackedFileIsUnmanagedCollision(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	// Forget the lock entries so the installed files look unmanaged.
+	if err := manifest.SaveLockfile(filepath.Join(root, ".agents/bagent.lock.json"), domain.Lockfile{
+		Version: 1, Resources: map[string]domain.LockedResource{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionRemove, "demo"), cfg)
+	if !errors.Is(err, domain.ErrUnmanagedCollision) {
+		t.Fatalf("expected ErrUnmanagedCollision, got %v", err)
+	}
+}
+
+func TestApplyUpgradeAndDowngrade(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := New(c, root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+
+	upgraded := testResource("demo")
+	upgraded.Manifest.Version = "0.2.0"
+	upgraded.Origin.Checksum = "sum-demo-v2"
+	upgraded.Content.Body = "# demo v2"
+	upgraded.Content.Files["SKILL.md"] = []byte("# demo v2")
+	c.Add(upgraded)
+
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionUpgrade, ID: "demo", From: "0.1.0", To: "0.2.0"}}}
+	result := mustApply(t, i, plan, cfg)
+	if len(result.Installed) != 1 || result.Installed[0].Version != "0.2.0" {
+		t.Fatalf("installed after upgrade = %+v", result.Installed)
+	}
+	if got := readText(t, skill); got != "# demo v2" {
+		t.Fatalf("content after upgrade = %q", got)
+	}
+	lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := lock.Resources["demo"].Checksum; got != "sum-demo-v2" {
+		t.Fatalf("lock checksum = %q", got)
+	}
+
+	c.Add(testResource("demo"))
+	plan = domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionDowngrade, ID: "demo", From: "0.2.0", To: "0.1.0"}}}
+	result = mustApply(t, i, plan, cfg)
+	if len(result.Installed) != 1 || result.Installed[0].Version != "0.1.0" {
+		t.Fatalf("installed after downgrade = %+v", result.Installed)
+	}
+	if got := readText(t, skill); got != "# demo" {
+		t.Fatalf("content after downgrade = %q", got)
+	}
+}
+
+func TestApplyKeepActionWritesNothing(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	result := mustApply(t, i, installPlan(domain.ActionKeep, "demo"), testConfig(root, "demo"))
+	if len(result.Installed) != 0 {
+		t.Fatalf("installed = %+v", result.Installed)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".agents/skills/demo")); !os.IsNotExist(err) {
+		t.Fatalf("keep must not write resource files: %v", err)
+	}
+}
+
+func TestApplyConflictPoliciesOnModifiedManagedFile(t *testing.T) {
+	tests := []struct {
+		name           string
+		policy         domain.ConflictPolicy
+		wantErr        error
+		wantResolution string
+		wantBody       string
+		wantBackup     bool
+	}{
+		{name: "fail", policy: domain.ConflictFail, wantErr: domain.ErrManagedFileModified, wantBody: "user edit"},
+		{name: "skip", policy: domain.ConflictSkip, wantResolution: "skip", wantBody: "user edit"},
+		{name: "backup", policy: domain.ConflictBackup, wantResolution: "backup", wantBody: "# demo", wantBackup: true},
+		{name: "force", policy: domain.ConflictForce, wantResolution: "force", wantBody: "# demo"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+			cfg := testConfig(root, "demo")
+			mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+			skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+			if err := os.WriteFile(skill, []byte("user edit"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg.Conflict = tt.policy
+			// Upgrade forces the full install path even though the checksum is unchanged.
+			result, err := i.Apply(context.Background(), domain.InstallPlan{
+				Actions: []domain.PlanAction{{Kind: domain.ActionUpgrade, ID: "demo"}},
+			}, cfg)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tt.wantErr)
+				}
+				if got := readText(t, skill); got != tt.wantBody {
+					t.Fatalf("body = %q", got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Apply: %v", err)
+			}
+			if len(result.Conflicts) != 1 || result.Conflicts[0].Resolution != tt.wantResolution {
+				t.Fatalf("conflicts = %+v", result.Conflicts)
+			}
+			if got := readText(t, skill); got != tt.wantBody {
+				t.Fatalf("body = %q, want %q", got, tt.wantBody)
+			}
+			if tt.wantBackup {
+				if got := readText(t, skill+".bak"); got != "user edit" {
+					t.Fatalf("backup body = %q", got)
+				}
+			}
+		})
+	}
+}
+
+func TestApplyUnmanagedCollision(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	dest := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dest, []byte("stranger"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, policy := range []domain.ConflictPolicy{domain.ConflictFail, domain.ConflictSkip} {
+		cfg.Conflict = policy
+		if _, err := i.Apply(context.Background(), installPlan(domain.ActionAdd, "demo"), cfg); !errors.Is(err, domain.ErrUnmanagedCollision) {
+			t.Fatalf("policy %s: err = %v", policy, err)
+		}
+	}
+
+	cfg.Conflict = domain.ConflictForce
+	result := mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	if len(result.Conflicts) == 0 || result.Conflicts[0].Kind != domain.ConflictUnmanaged {
+		t.Fatalf("conflicts = %+v", result.Conflicts)
+	}
+	if got := readText(t, dest); got != "# demo" {
+		t.Fatalf("forced content = %q", got)
+	}
+}
+
+func TestSetHarnessesUnknownAdapterIsUnmanaged(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root)
+	i.SetHarnesses([]string{"mystery", "mystery"})
+	result := mustApply(t, i, domain.InstallPlan{}, testConfig(root))
+	if len(result.Unmanaged) != 1 || !strings.Contains(result.Unmanaged[0], "mystery") {
+		t.Fatalf("unmanaged = %v", result.Unmanaged)
+	}
+}
+
+func TestPreviewZeroActions(t *testing.T) {
+	i := New(catalog.NewMemory(), t.TempDir())
+	out, err := i.Preview(context.Background(), domain.InstallPlan{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "(no changes)") {
+		t.Fatalf("preview = %q", out)
+	}
+}
+
+func TestPreviewRendersActionDetails(t *testing.T) {
+	i := New(catalog.NewMemory(), t.TempDir())
+	out, err := i.Preview(context.Background(), domain.InstallPlan{Actions: []domain.PlanAction{
+		{Kind: domain.ActionUpgrade, ID: "demo", From: "0.1.0", To: "0.2.0", Because: "newer"},
+		{Kind: domain.ActionRemove, ID: "old"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"upgrade", "demo", "(0.1.0 -> 0.2.0)", "newer", "remove", "old"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("preview missing %q: %q", want, out)
+		}
+	}
+}
+
+func TestRenderAdaptersCombinesTwoResources(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("alpha"), testResource("beta")), root, stubAdapter{})
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{
+		{Kind: domain.ActionAdd, ID: "beta"},
+		{Kind: domain.ActionAdd, ID: "alpha"},
+	}}
+	result := mustApply(t, i, plan, testConfig(root, "alpha", "beta"))
+	if got := readText(t, filepath.Join(root, "AGENTS.md")); got != "# alpha\n# beta\n" {
+		t.Fatalf("AGENTS.md = %q", got)
+	}
+	for _, e := range result.Installed {
+		if !contains(e.Files, "AGENTS.md") {
+			t.Errorf("%s missing AGENTS.md: %v", e.ID, e.Files)
+		}
+	}
+}
+
+func TestApplyLockfileRecordsFileHashes(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), testConfig(root, "demo"))
+
+	lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, ok := lock.Resources["demo"]
+	if !ok {
+		t.Fatal("demo missing from lockfile")
+	}
+	if res.Version != "0.1.0" || res.Checksum != "sum-demo" || res.Source.Catalog != "test" {
+		t.Fatalf("locked resource = %+v", res)
+	}
+	if len(res.Files) != 3 {
+		t.Fatalf("locked files = %+v", res.Files)
+	}
+	for _, f := range res.Files {
+		sum, err := hash.File(filepath.Join(root, filepath.FromSlash(f.Path)))
+		if err != nil {
+			t.Fatalf("hash %s: %v", f.Path, err)
+		}
+		if sum != f.SHA256 {
+			t.Errorf("%s hash = %s, want %s", f.Path, sum, f.SHA256)
+		}
+	}
+}
+
+func TestApplySyncsConfigFromInstalledState(t *testing.T) {
+	root := t.TempDir()
+	r := testResource("demo")
+	r.Manifest.Dependencies = []domain.Dependency{{ID: "base"}}
+	i := New(catalog.NewMemory(r), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	cfg.Resources[0].Direct = false
+	cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: "ghost", Direct: true})
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	got, err := manifest.LoadProject(filepath.Join(root, ".agents/config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]domain.SelectedResource{}
+	for _, sel := range got.Resources {
+		byID[sel.ID] = sel
+	}
+	if !byID["demo"].Direct {
+		t.Error("demo should be marked direct from the installed entry")
+	}
+	if deps := byID["demo"].Dependencies; len(deps) != 1 || deps[0] != "base" {
+		t.Errorf("demo dependencies = %v", deps)
+	}
+	if _, ok := byID["ghost"]; !ok {
+		t.Error("unknown config resource should be preserved")
+	}
+}
+
+func TestApplyResourceMissingContentFile(t *testing.T) {
+	root := t.TempDir()
+	r := testResource("broken")
+	r.Manifest.Files = append(r.Manifest.Files, "missing.txt")
+	i := New(catalog.NewMemory(r), root, stubAdapter{})
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionAdd, "broken"), testConfig(root, "broken"))
+	if err == nil || !strings.Contains(err.Error(), "missing file") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestApplyUnknownCatalogResource(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(), root)
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionAdd, "ghost"), testConfig(root))
+	if !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound, got %v", err)
+	}
+}
+
+func TestApplyAddWithMissingManagedFileErrors(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	if err := os.Remove(filepath.Join(root, ".agents/skills/demo/SKILL.md")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionAdd, "demo"), cfg)
+	if !errors.Is(err, domain.ErrManagedFileModified) {
+		t.Fatalf("expected ErrManagedFileModified, got %v", err)
+	}
+}
+
+func TestInstallRejectsTraversalFileName(t *testing.T) {
+	root := t.TempDir()
+	r := testResource("escape")
+	r.Manifest.Files = []string{"../../../../escape.txt"}
+	r.Content.Files = map[string][]byte{"../../../../escape.txt": []byte("x")}
+	i := New(catalog.NewMemory(r), root, stubAdapter{})
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionAdd, "escape"), testConfig(root))
+	if !errors.Is(err, domain.ErrPathTraversal) {
+		t.Fatalf("expected ErrPathTraversal, got %v", err)
+	}
+}
+
+type failingAdapter struct {
+	err error
+}
+
+func (f failingAdapter) Name() string { return "failing" }
+
+func (f failingAdapter) Capabilities() domain.Capabilities { return domain.Capabilities{} }
+
+func (f failingAdapter) Render(context.Context, domain.Resource, domain.RenderConfig) ([]domain.OutputFile, error) {
+	return nil, f.err
+}
+
+func TestRenderAdapterErrorPropagates(t *testing.T) {
+	root := t.TempDir()
+	boom := errors.New("boom")
+	i := New(catalog.NewMemory(testResource("demo")), root, failingAdapter{err: boom})
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionAdd, "demo"), testConfig(root, "demo"))
+	if !errors.Is(err, boom) || !strings.Contains(err.Error(), "failing") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+type unmanagedAdapter struct{}
+
+func (unmanagedAdapter) Name() string { return "unmanaged" }
+
+func (unmanagedAdapter) Capabilities() domain.Capabilities { return domain.Capabilities{} }
+
+func (unmanagedAdapter) Render(context.Context, domain.Resource, domain.RenderConfig) ([]domain.OutputFile, error) {
+	return []domain.OutputFile{{Path: "IGNORED.md", Data: []byte("x"), Managed: false}}, nil
+}
+
+func TestRenderAdaptersIgnoresUnmanagedOutput(t *testing.T) {
+	root := t.TempDir()
+	i := New(catalog.NewMemory(testResource("demo")), root, unmanagedAdapter{})
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), testConfig(root, "demo"))
+	if _, err := os.Stat(filepath.Join(root, "IGNORED.md")); !os.IsNotExist(err) {
+		t.Fatalf("unmanaged adapter output must not be written: %v", err)
+	}
+}

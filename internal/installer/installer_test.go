@@ -1,0 +1,129 @@
+package installer
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/bagi/bagent/internal/catalog"
+	"github.com/bagi/bagent/internal/domain"
+)
+
+func testResource(id string) domain.Resource {
+	return domain.Resource{
+		Manifest: domain.Manifest{
+			ID: id, Name: id, Version: "0.1.0", Type: domain.TypeSkill,
+			Category: "general", Description: id, Files: []string{"SKILL.md", "refs/note.txt"},
+			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{Name: "opencode", Strategy: domain.StrategyNative}}},
+		},
+		Content: domain.Content{Body: "# " + id, Files: map[string][]byte{
+			"SKILL.md":      []byte("# " + id),
+			"refs/note.txt": []byte("note"),
+		}},
+		Origin: domain.Origin{Catalog: "test", Checksum: "sum-" + id},
+	}
+}
+
+type stubAdapter struct{}
+
+func (stubAdapter) Name() string { return "stub" }
+
+func (s stubAdapter) Capabilities() domain.Capabilities {
+	return domain.Capabilities{Types: []domain.ResourceType{domain.TypeSkill}}
+}
+
+func (s stubAdapter) Render(_ context.Context, r domain.Resource, _ domain.RenderConfig) ([]domain.OutputFile, error) {
+	return []domain.OutputFile{{
+		Path: "AGENTS.md", Data: []byte("# " + r.Manifest.ID + "\n"), Mode: 0o644, Managed: true,
+	}}, nil
+}
+
+func testConfig(root string, ids ...string) domain.ProjectConfig {
+	cfg := domain.ProjectConfig{Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"stub"}}
+	for _, id := range ids {
+		cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
+	}
+	return cfg
+}
+
+func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := New(c, root, stubAdapter{})
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
+	result, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Installed) != 1 || result.Installed[0].ID != "demo" {
+		t.Fatalf("installed = %+v", result.Installed)
+	}
+	for _, rel := range []string{
+		".agents/skills/demo/SKILL.md",
+		".agents/skills/demo/refs/note.txt",
+		".agents/config.yaml",
+		".agents/manifest.json",
+		".agents/bagent.lock.json",
+		"AGENTS.md",
+	} {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+	body, err := os.ReadFile(filepath.Join(root, ".agents/skills/demo/SKILL.md"))
+	if err != nil || string(body) != "# demo" {
+		t.Fatalf("body = %q, %v", body, err)
+	}
+}
+
+func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := New(c, root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if err := os.WriteFile(path, []byte("user edit"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := i.Apply(context.Background(), plan, cfg)
+	if !errors.Is(err, domain.ErrManagedFileModified) {
+		t.Fatalf("expected ErrManagedFileModified, got %v", err)
+	}
+}
+
+func TestApplyIsIdempotent(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := New(c, root, stubAdapter{})
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
+	cfg := testConfig(root, "demo")
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("second apply should be a no-op: %v", err)
+	}
+}
+
+func TestPreviewHasNoWrites(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := New(c, root, stubAdapter{})
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
+	out, err := i.Preview(context.Background(), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out == "" {
+		t.Fatal("preview should produce text")
+	}
+	if _, err := os.Stat(filepath.Join(root, ".agents")); !os.IsNotExist(err) {
+		t.Fatal("preview must not write files")
+	}
+}

@@ -1,0 +1,32 @@
+id: find-skills
+name: find-skills
+version: 0.1.0
+type: skill
+category: engineering
+description: 'Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill. (source: cross-harness skills)'
+tags:
+    - discovery
+    - skills
+    - capabilities
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+        - name: claude
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: codex
+          strategy: degraded
+          features:
+            - frontmatter
+        - name: cursor
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md
+dependencies: []
+requirements: {}
