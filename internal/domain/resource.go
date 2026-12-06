@@ -6,17 +6,18 @@ package domain
 type ResourceType string
 
 const (
-	TypeSkill    ResourceType = "skill"
-	TypeAgent    ResourceType = "agent"
-	TypeCommand  ResourceType = "command"
-	TypeRule     ResourceType = "rule"
-	TypeWorkflow ResourceType = "workflow"
+	TypeSkill      ResourceType = "skill"
+	TypeAgent      ResourceType = "agent"
+	TypeCommand    ResourceType = "command"
+	TypeRule       ResourceType = "rule"
+	TypeWorkflow   ResourceType = "workflow"
+	TypeAutomation ResourceType = "automation"
 )
 
-// Valid reports whether t is one of the five supported resource types.
+// Valid reports whether t is a supported resource type.
 func (t ResourceType) Valid() bool {
 	switch t {
-	case TypeSkill, TypeAgent, TypeCommand, TypeRule, TypeWorkflow:
+	case TypeSkill, TypeAgent, TypeCommand, TypeRule, TypeWorkflow, TypeAutomation:
 		return true
 	default:
 		return false
@@ -32,7 +33,7 @@ func (t ResourceType) Plural() string {
 func ParseResourceType(s string) (ResourceType, error) {
 	t := ResourceType(s)
 	switch t {
-	case TypeSkill, TypeAgent, TypeCommand, TypeRule, TypeWorkflow:
+	case TypeSkill, TypeAgent, TypeCommand, TypeRule, TypeWorkflow, TypeAutomation:
 		return t, nil
 	case "skills":
 		return TypeSkill, nil
@@ -44,6 +45,8 @@ func ParseResourceType(s string) (ResourceType, error) {
 		return TypeRule, nil
 	case "workflows":
 		return TypeWorkflow, nil
+	case "automations":
+		return TypeAutomation, nil
 	default:
 		return "", ErrInvalidResourceType
 	}

@@ -461,7 +461,9 @@ type failingAdapter struct {
 
 func (f failingAdapter) Name() string { return "failing" }
 
-func (f failingAdapter) Capabilities() domain.Capabilities { return domain.Capabilities{} }
+func (f failingAdapter) Capabilities() domain.Capabilities {
+	return domain.Capabilities{Types: []domain.ResourceType{domain.TypeSkill}}
+}
 
 func (f failingAdapter) Render(context.Context, domain.Resource, domain.RenderConfig) ([]domain.OutputFile, error) {
 	return nil, f.err

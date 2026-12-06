@@ -165,7 +165,11 @@ func assignIDs(entries []entry, report *Report, index map[string]string, tracked
 		}
 		batchUsed[id] = true
 		e.id = id
-		e.category = classify(id, e.description, e.tags)
+		if e.typ == domain.TypeAutomation {
+			e.category = "automation/" + id
+		} else {
+			e.category = classify(id, e.description, e.tags)
+		}
 	}
 }
 
@@ -337,6 +341,15 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 		f := filepath.Join(src.Root, "AGENTS.md")
 		meta, _ := readMeta(f)
 		add(newEntry(src, f, false, domain.TypeRule, src.Name+"-agents-md", "AGENTS.md", meta))
+	}
+	if want(domain.TypeAutomation) {
+		for _, dir := range []string{"hooks", "plugins"} {
+			path := filepath.Join(src.Root, dir)
+			if !exists(path) {
+				continue
+			}
+			add(entry{sourceName: src.Name, root: src.Root, path: path, isDir: true, typ: domain.TypeAutomation, rawID: dir})
+		}
 	}
 	if want(domain.TypeWorkflow) && exists(filepath.Join(src.Root, "WORKFLOW-GUIDE.md")) {
 		f := filepath.Join(src.Root, "WORKFLOW-GUIDE.md")
@@ -552,12 +565,15 @@ func writeEntry(outputDir string, e entry, tracked trackedFile) ([]string, strin
 			return nil, relDir + ": " + f + " already exists and is not managed", nil
 		}
 	}
-	primarySource := sources[primaryTarget]
-	data, err := os.ReadFile(primarySource)
-	if err != nil {
-		return nil, "", fmt.Errorf("read %s: %w", primarySource, err)
+	body := ""
+	if primaryTarget != "" {
+		primarySource := sources[primaryTarget]
+		data, err := os.ReadFile(primarySource)
+		if err != nil {
+			return nil, "", fmt.Errorf("read %s: %w", primarySource, err)
+		}
+		_, body = parseFrontmatter(data)
 	}
-	_, body := parseFrontmatter(data)
 	written := make([]string, 0, len(sources))
 	names := make([]string, 0, len(sources))
 	for name := range sources {
@@ -687,6 +703,11 @@ func tags(e entry) []string {
 
 func compatibility(e entry) domain.Compatibility {
 	h := domain.HarnessCapability{Name: e.sourceName, Strategy: domain.StrategyDegraded, Features: []domain.Feature{domain.FeatureFrontmatter}}
+	if e.typ == domain.TypeAutomation {
+		return domain.Compatibility{Harnesses: []domain.HarnessCapability{{
+			Name: e.sourceName, Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+		}}}
+	}
 	switch e.sourceName {
 	case "opencode":
 		h = domain.HarnessCapability{Name: "opencode", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureFrontmatter, domain.FeatureTools, domain.FeaturePermissions}}

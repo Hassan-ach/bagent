@@ -1,0 +1,22 @@
+id: plugins
+name: Plugins
+version: 0.1.0
+type: automation
+category: automation/plugins
+description: Imported automation from opencode
+tags:
+    - automation
+    - opencode
+    - plugins
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - hooks
+files:
+    - ecc-hooks.ts
+    - index.ts
+    - lib/changed-files-store.ts
+    - lib/ecc-runtime-support.ts
+    - lib/ecc-runtime.ts

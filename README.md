@@ -59,6 +59,9 @@ profiles/                predefined composable profiles
 schemas/                 JSON Schemas for manifests, config and lockfile
 ```
 
+Resource types: `skill`, `agent`, `command`, `rule`, `workflow`, `automation`
+(hooks and plugin runtime code, preserved with all their files).
+
 A canonical resource is `catalog/<category>/<sub>/<type>s/<id>/` containing
 `manifest.yaml`, its harness-free body, and optional supporting files. `source.yaml`
 records provenance when the resource was seeded from an existing config.

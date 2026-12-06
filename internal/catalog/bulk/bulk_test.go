@@ -49,6 +49,9 @@ description: Testing React components
 	write(t, filepath.Join(root, "instructions", "INSTRUCTIONS.md"), "---\ndescription: Global rules\n---\nRules\n")
 	write(t, filepath.Join(root, "AGENTS.md"), "# Agents\n")
 	write(t, filepath.Join(root, "WORKFLOW-GUIDE.md"), "# Workflow\n")
+	write(t, filepath.Join(root, "hooks", "hooks.json"), `{"hooks":{}}`)
+	write(t, filepath.Join(root, "hooks", "check.py"), "print('check')\n")
+	write(t, filepath.Join(root, "plugins", "index.ts"), "export const plugin = {};\n")
 	write(t, filepath.Join(root, "skills", "broken", "README.txt"), "not markdown\n")
 	return root
 }
@@ -60,10 +63,9 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// skills: golang-patterns, react-testing, mystery, tdd-workflow = 4
-	// agents: 2 md + 1 txt prompt, commands: plan, tdd-workflow = 2
-	// (prompts/*.md skipped because commands/ exists), rules: 2, workflow: 1 => 12
-	if len(report.Written) != 12 {
+	// skills: 4, agents: 2 md + 1 txt prompt, commands: 2 (prompts/*.md skipped
+	// because commands/ exists), rules: 2, workflow: 1, automations: 2 => 14
+	if len(report.Written) != 14 {
 		t.Fatalf("written = %d: %v", len(report.Written), report.Written)
 	}
 	expected := map[string]string{
@@ -102,6 +104,17 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(out, "languages/go/skills/golang-patterns/references/notes.md")); err != nil {
 		t.Fatal(err)
 	}
+	// automation trees keep every file and live under automation/<id>
+	hooks, err := findManifest(out, "hooks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hooks.Type != domain.TypeAutomation || hooks.Category != "automation/hooks" {
+		t.Fatalf("hooks = %+v", hooks)
+	}
+	if _, err := os.Stat(filepath.Join(out, "automation/hooks/automations/hooks/check.py")); err != nil {
+		t.Fatal(err)
+	}
 	// non-markdown skill dir is skipped
 	if _, err := findManifest(out, "broken"); err == nil {
 		t.Fatal("broken skill should not be imported")
@@ -132,7 +145,7 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if count != 12 {
+	if count != 14 {
 		t.Fatalf("manifest count = %d", count)
 	}
 }

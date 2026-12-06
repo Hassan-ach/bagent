@@ -1,0 +1,26 @@
+id: hooks
+name: Hooks
+version: 0.1.0
+type: automation
+category: automation/hooks
+description: Imported automation from opencode
+tags:
+    - automation
+    - hooks
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - hooks
+files:
+    - README.md
+    - codex-hooks.json
+    - hermes/check-console-log.py
+    - hermes/config-protection.py
+    - hooks.json
+    - hooks.metadata.json
+    - memory-persistence/README.md
+    - memory-persistence/hooks.json
+    - qoder-hooks.json

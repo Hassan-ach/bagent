@@ -280,6 +280,32 @@
       "source": "opencode",
       "type": "skill"
     },
+    "automation/hooks/automations/hooks": {
+      "files": [
+        "README.md",
+        "codex-hooks.json",
+        "hermes/check-console-log.py",
+        "hermes/config-protection.py",
+        "hooks.json",
+        "hooks.metadata.json",
+        "memory-persistence/README.md",
+        "memory-persistence/hooks.json",
+        "qoder-hooks.json"
+      ],
+      "source": "opencode",
+      "type": "automation"
+    },
+    "automation/plugins/automations/plugins": {
+      "files": [
+        "ecc-hooks.ts",
+        "index.ts",
+        "lib/changed-files-store.ts",
+        "lib/ecc-runtime-support.ts",
+        "lib/ecc-runtime.ts"
+      ],
+      "source": "opencode",
+      "type": "automation"
+    },
     "code-review/agents/bengali-reviewer": {
       "files": [
         "bengali-reviewer.md"

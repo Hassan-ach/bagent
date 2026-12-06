@@ -245,6 +245,9 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			if err != nil {
 				return err
 			}
+			if !adapter.Capabilities().Supports(r.Manifest.Type) {
+				continue
+			}
 			outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
 			if err != nil {
 				return fmt.Errorf("adapter %s rendering %s: %w", name, e.ID, err)
