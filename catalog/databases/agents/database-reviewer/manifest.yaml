@@ -1,0 +1,20 @@
+id: database-reviewer
+name: Database Reviewer
+version: 0.1.0
+type: agent
+category: databases
+description: Imported agent from opencode
+tags:
+    - agent
+    - databases
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - database-reviewer.md

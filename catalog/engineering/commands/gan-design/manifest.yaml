@@ -1,0 +1,20 @@
+id: gan-design
+name: Gan Design
+version: 0.1.0
+type: command
+category: engineering
+description: Run a generator/evaluator design loop for frontend or visual work with bounded iterations and scoring.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - gan-design.md

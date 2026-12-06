@@ -1,0 +1,99 @@
+id: taste-application
+name: taste-application
+version: 0.1.0
+type: skill
+category: engineering
+description: Generate new video against a distilled style pack and cut it into a finished piece - plan takes from the reference's cut rhythm, generate on fal, grade with the pack's measured LUT, cut at the measured cadence, weave in existing footage, composite overlay plates, mint 3D props, and verify the result numerically. Use when the user wants to make a video in a captured style, supplement existing footage, or assemble generated clips into a real edit.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - SOURCE.md
+    - scripts/HANDOFF-TEMPLATE.md
+    - scripts/LICENSE
+    - scripts/apply.py
+    - scripts/blender_prop.py
+    - scripts/distill.py
+    - scripts/falapi.py
+    - scripts/forge.py
+    - scripts/mint.py
+    - scripts/mint3d.py
+    - scripts/pipeline.py
+    - scripts/pyproject.toml
+    - scripts/requirements-live.txt
+    - scripts/requirements.txt
+    - scripts/resolve_ingest.py
+    - scripts/taste/__init__.py
+    - scripts/taste/assemble.py
+    - scripts/taste/cadence.py
+    - scripts/taste/falapi.py
+    - scripts/taste/frames.py
+    - scripts/taste/grade.py
+    - scripts/taste/pack.py
+    - scripts/taste/plates.py
+    - scripts/taste/render3d.py
+    - scripts/taste/resolve.py
+    - scripts/taste/timeline.py
+    - scripts/tasteforge/README.md
+    - scripts/tasteforge/__init__.py
+    - scripts/tasteforge/__main__.py
+    - scripts/tasteforge/apply.py
+    - scripts/tasteforge/assets.py
+    - scripts/tasteforge/cli.py
+    - scripts/tasteforge/contract.py
+    - scripts/tasteforge/distill.py
+    - scripts/tasteforge/export.py
+    - scripts/tasteforge/fixtures/flashethereal/cadence.json
+    - scripts/tasteforge/fixtures/flashethereal/flashethereal-cut.edl
+    - scripts/tasteforge/fixtures/flashethereal/grade.json
+    - scripts/tasteforge/fixtures/flashethereal/grounding.txt
+    - scripts/tasteforge/fixtures/flashethereal/pack.json
+    - scripts/tasteforge/fixtures/flashethereal/spec.json
+    - scripts/tasteforge/integration.py
+    - scripts/tasteforge/interview.py
+    - scripts/tasteforge/media/__init__.py
+    - scripts/tasteforge/media/capcut.py
+    - scripts/tasteforge/media/common.py
+    - scripts/tasteforge/media/glitch.py
+    - scripts/tasteforge/media/manim_geo.py
+    - scripts/tasteforge/media/stills.py
+    - scripts/tasteforge/pack.py
+    - scripts/tasteforge/provenance.py
+    - scripts/tasteforge/providers.py
+    - scripts/tasteforge/resolve.py
+    - scripts/tasteforge/schema.py
+    - scripts/tasteforge/timeline.py
+    - scripts/tasteforge/workflow.py
+    - scripts/verify.py
+    - scripts/workflow_graphs.py
+    - tests/test_apply.py
+    - tests/test_assets.py
+    - tests/test_cli.py
+    - tests/test_distill.py
+    - tests/test_integration.py
+    - tests/test_interview.py
+    - tests/test_media_utilities.py
+    - tests/test_multimodal_contract.py
+    - tests/test_multimodal_workflow.py
+    - tests/test_offline_fixture.py
+    - tests/test_pack.py
+    - tests/test_provenance.py
+    - tests/test_providers.py
+    - tests/test_resolve.py
+    - tests/test_schema.py
+    - tests/test_timeline_export.py
+    - workflows/README.md
+    - workflows/taste-apply-motion.json
+    - workflows/taste-apply.json
+    - workflows/taste-distill.json
+    - workflows/taste-prop3d.json

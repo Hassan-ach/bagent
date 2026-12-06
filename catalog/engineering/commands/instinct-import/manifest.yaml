@@ -1,0 +1,20 @@
+id: instinct-import
+name: Instinct Import
+version: 0.1.0
+type: command
+category: engineering
+description: Import instincts from file or URL into project/global scope
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - instinct-import.md

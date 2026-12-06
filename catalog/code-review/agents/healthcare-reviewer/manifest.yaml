@@ -1,0 +1,20 @@
+id: healthcare-reviewer
+name: Healthcare Reviewer
+version: 0.1.0
+type: agent
+category: code-review
+description: Reviews healthcare application code for clinical safety, CDSS accuracy, PHI compliance, and medical data integrity. Specialized for EMR/EHR, clinical decision support, and health information systems.
+tags:
+    - agent
+    - code-review
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - healthcare-reviewer.md

@@ -3,30 +3,19 @@ name: humanize-writing
 version: 0.1.0
 type: skill
 category: general/documentation
-description: 'Use when the user wants text to sound more human, says writing sounds "too AI" or "too ChatGPT," asks to humanize or rewrite a draft to feel natural, or shares content wanting it to feel authentic and less robotic. Also applies to LinkedIn posts, blog drafts, or emails where the user wants a more genuine voice. (source: cross-harness skills)'
+description: Use when the user wants text to sound more human, says writing sounds "too AI" or "too ChatGPT," asks to humanize or rewrite a draft to feel natural, or shares content wanting it to feel authentic and less robotic. Also applies to LinkedIn posts, blog drafts, or emails where the user wants a more genuine voice.
 tags:
-    - writing
+    - agents
     - documentation
-    - voice
+    - general
+    - skill
 compatibility:
     harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: cursor
+        - name: agentsmd
           strategy: degraded
           features:
             - frontmatter
 files:
     - SKILL.md
-dependencies: []
-requirements: {}
+    - references/ai-patterns-dictionary.md
+    - references/voices.md

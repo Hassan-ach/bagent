@@ -1,0 +1,20 @@
+id: crosspost
+name: crosspost
+version: 0.1.0
+type: skill
+category: engineering
+description: Multi-platform content distribution across X, LinkedIn, Threads, and Bluesky. Adapts content per platform using content-engine patterns. Never posts identical content cross-platform. Use when the user wants to distribute content across social platforms.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

@@ -1,0 +1,32 @@
+id: impressjs-presentations
+name: impressjs-presentations
+version: 0.1.0
+type: skill
+category: engineering
+description: Build 2D, 3D, spatial, zooming, nonlinear, Markdown, and media-rich presentations with impress.js, or start a new impress.js project from scratch. Use when asked to create or edit an impress.js deck, build a Prezi-style 3D slide show, convert an outline or existing deck into impress.js, or scaffold a browser-based presentation project.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - references/api-reference.md
+    - references/layouts.md
+    - references/plugins.md
+    - references/styling-motion.md
+    - references/troubleshooting.md
+    - scripts/layout.mjs
+    - scripts/validate_deck.py
+    - templates/3d-cube.html
+    - templates/README.md
+    - templates/markdown.html
+    - templates/project/css/presentation.css
+    - templates/project/index.html

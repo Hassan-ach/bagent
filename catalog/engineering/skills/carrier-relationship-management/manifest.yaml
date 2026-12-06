@@ -1,0 +1,20 @@
+id: carrier-relationship-management
+name: carrier-relationship-management
+version: 0.1.0
+type: skill
+category: engineering
+description: 'Manage truckload, LTL, and intermodal carrier portfolios: sourcing and FMCSA vetting, freight rate and fuel-surcharge negotiation, RFPs and routing guides, carrier scorecards, allocation, and renewals. Use when onboarding carriers, running freight RFPs, negotiating rates, evaluating carrier performance, reallocating freight, or building freight strategy.'
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

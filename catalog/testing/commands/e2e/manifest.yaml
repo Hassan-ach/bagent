@@ -1,0 +1,20 @@
+id: e2e
+name: E2e
+version: 0.1.0
+type: command
+category: testing
+description: Generate and run E2E tests with Playwright
+tags:
+    - command
+    - opencode
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - e2e.md

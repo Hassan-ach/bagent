@@ -1,0 +1,28 @@
+id: brand-discovery
+name: brand-discovery
+version: 0.1.0
+type: skill
+category: engineering
+description: Run a structured, resumable multi-session brand identity interview across 8 modules (purpose, positioning, audience, personality, voice, narrative, founder tension) using laddering, 5 Whys, and projective techniques, persisting answers to disk and producing a master brandbook (90_SYNTHESIS.md). Use when creating or repositioning a brand, briefing designers or writers, or making implicit founder knowledge explicit.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - references/10_purpose-why.md
+    - references/20_positioning.md
+    - references/30_audience-niche.md
+    - references/40_personality-archetype.md
+    - references/50_voice-tone.md
+    - references/60_narrative-story.md
+    - references/70_founder-tension.md
+    - references/90_SYNTHESIS.md

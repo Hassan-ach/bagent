@@ -1,0 +1,20 @@
+id: a11y-architect
+name: A11y Architect
+version: 0.1.0
+type: agent
+category: engineering
+description: Accessibility Architect specializing in WCAG 2.2 compliance for Web and Native platforms. Use PROACTIVELY when designing UI components, establishing design systems, or auditing code for inclusive user experiences.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - a11y-architect.md

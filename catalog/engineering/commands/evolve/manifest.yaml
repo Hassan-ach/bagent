@@ -1,0 +1,20 @@
+id: evolve
+name: Evolve
+version: 0.1.0
+type: command
+category: engineering
+description: Analyze instincts and suggest or generate evolved structures
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - evolve.md

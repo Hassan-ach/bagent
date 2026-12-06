@@ -1,0 +1,20 @@
+id: build-fix
+name: Build Fix
+version: 0.1.0
+type: command
+category: engineering
+description: Detect the project build system and incrementally fix build/type errors with minimal safe changes.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - build-fix.md

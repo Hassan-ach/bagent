@@ -38,6 +38,7 @@ Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 | `doctor` | Report missing resources, missing/modified managed files, missing adapters |
 | `profile list\|show\|compose` | Inspect and combine predefined profiles |
 | `import` / `export` | Import third-party resources; export project state |
+| `seed` | Bulk-import whole config trees into the catalog, classified by category |
 | `validate` | Validate one manifest or the whole catalog |
 
 ## Layout
@@ -47,7 +48,8 @@ cmd/bagent, cmd/bgt      two thin mains sharing cli.Run
 internal/domain          pure canonical model (no I/O, no harness knowledge)
 internal/{manifest,validation,semver,hash,fsx}
 internal/catalog         filesystem, in-memory and composite catalogs
-internal/catalog/seed    curated importer from existing configs
+internal/catalog/bulk    bulk importer that classifies and copies whole config trees
+internal/catalog/seed    curated starter importer
 internal/resolver        transitive dependencies, cycles, version conflicts
 internal/installer       atomic writes, hash tracking, conflict policy
 internal/adapters/*      agentsmd, opencode, claude, codex, cursor, gemini
@@ -74,15 +76,25 @@ records provenance when the resource was seeded from an existing config.
 
 ## Seed sources
 
-The initial curated catalog was generated from:
+The catalog was bulk-imported from the local configuration trees:
 
-- `/home/bagi/.config/opencode/` (ECC install: skills, agents, commands, rules)
-- `/home/bagi/.agents/` (cross-harness community skills)
-- `/home/bagi/.pi/agent/` (user-authored workflow configuration)
-- `/home/bagi/Downloads/ECC/rules/` (canonical rules)
+- `/home/bagi/.config/opencode/` (ECC install: 331 skills, 73 agents, 109 commands, 2 rules)
+- `/home/bagi/.pi/agent/` (user-authored: 10 skills, 9 agents, 4 commands, 1 rule, 1 workflow)
+- `/home/bagi/.agents/` (cross-harness community skills: 7)
 
-Credentials, runtime state, lockfiles and dependency directories were excluded.
-Regenerate with `BAGENT_SEED_LIVE=1 go test ./internal/catalog/seed -run TestRegenerateLiveCatalog -v`.
+Credentials, runtime state, lockfiles and dependency directories are excluded.
+Each import is tracked in `catalog/.bulk-manifest.json`, so re-running only
+overwrites files it wrote itself. Regenerate a source with:
+
+```bash
+bagent seed --source opencode=/home/bagi/.config/opencode --yes
+bagent seed --source pi=/home/bagi/.pi/agent --yes
+bagent seed --source agents=/home/bagi/.agents --yes
+```
+
+Use `--only skills|agents|commands|rules|workflows` for smaller batches and
+drop `--yes` for a dry run. IDs are globally unique: a collision is renamed with
+a type suffix (for example `tdd-workflow-command`) and reported.
 
 ## Testing
 

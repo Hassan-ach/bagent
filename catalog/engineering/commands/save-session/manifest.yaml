@@ -1,0 +1,20 @@
+id: save-session
+name: Save Session
+version: 0.1.0
+type: command
+category: engineering
+description: Save current session state to a dated file in ~/.claude/session-data/ so work can be resumed in a future session with full context.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - save-session.md

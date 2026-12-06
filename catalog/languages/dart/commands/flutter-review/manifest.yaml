@@ -1,0 +1,24 @@
+id: flutter-review
+name: Flutter Review
+version: 0.1.0
+type: command
+category: languages/dart
+description: Review Flutter/Dart code for idiomatic patterns, widget best practices, state management, performance, accessibility, and security. Invokes the flutter-reviewer agent.
+tags:
+    - command
+    - dart
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - flutter-review.md
+requirements:
+    languages:
+        - dart

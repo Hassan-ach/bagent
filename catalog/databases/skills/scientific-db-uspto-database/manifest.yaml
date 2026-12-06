@@ -1,0 +1,20 @@
+id: scientific-db-uspto-database
+name: scientific-db-uspto-database
+version: 0.1.0
+type: skill
+category: databases
+description: USPTO patent and trademark data workflow for official record lookup, PatentSearch queries, TSDR checks, assignment data, and reproducible IP research logs. Use when a task needs official United States patent or trademark records from USPTO systems.
+tags:
+    - databases
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

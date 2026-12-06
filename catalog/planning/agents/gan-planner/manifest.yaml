@@ -1,0 +1,20 @@
+id: gan-planner
+name: Gan Planner
+version: 0.1.0
+type: agent
+category: planning
+description: GAN Harness — Planner agent. Expands a one-line prompt into a full product specification with features, sprints, evaluation criteria, and design direction.
+tags:
+    - agent
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - gan-planner.md

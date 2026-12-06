@@ -1,0 +1,20 @@
+id: hookify-list
+name: Hookify List
+version: 0.1.0
+type: command
+category: engineering
+description: List all configured hookify rules
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - hookify-list.md

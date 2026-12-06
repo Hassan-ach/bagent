@@ -1,0 +1,75 @@
+id: typst-author
+name: typst-author
+version: 0.1.0
+type: skill
+category: engineering
+description: Generate idiomatic Typst (.typ) code, edit and troubleshoot Typst documents and projects, and answer Typst syntax/reference questions. Use when working with .typ files or when the user explicitly asks for Typst document creation, editing, debugging, compilation, formatting, template work, or package usage.
+tags:
+    - agents
+    - engineering
+    - skill
+compatibility:
+    harnesses:
+        - name: agentsmd
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md
+    - docs/changelog/0.1.0.md
+    - docs/changelog/0.10.0.md
+    - docs/changelog/0.11.0.md
+    - docs/changelog/0.11.1.md
+    - docs/changelog/0.12.0.md
+    - docs/changelog/0.13.0.md
+    - docs/changelog/0.13.1.md
+    - docs/changelog/0.14.0.md
+    - docs/changelog/0.14.1.md
+    - docs/changelog/0.14.2.md
+    - docs/changelog/0.15.0.md
+    - docs/changelog/0.2.0.md
+    - docs/changelog/0.3.0.md
+    - docs/changelog/0.4.0.md
+    - docs/changelog/0.5.0.md
+    - docs/changelog/0.6.0.md
+    - docs/changelog/0.7.0.md
+    - docs/changelog/0.8.0.md
+    - docs/changelog/0.9.0.md
+    - docs/changelog/earlier.md
+    - docs/changelog/index.md
+    - docs/changelog/utils.md
+    - docs/guides/accessibility.md
+    - docs/guides/for-latex-users.md
+    - docs/guides/index.md
+    - docs/guides/page-setup.md
+    - docs/guides/tables.md
+    - docs/index.md
+    - docs/overview.md
+    - docs/reference/export/bundle.md
+    - docs/reference/export/html.md
+    - docs/reference/export/index.md
+    - docs/reference/export/pdf.md
+    - docs/reference/export/png.md
+    - docs/reference/export/svg.md
+    - docs/reference/index.md
+    - docs/reference/language/context.md
+    - docs/reference/language/index.md
+    - docs/reference/language/scripting.md
+    - docs/reference/language/styling.md
+    - docs/reference/language/syntax.md
+    - docs/reference/library/data-loading.md
+    - docs/reference/library/emoji.md
+    - docs/reference/library/foundations.md
+    - docs/reference/library/index.md
+    - docs/reference/library/introspection.md
+    - docs/reference/library/layout.md
+    - docs/reference/library/math.md
+    - docs/reference/library/model.md
+    - docs/reference/library/sym.md
+    - docs/reference/library/text.md
+    - docs/reference/library/visualize.md
+    - docs/tutorial/1-writing.md
+    - docs/tutorial/2-formatting.md
+    - docs/tutorial/3-advanced.md
+    - docs/tutorial/4-template.md
+    - docs/tutorial/index.md

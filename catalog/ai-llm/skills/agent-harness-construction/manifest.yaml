@@ -1,0 +1,20 @@
+id: agent-harness-construction
+name: agent-harness-construction
+version: 0.1.0
+type: skill
+category: ai-llm
+description: Design and optimize AI agent action spaces, tool definitions, and observation formatting for higher completion rates. Use when defining or revising an agent's tool set, action space, or observation format.
+tags:
+    - ai-llm
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

@@ -1,0 +1,24 @@
+id: frontend-a11y
+name: frontend-a11y
+version: 0.1.0
+type: skill
+category: languages/typescript
+description: Accessibility patterns for React and Next.js — semantic HTML, ARIA attributes, form labeling, keyboard navigation, focus management, and screen reader support. Use when building or reviewing forms, modals, dropdowns, tooltips, or tabs, fixing a11y lint or code-review findings, or wiring up keyboard navigation and focus management.
+tags:
+    - languages
+    - opencode
+    - skill
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - typescript

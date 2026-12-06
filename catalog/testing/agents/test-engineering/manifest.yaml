@@ -1,0 +1,18 @@
+id: test-engineering
+name: test-engineering
+version: 0.1.0
+type: agent
+category: testing
+description: Identify missing test scenarios and propose unit, integration, and E2E tests from acceptance criteria. Reviews test quality and prioritizes observable behavior over implementation details.
+tags:
+    - agent
+    - pi
+    - testing
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - test-engineering.md

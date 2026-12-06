@@ -1,0 +1,24 @@
+id: python-review
+name: Python Review
+version: 0.1.0
+type: command
+category: languages/python
+description: Comprehensive Python code review for PEP 8 compliance, type hints, security, and Pythonic idioms. Invokes the python-reviewer agent.
+tags:
+    - command
+    - languages
+    - opencode
+    - python
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - python-review.md
+requirements:
+    languages:
+        - python

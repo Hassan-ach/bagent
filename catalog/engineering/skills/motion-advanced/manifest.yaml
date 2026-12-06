@@ -1,0 +1,25 @@
+id: motion-advanced
+name: motion-advanced
+version: 0.1.0
+type: skill
+category: engineering
+description: Advanced motion patterns for React / Next.js — drag & drop, gestures, text animations, SVG path drawing, custom hooks, imperative sequences (useAnimate), loaders, and the full API decision tree. Requires motion-foundations. Use when building drag and drop, gestures, text or SVG animation, or imperative animation sequences in React or Next.js.
+tags:
+    - advanced
+    - animation
+    - engineering
+    - gestures
+    - motion
+    - opencode
+    - skill
+    - svg
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

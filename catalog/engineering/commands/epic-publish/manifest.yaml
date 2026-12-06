@@ -1,0 +1,20 @@
+id: epic-publish
+name: Epic Publish
+version: 0.1.0
+type: command
+category: engineering
+description: Publish a validated epic update back to the issue and local cache.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-publish.md

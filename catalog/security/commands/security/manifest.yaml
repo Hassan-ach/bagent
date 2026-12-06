@@ -1,0 +1,20 @@
+id: security
+name: Security
+version: 0.1.0
+type: command
+category: security
+description: Run comprehensive security review
+tags:
+    - command
+    - opencode
+    - security
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - security.md

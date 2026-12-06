@@ -1,0 +1,24 @@
+id: rust-test
+name: Rust Test
+version: 0.1.0
+type: command
+category: languages/rust
+description: Enforce TDD workflow for Rust. Write tests first, then implement. Verify 80%+ coverage with cargo-llvm-cov.
+tags:
+    - command
+    - languages
+    - opencode
+    - rust
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - rust-test.md
+requirements:
+    languages:
+        - rust

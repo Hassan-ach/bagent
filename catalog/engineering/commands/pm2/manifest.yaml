@@ -1,0 +1,20 @@
+id: pm2
+name: Pm2
+version: 0.1.0
+type: command
+category: engineering
+description: Analyze a project and generate PM2 service commands for detected frontend, backend, or database services.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - pm2.md

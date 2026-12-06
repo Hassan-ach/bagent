@@ -1,0 +1,20 @@
+id: pytorch-build-resolver
+name: Pytorch Build Resolver
+version: 0.1.0
+type: agent
+category: ai-llm
+description: PyTorch runtime, CUDA, and training error resolution specialist. Fixes tensor shape mismatches, device errors, gradient issues, DataLoader problems, and mixed precision failures with minimal changes. Use when PyTorch training or inference crashes.
+tags:
+    - agent
+    - ai-llm
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - pytorch-build-resolver.md

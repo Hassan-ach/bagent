@@ -1,0 +1,20 @@
+id: rag-pipeline-reviewer
+name: Rag Pipeline Reviewer
+version: 0.1.0
+type: agent
+category: ai-llm
+description: Reviews RAG (Retrieval-Augmented Generation) pipelines for retrieval quality, chunking strategy, embedding choices, and evaluation coverage. Invoke when the user builds, modifies, or debugs a RAG system, vector store integration, or asks about retrieval accuracy.
+tags:
+    - agent
+    - ai-llm
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - rag-pipeline-reviewer.md

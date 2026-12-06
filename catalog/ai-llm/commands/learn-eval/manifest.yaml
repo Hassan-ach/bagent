@@ -1,0 +1,20 @@
+id: learn-eval
+name: Learn Eval
+version: 0.1.0
+type: command
+category: ai-llm
+description: Extract reusable patterns from the session, self-evaluate quality before saving, and determine the right save location (Global vs Project).
+tags:
+    - ai-llm
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - learn-eval.md

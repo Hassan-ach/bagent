@@ -1,16 +1,14 @@
 id: go-build-resolver
-name: Go Build Error Resolver
+name: Go Build Resolver
 version: 0.1.0
 type: agent
 category: languages/go
-description: 'Diagnoses and fixes Go build, vet and linter errors with minimal surgical changes. (source: ECC)'
+description: Imported agent from opencode
 tags:
+    - agent
     - go
-    - build
-    - debugging
-dependencies:
-    - id: golang-patterns
-      version: '>=0.1.0'
+    - languages
+    - opencode
 compatibility:
     harnesses:
         - name: opencode
@@ -19,18 +17,6 @@ compatibility:
             - frontmatter
             - tools
             - permissions
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: cursor
-          strategy: unsupported
 files:
     - go-build-resolver.md
 requirements:

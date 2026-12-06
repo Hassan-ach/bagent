@@ -1,0 +1,20 @@
+id: cost-report
+name: Cost Report
+version: 0.1.0
+type: command
+category: engineering
+description: 'Generate a local Claude Code cost report from the ECC cost-tracker metrics log. Use for a terminal summary or CSV export of tracked spend; the cost-tracking skill covers the same metrics log for on-demand cost/budget questions asked in conversation. — args: [csv]'
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - cost-report.md

@@ -1,0 +1,34 @@
+id: taste-distillation
+name: taste-distillation
+version: 0.1.0
+type: skill
+category: engineering
+description: Measure a set of reference videos into a reusable style pack - colour grade as a 3D LUT, cut rhythm as a shot-length distribution, hero stills, screen-blend overlay plates, and a text spec for a generative model. Use when the user wants to capture the look of reference footage, build a repeatable look, mint assets from references, or reproduce someone's grade and pacing.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - scripts/distill.py
+    - scripts/mint.py
+    - scripts/requirements-live.txt
+    - scripts/requirements.txt
+    - scripts/taste/__init__.py
+    - scripts/taste/assemble.py
+    - scripts/taste/cadence.py
+    - scripts/taste/falapi.py
+    - scripts/taste/frames.py
+    - scripts/taste/grade.py
+    - scripts/taste/pack.py
+    - scripts/taste/plates.py
+    - scripts/taste/render3d.py
+    - scripts/taste/timeline.py

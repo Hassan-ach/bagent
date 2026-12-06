@@ -1,0 +1,20 @@
+id: test-coverage
+name: Test Coverage
+version: 0.1.0
+type: command
+category: testing
+description: Analyze coverage, identify gaps, and generate missing tests toward the target threshold.
+tags:
+    - command
+    - opencode
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - test-coverage.md

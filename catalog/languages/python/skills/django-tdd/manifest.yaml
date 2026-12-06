@@ -1,0 +1,24 @@
+id: django-tdd
+name: django-tdd
+version: 0.1.0
+type: skill
+category: languages/python
+description: Django testing strategies with pytest-django, TDD methodology, factory_boy, mocking, coverage, and testing Django REST Framework APIs. Use when writing Django or DRF tests with pytest-django, or driving a Django feature test-first.
+tags:
+    - languages
+    - opencode
+    - python
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - python

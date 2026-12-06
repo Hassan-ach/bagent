@@ -1,0 +1,20 @@
+id: network-architect
+name: Network Architect
+version: 0.1.0
+type: agent
+category: engineering
+description: Designs enterprise or multi-site network architecture from requirements, using existing network skills for focused routing, validation, automation, and troubleshooting detail.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - network-architect.md

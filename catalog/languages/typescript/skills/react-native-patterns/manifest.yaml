@@ -1,0 +1,24 @@
+id: react-native-patterns
+name: react-native-patterns
+version: 0.1.0
+type: skill
+category: languages/typescript
+description: React Native and Expo app patterns — Expo Router navigation, state separation (server/client/route/form), TanStack Query data fetching with Zod, performant lists, NativeWind/StyleSheet styling, native APIs, and secure storage. Use when building or editing React Native / Expo screens, components, navigation, or data layers.
+tags:
+    - languages
+    - opencode
+    - skill
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - typescript

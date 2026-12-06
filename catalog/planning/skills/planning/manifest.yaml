@@ -1,0 +1,18 @@
+id: planning
+name: planning
+version: 0.1.0
+type: skill
+category: planning
+description: Convert an approved specification (and design, if any) into a detailed, incremental implementation plan of small, testable, independently committable tasks. Use after specification approval, before any implementation. Produces plans/<feature>.md. Read-only mode.
+tags:
+    - pi
+    - planning
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

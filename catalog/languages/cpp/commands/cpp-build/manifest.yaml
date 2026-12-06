@@ -1,0 +1,24 @@
+id: cpp-build
+name: Cpp Build
+version: 0.1.0
+type: command
+category: languages/cpp
+description: Fix C++ build errors, CMake issues, and linker problems incrementally. Invokes the cpp-build-resolver agent for minimal, surgical fixes.
+tags:
+    - command
+    - cpp
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - cpp-build.md
+requirements:
+    languages:
+        - cpp

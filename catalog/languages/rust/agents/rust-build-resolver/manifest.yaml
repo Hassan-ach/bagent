@@ -1,0 +1,24 @@
+id: rust-build-resolver
+name: Rust Build Resolver
+version: 0.1.0
+type: agent
+category: languages/rust
+description: Imported agent from opencode
+tags:
+    - agent
+    - languages
+    - opencode
+    - rust
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - rust-build-resolver.md
+requirements:
+    languages:
+        - rust

@@ -1,0 +1,21 @@
+id: security-review
+name: security-review
+version: 0.1.0
+type: skill
+category: security
+description: Security review checklist and patterns for adding authentication, handling user input, managing secrets, creating API endpoints, or implementing payment and sensitive features.
+tags:
+    - opencode
+    - security
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - cloud-infrastructure-security.md

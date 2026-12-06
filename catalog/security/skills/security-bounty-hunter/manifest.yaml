@@ -1,0 +1,20 @@
+id: security-bounty-hunter
+name: security-bounty-hunter
+version: 0.1.0
+type: skill
+category: security
+description: Hunt for exploitable, bounty-worthy security issues in repositories. Focuses on remotely reachable vulnerabilities that qualify for real reports instead of noisy local-only findings. Use when hunting reportable, remotely reachable vulnerabilities in a repository.
+tags:
+    - opencode
+    - security
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

@@ -1,0 +1,24 @@
+id: kotlin-patterns
+name: kotlin-patterns
+version: 0.1.0
+type: skill
+category: languages/kotlin
+description: Idiomatic Kotlin patterns, best practices, and conventions for building robust, efficient, and maintainable Kotlin applications with coroutines, null safety, and DSL builders. Use when writing or reviewing Kotlin code and idiomatic structure or null safety is in question.
+tags:
+    - kotlin
+    - languages
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - kotlin

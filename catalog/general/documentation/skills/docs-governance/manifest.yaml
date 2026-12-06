@@ -1,0 +1,25 @@
+id: docs-governance
+name: docs-governance
+version: 0.1.0
+type: skill
+category: general/documentation
+description: Route broad documentation-governance requests to existing ECC skills and run an opt-in, read-only audit of mapped documentation roles, links, ADR indexes, and evidence references. Use when a user asks for documentation governance, project-knowledge organization, documentation integrity, or a deterministic docs audit without naming a narrower skill.
+tags:
+    - documentation
+    - general
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - references/artifact-role-contract.md
+    - scripts/audit-docs.py
+    - scripts/markdown_links.py
+    - scripts/module_audit.py

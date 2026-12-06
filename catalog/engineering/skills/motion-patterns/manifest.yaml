@@ -1,0 +1,23 @@
+id: motion-patterns
+name: motion-patterns
+version: 0.1.0
+type: skill
+category: engineering
+description: Production-ready animation patterns for React / Next.js — button, modal, toast, stagger, page transitions, exit animations, scroll, and layout — built on motion-foundations tokens and springs. Use when animating a specific UI element in React or Next.js — button, modal, toast, stagger, page transition, or scroll.
+tags:
+    - animation
+    - engineering
+    - motion
+    - opencode
+    - skill
+    - ui-patterns
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

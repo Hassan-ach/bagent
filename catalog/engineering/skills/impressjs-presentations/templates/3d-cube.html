@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A cube of slides — impress.js</title>
+
+  <!-- Optional: base styling for toolbar, help, progress. Replace with a local copy for offline use. -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/impress/impress.js@2.0.0/css/impress-common.css">
+
+  <style>
+    :root {
+      --bg: #05070d;
+      --face: #0b1220;
+      --line: #22314a;
+      --ink: #e7eef9;
+      --muted: #93a5c0;
+      --cyan: #67e8f9;
+      --amber: #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1000px 700px at 50% 20%, #0c1626 0%, transparent 65%),
+        radial-gradient(800px 600px at 80% 90%, #12100a 0%, transparent 60%),
+        var(--bg);
+    }
+
+    /* impress.js positions and rotates the step; the face is only the visual plane. */
+    .step {
+      width: 1000px;
+      height: 1000px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .face {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      padding: 76px;
+      overflow: hidden;
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, .05), transparent 45%),
+        linear-gradient(160deg, #101a2d, #080d17 70%);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow:
+        0 0 0 1px rgba(103, 232, 249, .04),
+        0 44px 120px rgba(0, 0, 0, .55);
+      backface-visibility: hidden; /* don't show neighbouring faces from behind */
+      --accent: var(--cyan);
+    }
+
+    .face.warm { --accent: var(--amber); }
+
+    /* Faint graph paper gives each plane a surface, not just floating text. */
+    .face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 59px, rgba(255, 255, 255, .035) 59px 60px),
+        repeating-linear-gradient(90deg, transparent 0 59px, rgba(255, 255, 255, .035) 59px 60px);
+      pointer-events: none;
+    }
+
+    .face > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .face-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .num {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 24px;
+      letter-spacing: .18em;
+      color: var(--accent);
+    }
+
+    .tag {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 20px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .face h2 {
+      margin: 0 0 24px;
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      font-size: 82px;
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -.03em;
+    }
+
+    .face p {
+      max-width: 22ch;
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .face .accent { color: var(--accent); }
+
+    .face-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 20px;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    .watermark {
+      position: absolute;
+      right: -20px;
+      bottom: -70px;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 360px;
+      line-height: 1;
+      color: var(--accent);
+      opacity: .045;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* The empty overview step pulls the camera outside the cube. */
+    .overview { background: none; border: 0; box-shadow: none; }
+    #overview { display: none; }
+
+    .notes { display: none; }
+
+    #impress-toolbar { color: var(--ink); }
+
+    /* No-JS fallback: show each plane as a normal card in document order. */
+    .fallback-message {
+      max-width: 44rem;
+      margin: 2rem auto;
+      padding: 1rem 1.25rem;
+      color: #2b2108;
+      background: #f8e7b9;
+      border-radius: 12px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.4;
+    }
+
+    .impress-supported .fallback-message { display: none; }
+
+    .impress-not-supported .step {
+      width: auto;
+      height: auto;
+      margin: 2rem auto;
+    }
+
+    .impress-not-supported .face {
+      width: min(90vw, 700px);
+      height: auto;
+      min-height: 420px;
+      padding: 2rem;
+    }
+
+    .impress-not-supported .watermark { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #impress,
+      #impress > div,
+      .step,
+      .face,
+      .face * {
+        transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="impress-not-supported">
+  <div class="fallback-message">
+    <p><b>This 3D presentation needs CSS 3D transforms.</b></p>
+    <p>The same content is readable below, in order.</p>
+  </div>
+
+  <!--
+    A cube surrounding the camera.
+    Face size 1000, so each face is offset 500 from the center.
+    Rotations make each plane face the camera when its step is entered.
+  -->
+  <div id="impress"
+       data-width="1920"
+       data-height="1080"
+       data-perspective="1200"
+       data-transition-duration="1500">
+
+    <!-- FRONT: z = +500 -->
+    <div id="front" class="step" data-x="0" data-y="0" data-z="500"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="top bottom right left">
+      <div class="face">
+        <div class="face-top"><span class="num">01</span><span class="tag">Front</span></div>
+        <div class="face-body">
+          <h2>A cube is just <span class="accent">six slides</span>.</h2>
+          <p>Each face is a normal impress.js step. The camera sits at the center and turns.</p>
+        </div>
+        <div class="face-foot">
+          <span>Arrows walk the cube</span>
+          <span>O · pull out</span>
+        </div>
+        <span class="watermark">01</span>
+      </div>
+      <div class="notes">
+        Start facing the audience, literally. Use arrows to walk around the cube.
+        The template maps each arrow to the adjacent face and O to the outside view.
+      </div>
+    </div>
+
+    <!-- RIGHT: x = +500, rotate-y 90 -->
+    <div id="right" class="step" data-x="500" data-y="0" data-z="0"
+         data-rotate-y="90"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="top bottom back front">
+      <div class="face warm">
+        <div class="face-top"><span class="num">02</span><span class="tag">Right</span></div>
+        <div class="face-body">
+          <h2>Structure is <span class="accent">navigation</span>.</h2>
+          <p>When the deck has geometry, the path through it becomes part of the argument.</p>
+        </div>
+        <div class="face-foot">
+          <span>Right → back</span>
+          <span>Left → front</span>
+        </div>
+        <span class="watermark">02</span>
+      </div>
+      <div class="notes">A turn, not a transition. Pause to let the spatial relationship register.</div>
+    </div>
+
+    <!-- BACK: z = -500, rotate-y -180 -->
+    <div id="back" class="step" data-x="0" data-y="0" data-z="-500"
+         data-rotate-y="-180"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="top bottom left right">
+      <div class="face">
+        <div class="face-top"><span class="num">03</span><span class="tag">Back</span></div>
+        <div class="face-body">
+          <h2>Every face is <span class="accent">equidistant</span>.</h2>
+          <p>No single slide is the center. The audience builds the model from the path.</p>
+        </div>
+        <div class="face-foot">
+          <span>Right → left</span>
+          <span>Left → right</span>
+        </div>
+        <span class="watermark">03</span>
+      </div>
+      <div class="notes">This is the conceptual payoff: the model lives between the slides.</div>
+    </div>
+
+    <!-- LEFT: x = -500, rotate-y -90 -->
+    <div id="left" class="step" data-x="-500" data-y="0" data-z="0"
+         data-rotate-y="-90"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="top bottom front back">
+      <div class="face warm">
+        <div class="face-top"><span class="num">04</span><span class="tag">Left</span></div>
+        <div class="face-body">
+          <h2>Keep the <span class="accent">seams</span> visible.</h2>
+          <p>Geometry makes boundaries explicit: front, side, back, top, bottom.</p>
+        </div>
+        <div class="face-foot">
+          <span>Right → front</span>
+          <span>Left → back</span>
+        </div>
+        <span class="watermark">04</span>
+      </div>
+      <div class="notes">Use a spatial deck when the relationships matter as much as the sequence.</div>
+    </div>
+
+    <!-- TOP: y = -500, rotate-x 90, rotate-z -90 -->
+    <div id="top" class="step" data-x="0" data-y="-500" data-z="0"
+         data-rotate-x="90" data-rotate-z="-90"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="back front right left">
+      <div class="face">
+        <div class="face-top"><span class="num">05</span><span class="tag">Top</span></div>
+        <div class="face-body">
+          <h2>Change the <span class="accent">axis</span>.</h2>
+          <p>A new direction resets attention better than another bullet on the same plane.</p>
+        </div>
+        <div class="face-foot">
+          <span>Up → back</span>
+          <span>Down → front</span>
+        </div>
+        <span class="watermark">05</span>
+      </div>
+      <div class="notes">
+        The compensating rotate-z on this face keeps text upright. Remove it to see the failure mode.
+      </div>
+    </div>
+
+    <!-- BOTTOM: y = +500, rotate-x -90, rotate-z 90 -->
+    <div id="bottom" class="step" data-x="0" data-y="500" data-z="0"
+         data-rotate-x="-90" data-rotate-z="90"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="front back right left">
+      <div class="face warm">
+        <div class="face-top"><span class="num">06</span><span class="tag">Bottom</span></div>
+        <div class="face-body">
+          <h2>Then pull <span class="accent">out</span>.</h2>
+          <p>An outside view lets the audience see the shape they just walked through.</p>
+        </div>
+        <div class="face-foot">
+          <span>O → overview</span>
+          <span>F → front</span>
+        </div>
+        <span class="watermark">06</span>
+      </div>
+      <div class="notes">Press O for the outside view. The overview step is empty; it only moves the camera.</div>
+    </div>
+
+    <!-- OUTSIDE VIEW: empty step, camera pulled back along +z -->
+    <div id="overview" class="step overview"
+         data-x="0" data-y="0" data-z="1400"
+         data-goto-key-list="ArrowUp ArrowDown ArrowRight ArrowLeft"
+         data-goto-next-list="top bottom right left"
+         style="pointer-events: none;"></div>
+  </div>
+
+  <div id="impress-toolbar"></div>
+  <div id="impress-help"></div>
+
+  <script src="https://cdn.jsdelivr.net/gh/impress/impress.js@2.0.0/js/impress.js"></script>
+  <script>
+    impress().init();
+
+    // O/F are presentation-specific shortcuts, not navigation keys. The goto
+    // plugin only runs when a transition is already starting, so handle these
+    // directly.
+    document.addEventListener("keyup", function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var key = event.key.toLowerCase();
+      if (key === "o") impress().goto("overview");
+      if (key === "f") impress().goto("front");
+    });
+  </script>
+</body>
+</html>

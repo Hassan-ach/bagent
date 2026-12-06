@@ -1,0 +1,18 @@
+id: implementation-agent
+name: implementation
+version: 0.1.0
+type: agent
+category: ai-llm
+description: Implement one specific approved task following the plan and TDD. Writes the smallest necessary change and runs relevant tests. Never expands task scope.
+tags:
+    - agent
+    - ai-llm
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - implementation.md

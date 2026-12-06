@@ -3,14 +3,11 @@ name: Planner
 version: 0.1.0
 type: agent
 category: planning
-description: 'Creates comprehensive, actionable implementation plans with dependencies, risks and ordered steps. (source: ECC)'
+description: Imported agent from opencode
 tags:
+    - agent
+    - opencode
     - planning
-    - requirements
-    - implementation
-dependencies:
-    - id: specification
-      version: '>=0.1.0'
 compatibility:
     harnesses:
         - name: opencode
@@ -19,18 +16,5 @@ compatibility:
             - frontmatter
             - tools
             - permissions
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: cursor
-          strategy: unsupported
 files:
     - planner.md
-requirements: {}

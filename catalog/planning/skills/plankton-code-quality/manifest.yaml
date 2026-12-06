@@ -1,0 +1,20 @@
+id: plankton-code-quality
+name: plankton-code-quality
+version: 0.1.0
+type: skill
+category: planning
+description: Write-time code quality enforcement using Plankton — auto-formatting, linting, and Claude-powered fixes on every file edit via hooks. Use when setting up write-time formatting, linting, or auto-fix hooks on file edits.
+tags:
+    - opencode
+    - planning
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

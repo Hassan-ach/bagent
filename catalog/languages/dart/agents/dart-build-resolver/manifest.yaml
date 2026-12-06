@@ -1,0 +1,24 @@
+id: dart-build-resolver
+name: Dart Build Resolver
+version: 0.1.0
+type: agent
+category: languages/dart
+description: Dart/Flutter build, analysis, and dependency error resolution specialist. Fixes `dart analyze` errors, Flutter compilation failures, pub dependency conflicts, and build_runner issues with minimal, surgical changes. Use when Dart/Flutter builds fail.
+tags:
+    - agent
+    - dart
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - dart-build-resolver.md
+requirements:
+    languages:
+        - dart

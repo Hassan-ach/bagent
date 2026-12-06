@@ -3,32 +3,17 @@ name: documentation
 version: 0.1.0
 type: agent
 category: general/documentation
-description: 'Analyze the actual implementation and update documentation to match, identifying gaps and verifying examples and commands. Never documents unimplemented behavior. (source: Pi)'
+description: Analyze the actual implementation and update documentation to match, identifying gaps and verifying examples and commands. Never documents unimplemented behavior.
 tags:
+    - agent
     - documentation
-    - accuracy
-    - maintenance
+    - general
+    - pi
 compatibility:
     harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-            - tools
-            - permissions
-        - name: claude
+        - name: pi
           strategy: degraded
           features:
             - frontmatter
-            - tools
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: cursor
-          strategy: unsupported
 files:
     - documentation.md
-dependencies: []
-requirements: {}

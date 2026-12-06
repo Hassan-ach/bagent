@@ -1,0 +1,20 @@
+id: astra-review
+name: Astra Review
+version: 0.1.0
+type: command
+category: code-review
+description: 'Send Claude-written code to GPT-6-Astra (ChatGPT, via Codex CLI) for an independent cross-provider review, then fix what it finds. — args: [--base <branch> | --commit <sha> | --files <paths> | --files-from-commit <sha>] [extra reviewer instructions]'
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - astra-review.md

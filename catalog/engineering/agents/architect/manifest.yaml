@@ -1,0 +1,20 @@
+id: architect
+name: Architect
+version: 0.1.0
+type: agent
+category: engineering
+description: Imported agent from opencode
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - architect.md

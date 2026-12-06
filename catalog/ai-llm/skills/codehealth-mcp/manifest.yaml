@@ -1,0 +1,20 @@
+id: codehealth-mcp
+name: codehealth-mcp
+version: 0.1.0
+type: skill
+category: ai-llm
+description: Real-time structural Code Health via CodeScene MCP — review before edits, verify score deltas after changes, gate commits and PRs. Use when reviewing code quality, refactoring, checking if AI changes degraded a file, or before commit/PR.
+tags:
+    - ai-llm
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

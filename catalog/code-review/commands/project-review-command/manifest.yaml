@@ -1,0 +1,20 @@
+id: project-review-command
+name: Project Review Command
+version: 0.1.0
+type: command
+category: code-review
+description: 'Review an entire project end to end — discovery, parallel scoped reviewers, verified aggregation, severity-ranked report. Read-only. Use for whole-project or whole-repo review; for local diff or PR review use /code-review, and for security only use /security. — args: [path] [--focus dims] [--depth quick|standard|deep] [--max-agents N] [--no-checks] [--save] [--exclude glob]'
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - project-review.md

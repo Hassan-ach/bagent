@@ -1,0 +1,20 @@
+id: windows-desktop-e2e
+name: windows-desktop-e2e
+version: 0.1.0
+type: skill
+category: testing
+description: E2E testing for Windows native desktop apps (WPF, WinForms, Win32/MFC, Qt) using pywinauto and Windows UI Automation. Use when writing E2E tests for a Windows native desktop app with pywinauto or UI Automation.
+tags:
+    - opencode
+    - skill
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

@@ -1,0 +1,20 @@
+id: epic-decompose
+name: Epic Decompose
+version: 0.1.0
+type: command
+category: engineering
+description: Break an epic into task children without creating task branches.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-decompose.md

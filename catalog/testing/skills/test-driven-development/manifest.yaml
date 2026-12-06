@@ -1,0 +1,18 @@
+id: test-driven-development
+name: test-driven-development
+version: 0.1.0
+type: skill
+category: testing
+description: 'Write tests from the approved specification and plan before any business logic. Use to produce the failing (RED) test checkpoint for a task. Strict TDD: test first, confirm it fails for the right reason, no production code in this mode.'
+tags:
+    - pi
+    - skill
+    - testing
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

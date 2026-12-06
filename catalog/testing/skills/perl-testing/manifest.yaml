@@ -1,0 +1,20 @@
+id: perl-testing
+name: perl-testing
+version: 0.1.0
+type: skill
+category: testing
+description: Perl testing patterns using Test2::V0, Test::More, prove runner, mocking, coverage with Devel::Cover, and TDD methodology. Use when writing Perl tests with Test2::V0 or Test::More, or measuring coverage.
+tags:
+    - opencode
+    - skill
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

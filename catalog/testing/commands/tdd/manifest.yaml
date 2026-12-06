@@ -1,0 +1,20 @@
+id: tdd
+name: Tdd
+version: 0.1.0
+type: command
+category: testing
+description: Enforce TDD workflow with 80%+ coverage
+tags:
+    - command
+    - opencode
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - tdd.md

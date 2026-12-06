@@ -1,0 +1,24 @@
+id: laravel-plugin-discovery
+name: laravel-plugin-discovery
+version: 0.1.0
+type: skill
+category: languages/php
+description: Discover and evaluate Laravel packages via LaraPlugins.io MCP. Use when the user wants to find plugins, check package health, or assess Laravel/PHP compatibility.
+tags:
+    - languages
+    - opencode
+    - php
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - php

@@ -1,0 +1,20 @@
+id: code-review
+name: Code Review
+version: 0.1.0
+type: command
+category: code-review
+description: 'Code review — local uncommitted changes or GitHub PR (pass PR number/URL for PR mode). Use for a step-by-step PRP-style checklist review; for a multi-agent pass use /review-pr, and for the adversarially-verified Workflow pass use /orch-review. — args: [pr-number | pr-url | blank for local review]'
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - code-review.md

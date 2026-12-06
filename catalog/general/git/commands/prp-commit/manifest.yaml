@@ -1,0 +1,21 @@
+id: prp-commit
+name: Prp Commit
+version: 0.1.0
+type: command
+category: general/git
+description: 'Quick commit with natural language file targeting — describe what to commit in plain English — args: [target description] (blank = all changes)'
+tags:
+    - command
+    - general
+    - git
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - prp-commit.md

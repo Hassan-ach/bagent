@@ -1,0 +1,24 @@
+id: vue-reviewer
+name: Vue Reviewer
+version: 0.1.0
+type: agent
+category: languages/typescript
+description: Expert Vue.js code reviewer specializing in Composition API correctness, reactivity pitfalls, component architecture, template security, and Vue-specific performance. Use for any change touching .vue, .ts/.js files with Vue imports, or Vue ecosystem code (Pinia, Vue Router, Nuxt). MUST BE USED for Vue projects.
+tags:
+    - agent
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - vue-reviewer.md
+requirements:
+    languages:
+        - typescript

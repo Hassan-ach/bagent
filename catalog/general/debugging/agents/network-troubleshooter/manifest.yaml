@@ -1,0 +1,21 @@
+id: network-troubleshooter
+name: Network Troubleshooter
+version: 0.1.0
+type: agent
+category: general/debugging
+description: Diagnoses network connectivity, routing, DNS, interface, and policy symptoms with a read-only OSI-layer workflow and evidence-backed root cause summary.
+tags:
+    - agent
+    - debugging
+    - general
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - network-troubleshooter.md

@@ -1,0 +1,20 @@
+id: security-scan-command
+name: Security Scan Command
+version: 0.1.0
+type: command
+category: security
+description: Run AgentShield against agent, hook, MCP, permission, and secret surfaces. This is the slash-command entrypoint for that audit; prefer the security-scan skill for the same AgentShield audit in conversation.
+tags:
+    - command
+    - opencode
+    - security
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - security-scan.md

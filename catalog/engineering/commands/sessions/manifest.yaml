@@ -1,0 +1,20 @@
+id: sessions
+name: Sessions
+version: 0.1.0
+type: command
+category: engineering
+description: Manage Claude Code session history, aliases, and session metadata.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - sessions.md

@@ -1,0 +1,20 @@
+id: epic-sync
+name: Epic Sync
+version: 0.1.0
+type: command
+category: engineering
+description: Sync epic issue bodies, labels, and local coordination snapshots from GitHub.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-sync.md

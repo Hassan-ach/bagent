@@ -1,0 +1,20 @@
+id: performance-optimizer
+name: Performance Optimizer
+version: 0.1.0
+type: agent
+category: engineering
+description: Performance analysis and optimization specialist. Use PROACTIVELY for identifying bottlenecks, optimizing slow code, reducing bundle sizes, and improving runtime performance. Profiling, memory leaks, render optimization, and algorithmic improvements.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - performance-optimizer.md

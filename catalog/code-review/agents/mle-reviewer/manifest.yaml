@@ -1,0 +1,20 @@
+id: mle-reviewer
+name: Mle Reviewer
+version: 0.1.0
+type: agent
+category: code-review
+description: Production machine-learning engineering reviewer for data contracts, feature pipelines, training reproducibility, offline/online evaluation, model serving, monitoring, and rollback. Use when ML, MLOps, model training, inference, feature store, or evaluation code changes.
+tags:
+    - agent
+    - code-review
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - mle-reviewer.md

@@ -1,0 +1,20 @@
+id: code-explorer
+name: Code Explorer
+version: 0.1.0
+type: agent
+category: engineering
+description: Deeply analyzes existing codebase features by tracing execution paths, mapping architecture layers, and documenting dependencies to inform new development.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - code-explorer.md

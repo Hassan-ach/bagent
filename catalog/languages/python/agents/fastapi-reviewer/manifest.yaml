@@ -1,0 +1,24 @@
+id: fastapi-reviewer
+name: Fastapi Reviewer
+version: 0.1.0
+type: agent
+category: languages/python
+description: Reviews FastAPI applications for async correctness, dependency injection, Pydantic schemas, security, OpenAPI quality, testing, and production readiness.
+tags:
+    - agent
+    - languages
+    - opencode
+    - python
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - fastapi-reviewer.md
+requirements:
+    languages:
+        - python

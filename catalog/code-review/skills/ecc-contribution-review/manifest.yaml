@@ -1,0 +1,39 @@
+id: ecc-contribution-review
+name: ecc-contribution-review
+version: 0.1.0
+type: skill
+category: code-review
+description: Prepare an ECC skill contribution for review by organizing repository, install-surface, cross-harness, validation, security, and commit observations into a local proposal. Use when preparing a skill contribution for review.
+tags:
+    - code-review
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - agents/openai.yaml
+    - docs/DESIGN.md
+    - docs/SECURITY-EVIDENCE.md
+    - docs/WORKFLOW.md
+    - references/contribution-review-contract.md
+    - scripts/compile_contribution_review.py
+    - scripts/contribution_review_validation.py
+    - templates/contribution-review-observation.json
+    - tests/fixtures/synthetic-contribution-review-observation.json
+    - tests/fixtures/unsafe-contribution-review-observation.json
+    - tests/record_security_evidence.py
+    - tests/security-evidence/bandit.json
+    - tests/security-evidence/source-sha256.json
+    - tests/test_compile_contribution_review.py
+    - tests/test_packet_review_fixes.py
+    - tests/test_review_regressions.py
+    - tests/test_security_evidence.py
+    - tests/test_security_regression.py
+    - tests/test_validation_findings.py

@@ -1,0 +1,20 @@
+id: prp-plan
+name: Prp Plan
+version: 0.1.0
+type: command
+category: planning
+description: 'Create comprehensive feature implementation plan with codebase analysis and pattern extraction — args: <feature description | path/to/prd.md>'
+tags:
+    - command
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - prp-plan.md

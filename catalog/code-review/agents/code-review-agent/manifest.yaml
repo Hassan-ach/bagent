@@ -1,0 +1,18 @@
+id: code-review-agent
+name: code-review
+version: 0.1.0
+type: agent
+category: code-review
+description: Independently review code changes read-only, identifying correctness issues, security vulnerabilities, missing tests, architectural violations, and maintainability problems.
+tags:
+    - agent
+    - code-review
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - code-review.md

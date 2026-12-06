@@ -1,0 +1,20 @@
+id: scientific-thinking-literature-review
+name: scientific-thinking-literature-review
+version: 0.1.0
+type: skill
+category: code-review
+description: Systematic literature-review workflow for academic, biomedical, technical, and scientific topics, including search planning, source screening, synthesis, citation checks, and evidence logging. Use when the task is to find, screen, synthesize, and cite a body of academic or technical literature.
+tags:
+    - code-review
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

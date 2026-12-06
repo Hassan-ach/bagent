@@ -1,0 +1,24 @@
+id: multi-frontend
+name: Multi Frontend
+version: 0.1.0
+type: command
+category: languages/typescript
+description: Run a frontend-focused multi-model workflow for components, layouts, animation, and UI polish.
+tags:
+    - command
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - multi-frontend.md
+requirements:
+    languages:
+        - typescript

@@ -1,0 +1,24 @@
+id: swift-reviewer
+name: Swift Reviewer
+version: 0.1.0
+type: agent
+category: languages/swift
+description: Expert Swift code reviewer specializing in protocol-oriented design, value semantics, ARC memory management, Swift Concurrency, and idiomatic patterns. Use for all Swift code changes. MUST BE USED for Swift projects.
+tags:
+    - agent
+    - languages
+    - opencode
+    - swift
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - swift-reviewer.md
+requirements:
+    languages:
+        - swift

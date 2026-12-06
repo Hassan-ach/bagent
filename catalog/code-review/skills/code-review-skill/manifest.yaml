@@ -1,0 +1,18 @@
+id: code-review-skill
+name: code-review
+version: 0.1.0
+type: skill
+category: code-review
+description: Review an implementation for correctness, security, and quality without changing behavior, then optionally refactor within approved scope. Use after GREEN to inspect changes, or for independent code review. Read-only review first.
+tags:
+    - code-review
+    - pi
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

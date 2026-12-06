@@ -1,0 +1,19 @@
+id: git-workflow-skill
+name: git-workflow
+version: 0.1.0
+type: skill
+category: general/git
+description: 'Manage Git safely: inspect state, create feature branches, and make atomic Conventional Commits at meaningful checkpoints. Use for any commit, branch, or checkpoint operation. Enforces Git safety rules.'
+tags:
+    - general
+    - git
+    - pi
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

@@ -1,0 +1,24 @@
+id: react-build
+name: React Build
+version: 0.1.0
+type: command
+category: languages/typescript
+description: Fix React build failures (Vite, webpack, Next.js, CRA, Parcel, esbuild, Bun) incrementally — JSX/TSX compile errors, hydration mismatches, server/client component boundary failures, missing types. Invokes the react-build-resolver agent for minimal, surgical fixes.
+tags:
+    - command
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - react-build.md
+requirements:
+    languages:
+        - typescript

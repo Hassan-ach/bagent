@@ -1,0 +1,20 @@
+id: multi-workflow
+name: Multi Workflow
+version: 0.1.0
+type: command
+category: engineering
+description: Run a full multi-model development workflow with research, planning, execution, optimization, and review.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - multi-workflow.md

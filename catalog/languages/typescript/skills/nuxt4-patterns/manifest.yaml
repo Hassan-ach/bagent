@@ -1,0 +1,24 @@
+id: nuxt4-patterns
+name: nuxt4-patterns
+version: 0.1.0
+type: skill
+category: languages/typescript
+description: Nuxt 4 app patterns for hydration safety, performance, route rules, lazy loading, and SSR-safe data fetching with useFetch and useAsyncData. Use when building or reviewing a Nuxt 4 app, or debugging hydration mismatches and SSR-safe data fetching.
+tags:
+    - languages
+    - opencode
+    - skill
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - typescript

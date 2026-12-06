@@ -1,0 +1,18 @@
+id: review
+name: Review
+version: 0.1.0
+type: command
+category: code-review
+description: Perform an independent read-only code review of the current changes
+tags:
+    - code-review
+    - command
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - review.md

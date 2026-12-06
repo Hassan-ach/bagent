@@ -1,0 +1,20 @@
+id: promote
+name: Promote
+version: 0.1.0
+type: command
+category: engineering
+description: Promote project-scoped instincts to global scope
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - promote.md

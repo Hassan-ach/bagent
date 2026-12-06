@@ -1,0 +1,20 @@
+id: hookify-help
+name: Hookify Help
+version: 0.1.0
+type: command
+category: engineering
+description: Get help with the hookify system
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - hookify-help.md

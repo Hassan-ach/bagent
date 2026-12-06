@@ -1,0 +1,20 @@
+id: orch-build-mvp-command
+name: Orch Build Mvp Command
+version: 0.1.0
+type: command
+category: engineering
+description: Orchestrate bootstrapping a working MVP from a design/spec doc — ingest, slice, scaffold, TDD, review, gated commit (reuses the GAN harness). Wrapper for the orch-build-mvp skill.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - orch-build-mvp.md

@@ -1,0 +1,21 @@
+id: prediction-market-oracle-research
+name: prediction-market-oracle-research
+version: 0.1.0
+type: skill
+category: general/research
+description: Research prediction markets as data sources or oracle signals for products, agents, dashboards, and corporate decision intelligence. Use for source-grounded analysis of market-implied probabilities, caveats, and integration patterns without investment advice. Use when evaluating prediction markets as a data source or oracle signal for a product, agent, or dashboard.
+tags:
+    - general
+    - opencode
+    - research
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

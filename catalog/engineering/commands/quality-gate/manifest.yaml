@@ -1,0 +1,20 @@
+id: quality-gate
+name: Quality Gate
+version: 0.1.0
+type: command
+category: engineering
+description: Run the ECC formatter quality gate for a single file and report remediation steps.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - quality-gate.md

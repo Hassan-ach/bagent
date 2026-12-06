@@ -1,0 +1,20 @@
+id: orch-review
+name: Orch Review
+version: 0.1.0
+type: command
+category: code-review
+description: 'Run the orch-review native Workflow over a diff (local changes or a GitHub PR) and report blocking vs advisory findings. Surface for the orch-review workflow. Use for a native-Workflow, adversarially-verified multi-dimension review with fan-out and dedup; for the step-by-step checklist pass use /code-review, and for the multi-agent pass use /review-pr. — args: [pr-number | pr-url | blank for local uncommitted changes]'
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - orch-review.md

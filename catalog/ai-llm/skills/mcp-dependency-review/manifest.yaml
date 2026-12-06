@@ -1,0 +1,20 @@
+id: mcp-dependency-review
+name: mcp-dependency-review
+version: 0.1.0
+type: skill
+category: ai-llm
+description: Statically review MCP configuration for mutable package references before approval or CI, without executing discovered MCP servers. Use when reviewing .mcp.json, Cursor, VS Code, Claude, Windsurf, or other repo-scoped MCP config.
+tags:
+    - ai-llm
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

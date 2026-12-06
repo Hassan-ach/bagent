@@ -1,0 +1,24 @@
+id: cpp-review
+name: Cpp Review
+version: 0.1.0
+type: command
+category: languages/cpp
+description: Comprehensive C++ code review for memory safety, modern C++ idioms, concurrency, and security. Invokes the cpp-reviewer agent.
+tags:
+    - command
+    - cpp
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - cpp-review.md
+requirements:
+    languages:
+        - cpp

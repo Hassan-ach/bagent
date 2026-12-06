@@ -1,0 +1,24 @@
+id: csharp-testing
+name: csharp-testing
+version: 0.1.0
+type: skill
+category: languages/csharp
+description: C# and .NET testing patterns with xUnit, FluentAssertions, mocking, integration tests, and test organization best practices. Use when writing or reviewing xUnit tests, mocks, or integration tests in a C# / .NET project.
+tags:
+    - csharp
+    - languages
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - csharp

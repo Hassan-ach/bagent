@@ -1,0 +1,20 @@
+id: loop-status
+name: Loop Status
+version: 0.1.0
+type: command
+category: engineering
+description: Inspect active loop state, progress, failure signals, and recommended intervention.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - loop-status.md

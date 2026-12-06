@@ -1,0 +1,18 @@
+id: pr-command
+name: Pr Command
+version: 0.1.0
+type: command
+category: engineering
+description: Prepare a pull request from the actual changes
+tags:
+    - command
+    - engineering
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - pr.md

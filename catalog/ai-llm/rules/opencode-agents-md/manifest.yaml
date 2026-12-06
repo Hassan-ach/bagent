@@ -1,0 +1,20 @@
+id: opencode-agents-md
+name: Opencode Agents Md
+version: 0.1.0
+type: rule
+category: ai-llm
+description: Imported rule from opencode
+tags:
+    - ai-llm
+    - opencode
+    - rule
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - agents.md

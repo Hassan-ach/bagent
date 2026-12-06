@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/bagi/bagent/internal/manifest"
 )
 
 var (
@@ -54,7 +56,7 @@ func run(t *testing.T, binary, project string, args ...string) (string, error) {
 func TestValidateSeededCatalog(t *testing.T) {
 	project := t.TempDir()
 	out, err := run(t, bagentBin, project, "validate")
-	if err != nil || !strings.Contains(out, "24 resource(s) validated") {
+	if err != nil || !strings.Contains(out, "OK:") || !strings.Contains(out, "resource(s) validated") {
 		t.Fatalf("validate: %q, %v", out, err)
 	}
 }
@@ -99,17 +101,26 @@ func TestInitWithTwoAdaptersAndLifecycle(t *testing.T) {
 
 func TestRemoveBlockedByDependent(t *testing.T) {
 	project := t.TempDir()
-	out, err := run(t, bagentBin, project, "init", "--resource", "golang-patterns",
+	out, err := run(t, bagentBin, project, "init", "--resource", "golang-patterns", "--resource", "tdd-workflow",
 		"--harness", "agentsmd", "--yes", "--no-detect")
 	if err != nil {
 		t.Fatalf("init: %q, %v", out, err)
 	}
-	// golang-testing declares a dependency on golang-patterns in the seed catalog.
-	out, err = run(t, bagentBin, project, "add", "golang-testing", "--yes")
+	// Record a dependency in the project config, then removal must be refused.
+	cfgPath := filepath.Join(project, ".agents", "config.yaml")
+	cfg, err := manifest.LoadProject(cfgPath)
 	if err != nil {
-		t.Fatalf("add: %q, %v", out, err)
+		t.Fatal(err)
 	}
-	out, err = run(t, bagentBin, project, "remove", "golang-patterns", "--yes")
+	for i := range cfg.Resources {
+		if cfg.Resources[i].ID == "golang-patterns" {
+			cfg.Resources[i].Dependencies = []string{"tdd-workflow"}
+		}
+	}
+	if err := manifest.SaveProject(cfgPath, cfg); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run(t, bagentBin, project, "remove", "tdd-workflow", "--yes")
 	if err == nil || !strings.Contains(out, "required by") {
 		t.Fatalf("expected dependent guard: %q, %v", out, err)
 	}

@@ -1,0 +1,24 @@
+id: django-build-resolver
+name: Django Build Resolver
+version: 0.1.0
+type: agent
+category: languages/python
+description: Django/Python build, migration, and dependency error resolution specialist. Fixes pip/Poetry errors, migration conflicts, import errors, Django configuration issues, and collectstatic failures with minimal changes. Use when Django setup or startup fails.
+tags:
+    - agent
+    - languages
+    - opencode
+    - python
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - django-build-resolver.md
+requirements:
+    languages:
+        - python

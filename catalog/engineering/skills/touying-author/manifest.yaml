@@ -1,0 +1,61 @@
+id: touying-author
+name: touying-author
+version: 0.1.0
+type: skill
+category: engineering
+description: Author, refactor, and troubleshoot Typst slide decks built with Touying
+tags:
+    - agents
+    - engineering
+    - skill
+compatibility:
+    harnesses:
+        - name: agentsmd
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md
+    - docs/build-your-own-theme.md
+    - docs/changelog.md
+    - docs/code-styles.md
+    - docs/dynamic/complex.md
+    - docs/dynamic/cover.md
+    - docs/dynamic/equation.md
+    - docs/dynamic/handout.md
+    - docs/dynamic/other.md
+    - docs/dynamic/simple.md
+    - docs/external/pdfpc.md
+    - docs/external/pympress.md
+    - docs/external/typst-preview.md
+    - docs/global-settings.md
+    - docs/integration/cetz.md
+    - docs/integration/codly.md
+    - docs/integration/fletcher.md
+    - docs/integration/mitex.md
+    - docs/integration/pinit.md
+    - docs/integration/theorion.md
+    - docs/intro.md
+    - docs/layout.md
+    - docs/multi-file.md
+    - docs/progress/counters.md
+    - docs/progress/sections.md
+    - docs/sections.md
+    - docs/start.md
+    - docs/themes/aqua.md
+    - docs/themes/custom.md
+    - docs/themes/dewdrop.md
+    - docs/themes/metropolis.md
+    - docs/themes/simple.md
+    - docs/themes/stargazer.md
+    - docs/themes/university.md
+    - docs/utilities/fit-to.md
+    - examples/aqua-zh.typ
+    - examples/aqua.typ
+    - examples/default.typ
+    - examples/dewdrop.typ
+    - examples/example.typ
+    - examples/metropolis.typ
+    - examples/simple.typ
+    - examples/stargazer.typ
+    - examples/university.typ

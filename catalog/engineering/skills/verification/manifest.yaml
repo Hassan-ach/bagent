@@ -1,0 +1,18 @@
+id: verification
+name: verification
+version: 0.1.0
+type: skill
+category: engineering
+description: Independently verify that a task or feature is complete. Use after implementation to run tests, lint, type checks, build, and acceptance checks, and to produce a verification report. Read-only with respect to files.
+tags:
+    - engineering
+    - pi
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

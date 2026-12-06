@@ -1,0 +1,20 @@
+id: plannotator-last
+name: Plannotator Last
+version: 0.1.0
+type: command
+category: planning
+description: Annotate the last assistant message
+tags:
+    - command
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - plannotator-last.md

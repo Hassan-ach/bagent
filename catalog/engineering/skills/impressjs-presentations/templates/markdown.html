@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markdown deck — impress.js</title>
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/impress/impress.js@2.0.0/css/impress-common.css">
+  <!-- extras live in the separate impress-extras repository, not in impress.js@2.0.0.
+       Use a dark highlight theme to match the dark code panel below. -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/impress/impress-extras@6230c2f/highlight/styles/monokai.css">
+
+  <style>
+    :root {
+      --paper: #f5f1e8;
+      --card: #fffdf8;
+      --ink: #17191f;
+      --muted: #5e626b;
+      --accent: #0f766e;
+      --line: rgba(23, 25, 31, .14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1000px 700px at 20% 0%, #fffaf1 0%, transparent 60%),
+        repeating-linear-gradient(0deg, transparent 0 39px, rgba(23, 25, 31, .03) 39px 40px),
+        var(--paper);
+    }
+
+    .step {
+      width: 1800px;
+      height: 1000px;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* .slide is the same element as .step; let .step own the size. */
+    .slide {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 76px 96px;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow: 0 32px 80px rgba(20, 18, 12, .16);
+    }
+
+    .impress-enabled .step { opacity: .3; transition: opacity 600ms ease; }
+    .impress-enabled .step.active { opacity: 1; }
+    .impress-on-overview .step { opacity: 1; cursor: pointer; }
+
+    /* Markdown-generated HTML */
+    .slide h1 {
+      margin: 0 0 .35em;
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      font-size: 112px;
+      line-height: 1.03;
+      letter-spacing: -.03em;
+    }
+
+    .slide h2 {
+      margin: 0 0 .5em;
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      font-size: 72px;
+      line-height: 1.08;
+      letter-spacing: -.02em;
+    }
+
+    .slide p,
+    .slide li {
+      font-size: 38px;
+      line-height: 1.45;
+    }
+
+    .slide ul,
+    .slide ol { margin: .4em 0 0 1.2em; padding: 0; }
+    .slide li { margin: .28em 0; }
+
+    .slide strong { color: var(--accent); }
+
+    .slide a {
+      color: var(--ink);
+      text-decoration-color: var(--accent);
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+    }
+
+    .slide blockquote {
+      margin: .8em 0;
+      padding-left: 36px;
+      border-left: 6px solid var(--accent);
+      color: var(--muted);
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      font-style: italic;
+      font-size: 48px;
+    }
+
+    .slide pre {
+      margin: .6em 0 0;
+      padding: 32px 36px;
+      overflow: hidden;
+      background: #15171c;
+      border-radius: 16px;
+    }
+
+    .slide pre code,
+    .slide pre code.hljs {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 28px;
+      line-height: 1.5;
+      background: transparent; /* keep the panel's background */
+      padding: 0;
+      border-radius: 0;
+    }
+
+    .slide code {
+      padding: .08em .3em;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: .82em;
+      background: rgba(15, 118, 110, .1);
+      border-radius: 6px;
+    }
+
+    .slide hr { border: 0; border-top: 2px solid var(--line); }
+
+    .overview { background: none; border: 0; box-shadow: none; }
+    #overview { display: none; }
+
+    .fallback-message {
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 1rem 1.25rem;
+      color: #2b2618;
+      background: #f8e7b9;
+      border-radius: 12px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.4;
+    }
+
+    .impress-supported .fallback-message { display: none; }
+
+    .impress-not-supported .step {
+      width: auto;
+      height: auto;
+      margin: 2rem auto;
+    }
+
+    .impress-not-supported .slide {
+      height: auto;
+      padding: 2rem;
+      overflow: visible;
+    }
+
+    .notes { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #impress, #impress > div, .step, .slide, .slide * {
+        transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="impress-not-supported">
+  <div class="fallback-message">
+    <p><b>This presentation needs CSS 3D transforms.</b></p>
+    <p>The Markdown source below is still readable in order.</p>
+  </div>
+
+  <!--
+    One `.markdown` container becomes several steps.
+    Every clone keeps the container's attributes, so data-rel-* positions each
+    new slide relative to the previous one. Here each slide moves 2000px right.
+  -->
+  <div id="impress"
+       data-width="1920"
+       data-height="1080"
+       data-perspective="1000"
+       data-transition-duration="900">
+
+    <div id="intro" class="step slide markdown" data-rel-x="2000" data-rel-y="0">
+# Markdown, then impress.js
+
+A deck written in plain text.
+
+* One idea per slide
+* Five dashes to separate
+* HTML and CSS still available when you need them
+
+-----
+
+## Why Markdown?
+
+* Faster to draft than HTML
+* Diffs are readable
+* The content survives a redesign
+* You can still drop into raw HTML for a chart or diagram
+
+-----
+
+## The separator
+
+A line containing exactly five dashes starts a new slide.
+
+    -----
+
+The first slide keeps the container's `id`. Later slides get automatic ids.
+
+-----
+
+## Code is just Markdown
+
+    const api = impress();
+    api.init();
+    api.goto("overview");
+
+Highlight.js colors indented code blocks after Markdown is converted.
+
+-----
+
+## Attributes are cloned
+
+Every slide cloned from this container inherits the same classes and `data-*`
+attributes. That is why `data-rel-x="2000"` creates a horizontal deck.
+
+* Use relative positioning for a Markdown deck
+* Set absolute coordinates if you need a specific map
+* Mix HTML steps in the same root when Markdown is too limiting
+
+-----
+
+## When to use it
+
+Use Markdown when the *words* are the hard part.
+
+Use HTML when the *layout* is the hard part.
+
+Both can live in the same presentation.
+    </div>
+
+    <!-- Six slides at x = 2000..12000. Center ≈ 7000; scale 7 frames the row. -->
+    <div id="overview" class="step overview"
+         data-x="7000" data-y="0" data-scale="7"
+         style="pointer-events: none;"></div>
+  </div>
+
+  <div id="impress-toolbar"></div>
+  <div class="impress-progressbar"><div></div></div>
+  <div class="impress-progress"></div>
+  <div id="impress-help"></div>
+
+  <!-- Extras must load before impress.js and init(). -->
+  <script src="https://cdn.jsdelivr.net/gh/impress/impress-extras@6230c2f/markdown/markdown.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/impress/impress-extras@6230c2f/highlight/highlight.pack.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/impress/impress.js@2.0.0/js/impress.js"></script>
+  <script>impress().init();</script>
+</body>
+</html>

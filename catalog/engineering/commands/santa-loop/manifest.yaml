@@ -1,0 +1,20 @@
+id: santa-loop
+name: Santa Loop
+version: 0.1.0
+type: command
+category: engineering
+description: Adversarial dual-review convergence loop — two independent model reviewers must both approve before code ships. Use for the CLI-driven version of this loop; wraps the santa-method skill.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - santa-loop.md

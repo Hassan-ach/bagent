@@ -1,0 +1,20 @@
+id: pr
+name: Pr
+version: 0.1.0
+type: command
+category: engineering
+description: 'Create a GitHub PR from current branch with unpushed commits — discovers templates, analyzes changes, pushes — args: [base-branch] (default: main)'
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - pr.md

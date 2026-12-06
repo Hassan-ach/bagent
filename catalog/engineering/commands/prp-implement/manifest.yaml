@@ -1,0 +1,20 @@
+id: prp-implement
+name: Prp Implement
+version: 0.1.0
+type: command
+category: engineering
+description: 'Execute an implementation plan with rigorous validation loops — args: <path/to/plan.md>'
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - prp-implement.md

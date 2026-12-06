@@ -1,0 +1,24 @@
+id: ui-to-vue
+name: ui-to-vue
+version: 0.1.0
+type: skill
+category: languages/typescript
+description: Use when the user has UI screenshots or design exports that need batch conversion into Vue 3 components, especially with Vant, Element Plus, or Ant Design Vue.
+tags:
+    - languages
+    - opencode
+    - skill
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - typescript

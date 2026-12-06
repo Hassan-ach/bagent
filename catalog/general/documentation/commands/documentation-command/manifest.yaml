@@ -1,0 +1,19 @@
+id: documentation-command
+name: Documentation Command
+version: 0.1.0
+type: command
+category: general/documentation
+description: Create or update documentation from the actual implementation
+tags:
+    - command
+    - documentation
+    - general
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - documentation.md

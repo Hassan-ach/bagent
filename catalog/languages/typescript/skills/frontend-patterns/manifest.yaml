@@ -1,0 +1,24 @@
+id: frontend-patterns
+name: frontend-patterns
+version: 0.1.0
+type: skill
+category: languages/typescript
+description: Frontend development patterns for React, Next.js, state management, performance optimization, and UI best practices. Use when building or reviewing React or Next.js components, state, or render performance.
+tags:
+    - languages
+    - opencode
+    - skill
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - typescript

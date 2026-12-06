@@ -1,0 +1,4468 @@
+{
+  "version": 2,
+  "resources": {
+    "ai-llm/agents/agent-evaluator": {
+      "files": [
+        "agent-evaluator.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "ai-llm/agents/gan-evaluator": {
+      "files": [
+        "gan-evaluator.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "ai-llm/agents/implementation-agent": {
+      "files": [
+        "implementation.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "ai-llm/agents/marketing-agent": {
+      "files": [
+        "marketing-agent.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "ai-llm/agents/pytorch-build-resolver": {
+      "files": [
+        "pytorch-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "ai-llm/agents/rag-pipeline-reviewer": {
+      "files": [
+        "rag-pipeline-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "ai-llm/agents/verification-agent": {
+      "files": [
+        "verification.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "ai-llm/commands/eval": {
+      "files": [
+        "eval.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "ai-llm/commands/learn-eval": {
+      "files": [
+        "learn-eval.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "ai-llm/rules/opencode-agents-md": {
+      "files": [
+        "agents.md"
+      ],
+      "source": "opencode",
+      "type": "rule"
+    },
+    "ai-llm/rules/pi-agents-md": {
+      "files": [
+        "agents.md"
+      ],
+      "source": "pi",
+      "type": "rule"
+    },
+    "ai-llm/skills/agent-architecture-audit": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-eval": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-harness-construction": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-introspection-debugging": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-payment-x402": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-runtime-gateway-smoke-test": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-self-evaluation": {
+      "files": [
+        "SKILL.md",
+        "examples/high-score-example.md",
+        "examples/low-score-example.md",
+        "references/evaluation-criteria.md",
+        "references/hook-integration.md",
+        "scripts/evaluate.py",
+        "templates/evaluation-report.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agent-sort": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agentic-engineering": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/agentic-os": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/autonomous-agent-harness": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/codehealth-mcp": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/continuous-agent-loop": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/cost-aware-llm-pipeline": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/data-scraper-agent": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/enterprise-agent-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/eval-harness": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/healthcare-eval-harness": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/iterative-retrieval": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/mcp-dependency-review": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/mcp-server-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/ml-adoption-playbook": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/prompt-caching-strategy": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/prompt-optimizer": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/pytorch-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/regex-vs-llm-structured-text": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/scientific-thinking-scholar-evaluation": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "ai-llm/skills/team-agent-orchestration": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/agents/bengali-reviewer": {
+      "files": [
+        "bengali-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/code-review-agent": {
+      "files": [
+        "code-review.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "code-review/agents/code-reviewer": {
+      "files": [
+        "code-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/commit-reviewer": {
+      "files": [
+        "commit-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/fsharp-reviewer": {
+      "files": [
+        "fsharp-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/gdscript-reviewer": {
+      "files": [
+        "gdscript-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/healthcare-reviewer": {
+      "files": [
+        "healthcare-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/mle-reviewer": {
+      "files": [
+        "mle-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/network-config-reviewer": {
+      "files": [
+        "network-config-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/agents/project-reviewer": {
+      "files": [
+        "project-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "code-review/commands/astra-review": {
+      "files": [
+        "astra-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/code-review": {
+      "files": [
+        "code-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/epic-review": {
+      "files": [
+        "epic-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/harness-audit": {
+      "files": [
+        "harness-audit.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/issue-review-command": {
+      "files": [
+        "issue-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/orch-review": {
+      "files": [
+        "orch-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/plannotator-review": {
+      "files": [
+        "plannotator-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/project-review-command": {
+      "files": [
+        "project-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/commands/review": {
+      "files": [
+        "review.md"
+      ],
+      "source": "pi",
+      "type": "command"
+    },
+    "code-review/commands/review-pr": {
+      "files": [
+        "review-pr.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "code-review/skills/automation-audit-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/click-path-audit": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/code-review-skill": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "code-review/skills/conventional-commit-review": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/ecc-contribution-review": {
+      "files": [
+        "SKILL.md",
+        "agents/openai.yaml",
+        "docs/DESIGN.md",
+        "docs/SECURITY-EVIDENCE.md",
+        "docs/WORKFLOW.md",
+        "references/contribution-review-contract.md",
+        "scripts/compile_contribution_review.py",
+        "scripts/contribution_review_validation.py",
+        "templates/contribution-review-observation.json",
+        "tests/fixtures/synthetic-contribution-review-observation.json",
+        "tests/fixtures/unsafe-contribution-review-observation.json",
+        "tests/record_security_evidence.py",
+        "tests/security-evidence/bandit.json",
+        "tests/security-evidence/source-sha256.json",
+        "tests/test_compile_contribution_review.py",
+        "tests/test_packet_review_fixes.py",
+        "tests/test_review_regressions.py",
+        "tests/test_security_evidence.py",
+        "tests/test_security_regression.py",
+        "tests/test_validation_findings.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/ecc-tools-cost-audit": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/issue-review": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/prediction-market-risk-review": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/production-audit": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/project-review": {
+      "files": [
+        "SKILL.md",
+        "references/dispatch.md",
+        "references/report-template.md",
+        "references/severity-and-evidence.md",
+        "scripts/review-catalog.mjs"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/scientific-thinking-literature-review": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "code-review/skills/workspace-surface-audit": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/agents/database-reviewer": {
+      "files": [
+        "database-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "databases/skills/clickhouse-io": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/database-migrations": {
+      "files": [
+        "SKILL.md",
+        "examples/postgres-add-column.sql",
+        "examples/postgres-column-rename.sql"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/mysql-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/postgres-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/prisma-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/redis-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/scientific-db-openalex-database": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/scientific-db-pubmed-database": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "databases/skills/scientific-db-uspto-database": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/deployment-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/docker-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/kubernetes-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/opensource-pipeline": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/orch-pipeline": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/ralphinho-rfc-pipeline": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/recsys-pipeline-architect": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "devops/skills/terraform-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/agents/a11y-architect": {
+      "files": [
+        "a11y-architect.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/architect": {
+      "files": [
+        "architect.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/architecture": {
+      "files": [
+        "architecture.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "engineering/agents/build-error-resolver": {
+      "files": [
+        "build-error-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/chief-of-staff": {
+      "files": [
+        "chief-of-staff.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/code-architect": {
+      "files": [
+        "code-architect.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/code-explorer": {
+      "files": [
+        "code-explorer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/code-simplifier": {
+      "files": [
+        "code-simplifier.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/comment-analyzer": {
+      "files": [
+        "comment-analyzer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/conversation-analyzer": {
+      "files": [
+        "conversation-analyzer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/gan-generator": {
+      "files": [
+        "gan-generator.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/harmonyos-app-resolver": {
+      "files": [
+        "harmonyos-app-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/harness-optimizer": {
+      "files": [
+        "harness-optimizer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/homelab-architect": {
+      "files": [
+        "homelab-architect.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/loop-operator": {
+      "files": [
+        "loop-operator.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/network-architect": {
+      "files": [
+        "network-architect.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/opensource-forker": {
+      "files": [
+        "opensource-forker.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/opensource-packager": {
+      "files": [
+        "opensource-packager.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/opensource-sanitizer": {
+      "files": [
+        "opensource-sanitizer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/performance-optimizer": {
+      "files": [
+        "performance-optimizer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/refactor-cleaner": {
+      "files": [
+        "refactor-cleaner.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/silent-failure-hunter": {
+      "files": [
+        "silent-failure-hunter.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/agents/type-design-analyzer": {
+      "files": [
+        "type-design-analyzer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "engineering/commands/aside": {
+      "files": [
+        "aside.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/auto-update": {
+      "files": [
+        "auto-update.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/build-fix": {
+      "files": [
+        "build-fix.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/checkpoint": {
+      "files": [
+        "checkpoint.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/cost-report": {
+      "files": [
+        "cost-report.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/ecc-guide-command": {
+      "files": [
+        "ecc-guide.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/epic-claim": {
+      "files": [
+        "epic-claim.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/epic-decompose": {
+      "files": [
+        "epic-decompose.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/epic-publish": {
+      "files": [
+        "epic-publish.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/epic-sync": {
+      "files": [
+        "epic-sync.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/epic-unblock": {
+      "files": [
+        "epic-unblock.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/epic-validate": {
+      "files": [
+        "epic-validate.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/evolve": {
+      "files": [
+        "evolve.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/feature-dev": {
+      "files": [
+        "feature-dev.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/gan-build": {
+      "files": [
+        "gan-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/gan-design": {
+      "files": [
+        "gan-design.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/hookify": {
+      "files": [
+        "hookify.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/hookify-configure": {
+      "files": [
+        "hookify-configure.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/hookify-help": {
+      "files": [
+        "hookify-help.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/hookify-list": {
+      "files": [
+        "hookify-list.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/instinct-export": {
+      "files": [
+        "instinct-export.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/instinct-import": {
+      "files": [
+        "instinct-import.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/instinct-status": {
+      "files": [
+        "instinct-status.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/jira": {
+      "files": [
+        "jira.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/learn": {
+      "files": [
+        "learn.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/loop-start": {
+      "files": [
+        "loop-start.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/loop-status": {
+      "files": [
+        "loop-status.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/marketing-campaign-command": {
+      "files": [
+        "marketing-campaign.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/model-route": {
+      "files": [
+        "model-route.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/multi-backend": {
+      "files": [
+        "multi-backend.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/multi-execute": {
+      "files": [
+        "multi-execute.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/multi-workflow": {
+      "files": [
+        "multi-workflow.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/orch-add-feature-command": {
+      "files": [
+        "orch-add-feature.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/orch-build-mvp-command": {
+      "files": [
+        "orch-build-mvp.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/orch-change-feature-command": {
+      "files": [
+        "orch-change-feature.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/orch-fix-defect-command": {
+      "files": [
+        "orch-fix-defect.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/orch-refine-code-command": {
+      "files": [
+        "orch-refine-code.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/orchestrate": {
+      "files": [
+        "orchestrate.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/pm2": {
+      "files": [
+        "pm2.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/pr": {
+      "files": [
+        "pr.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/pr-command": {
+      "files": [
+        "pr.md"
+      ],
+      "source": "pi",
+      "type": "command"
+    },
+    "engineering/commands/project-init": {
+      "files": [
+        "project-init.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/projects": {
+      "files": [
+        "projects.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/promote": {
+      "files": [
+        "promote.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/prp-implement": {
+      "files": [
+        "prp-implement.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/prp-pr": {
+      "files": [
+        "prp-pr.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/prune": {
+      "files": [
+        "prune.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/quality-gate": {
+      "files": [
+        "quality-gate.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/refactor-clean": {
+      "files": [
+        "refactor-clean.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/resume-session": {
+      "files": [
+        "resume-session.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/santa-loop": {
+      "files": [
+        "santa-loop.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/save-session": {
+      "files": [
+        "save-session.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/sessions": {
+      "files": [
+        "sessions.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/setup-pm": {
+      "files": [
+        "setup-pm.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/skill-create": {
+      "files": [
+        "skill-create.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/skill-health": {
+      "files": [
+        "skill-health.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/skill-host-compat-command": {
+      "files": [
+        "skill-host-compat.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/token-card-command": {
+      "files": [
+        "token-card.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/ui-canvas-command": {
+      "files": [
+        "ui-canvas.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/update-codemaps": {
+      "files": [
+        "update-codemaps.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/commands/verify": {
+      "files": [
+        "verify.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "engineering/rules/instructions": {
+      "files": [
+        "instructions.md"
+      ],
+      "source": "opencode",
+      "type": "rule"
+    },
+    "engineering/skills/accessibility": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ai-first-engineering": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/api-connector-builder": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/api-design": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/architecture-decision-records": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/autonomous-loops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/backend-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/benchmark": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/benchmark-methodology": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/benchmark-optimization-loop": {
+      "files": [
+        "SKILL.md",
+        "references/sources.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/bengali-nlp": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/blueprint": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/brand-discovery": {
+      "files": [
+        "SKILL.md",
+        "references/10_purpose-why.md",
+        "references/20_positioning.md",
+        "references/30_audience-niche.md",
+        "references/40_personality-archetype.md",
+        "references/50_voice-tone.md",
+        "references/60_narrative-story.md",
+        "references/70_founder-tension.md",
+        "references/90_SYNTHESIS.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/brand-voice": {
+      "files": [
+        "SKILL.md",
+        "references/voice-profile-schema.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/browser-qa": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/bun-runtime": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/canary-watch": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/carrier-relationship-management": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/caveman": {
+      "files": [
+        "README.md",
+        "SKILL.md"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "engineering/skills/change-impact": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/cisco-ios-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ck": {
+      "files": [
+        "SKILL.md",
+        "commands/forget.mjs",
+        "commands/info.mjs",
+        "commands/init.mjs",
+        "commands/list.mjs",
+        "commands/migrate.mjs",
+        "commands/resume.mjs",
+        "commands/save.mjs",
+        "commands/shared.mjs"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/code-tour": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/codebase-onboarding": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/coding-standards": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/competitive-platform-analysis": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/competitive-report-structure": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/compose-multiplatform-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/config-gc": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/config-health": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/configure-ecc": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/connections-optimizer": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/content-engine": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/content-hash-cache-pattern": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/context-and-decisions": {
+      "files": [
+        "LICENSE",
+        "SKILL.md",
+        "references/source.md",
+        "templates/context.example.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/context-budget": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/continuous-learning": {
+      "files": [
+        "SKILL.md",
+        "config.json",
+        "evaluate-session.sh"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/continuous-learning-v2": {
+      "files": [
+        "SKILL.md",
+        "agents/observer-loop.sh",
+        "agents/observer.md",
+        "agents/session-guardian.sh",
+        "agents/start-observer.sh",
+        "config.json",
+        "scripts/detect-project.sh",
+        "scripts/instinct-cli.py",
+        "scripts/lib/homunculus-dir.sh",
+        "scripts/migrate-homunculus.sh",
+        "scripts/test_parse_instinct.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/contract-first": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/cost-tracking": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/council": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/council-multi-model": {
+      "files": [
+        "SKILL.md",
+        "scripts/review-with-codex.js"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/counterparty-channel-discipline": {
+      "files": [
+        "SKILL.md",
+        "references/channel-policy.example.yaml",
+        "references/strict-prompt.template.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/crosspost": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/customer-billing-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/dashboard-builder": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/data-throughput-accelerator": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/deepseek-harness-setup": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/delivery-gate": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/design": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "engineering/skills/design-system": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/dev-team": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/devfleet": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/dmux-workflows": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/dynamic-workflow-mode": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ecc-guide": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ecc-recipes": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/email-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/energy-procurement": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/error-handling": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/esign-field-placement": {
+      "files": [
+        "SKILL.md",
+        "references/placement-checklist.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/evm-token-decimals": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/fal-ai-media": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/finance-billing-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/find-skills": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "engineering/skills/flox-environments": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/foundation-models-on-device": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/gan-style-harness": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/gateguard": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/gh-stack": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "engineering/skills/github-ops": {
+      "files": [
+        "SKILL.md",
+        "references/ecc-release-checklist.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/godot-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/google-workspace-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/growth-log": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/hallmark": {
+      "files": [
+        "LICENSE",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/anatomy.md",
+        "references/brand-truth.md",
+        "references/comp.md",
+        "references/craft.md",
+        "references/dark-mode.md",
+        "references/data-viz.md",
+        "references/design-md.md",
+        "references/direction.md",
+        "references/export-formats.md",
+        "references/flow.md",
+        "references/fonts.md",
+        "references/gates.md",
+        "references/genres/atmospheric.md",
+        "references/genres/editorial.md",
+        "references/genres/modern-minimal.md",
+        "references/genres/playful.md",
+        "references/imagery.md",
+        "references/interaction-and-states.md",
+        "references/layout.md",
+        "references/macrostructures.md",
+        "references/macrostructures/01-bento-grid.md",
+        "references/macrostructures/02-long-document.md",
+        "references/macrostructures/03-marquee-hero.md",
+        "references/macrostructures/04-stat-led.md",
+        "references/macrostructures/05-workbench.md",
+        "references/macrostructures/06-conversational-faq.md",
+        "references/macrostructures/07-manifesto.md",
+        "references/macrostructures/08-photographic.md",
+        "references/macrostructures/09-quote-led.md",
+        "references/macrostructures/10-specimen.md",
+        "references/macrostructures/11-catalogue.md",
+        "references/macrostructures/12-letter.md",
+        "references/macrostructures/13-index-first.md",
+        "references/macrostructures/14-narrative-workflow.md",
+        "references/macrostructures/15-split-studio.md",
+        "references/macrostructures/16-feature-stack.md",
+        "references/macrostructures/17-type-specimen.md",
+        "references/macrostructures/18-portfolio-grid.md",
+        "references/macrostructures/19-map-diagram.md",
+        "references/macrostructures/20-ecosystem-index.md",
+        "references/macrostructures/21-component-playground.md",
+        "references/microinteractions.md",
+        "references/patterns.md",
+        "references/redesign.md",
+        "references/responsive.md",
+        "references/review-finish.md",
+        "references/review-hero.md",
+        "references/scroll-choreography.md",
+        "references/texture.md",
+        "references/themes/README.md",
+        "references/themes/almanac.jpg",
+        "references/themes/almanac.md",
+        "references/themes/arcade.jpg",
+        "references/themes/arcade.md",
+        "references/themes/atelier.jpg",
+        "references/themes/atelier.md",
+        "references/themes/bloom.jpg",
+        "references/themes/bloom.md",
+        "references/themes/blueprint.jpg",
+        "references/themes/blueprint.md",
+        "references/themes/broadside.jpg",
+        "references/themes/broadside.md",
+        "references/themes/brutal.jpg",
+        "references/themes/brutal.md",
+        "references/themes/carnival.jpg",
+        "references/themes/carnival.md",
+        "references/themes/cobalt.jpg",
+        "references/themes/cobalt.md",
+        "references/themes/console.jpg",
+        "references/themes/console.md",
+        "references/themes/coral.jpg",
+        "references/themes/coral.md",
+        "references/themes/darkroom.jpg",
+        "references/themes/darkroom.md",
+        "references/themes/dose.jpg",
+        "references/themes/dose.md",
+        "references/themes/dusk.jpg",
+        "references/themes/dusk.md",
+        "references/themes/editorial.jpg",
+        "references/themes/editorial.md",
+        "references/themes/formwork.jpg",
+        "references/themes/formwork.md",
+        "references/themes/furrow.jpg",
+        "references/themes/furrow.md",
+        "references/themes/garden.jpg",
+        "references/themes/garden.md",
+        "references/themes/grid.jpg",
+        "references/themes/grid.md",
+        "references/themes/halftone.jpg",
+        "references/themes/halftone.md",
+        "references/themes/hedgerow.jpg",
+        "references/themes/hedgerow.md",
+        "references/themes/hum.jpg",
+        "references/themes/hum.md",
+        "references/themes/index.json",
+        "references/themes/ink.jpg",
+        "references/themes/ink.md",
+        "references/themes/kiln.jpg",
+        "references/themes/kiln.md",
+        "references/themes/loom.jpg",
+        "references/themes/loom.md",
+        "references/themes/lumen.jpg",
+        "references/themes/lumen.md",
+        "references/themes/manifesto.jpg",
+        "references/themes/manifesto.md",
+        "references/themes/midnight.jpg",
+        "references/themes/midnight.md",
+        "references/themes/newsprint.jpg",
+        "references/themes/newsprint.md",
+        "references/themes/overprint.jpg",
+        "references/themes/overprint.md",
+        "references/themes/pasteup.jpg",
+        "references/themes/pasteup.md",
+        "references/themes/piste.jpg",
+        "references/themes/piste.md",
+        "references/themes/refract.jpg",
+        "references/themes/refract.md",
+        "references/themes/ribbon.jpg",
+        "references/themes/ribbon.md",
+        "references/themes/rim.jpg",
+        "references/themes/rim.md",
+        "references/themes/riso.jpg",
+        "references/themes/riso.md",
+        "references/themes/solstice.jpg",
+        "references/themes/solstice.md",
+        "references/themes/specimen.jpg",
+        "references/themes/specimen.md",
+        "references/themes/spore.jpg",
+        "references/themes/spore.md",
+        "references/themes/sport.jpg",
+        "references/themes/sport.md",
+        "references/themes/squeeze.jpg",
+        "references/themes/squeeze.md",
+        "references/themes/sticker.jpg",
+        "references/themes/sticker.md",
+        "references/themes/studio.jpg",
+        "references/themes/studio.md",
+        "references/themes/terminal.jpg",
+        "references/themes/terminal.md",
+        "references/themes/terrazzo.jpg",
+        "references/themes/terrazzo.md",
+        "references/themes/ultraviolet.jpg",
+        "references/themes/ultraviolet.md",
+        "references/themes/vantage.jpg",
+        "references/themes/vantage.md",
+        "references/themes/vellum.jpg",
+        "references/themes/vellum.md",
+        "references/themes/wayfind.jpg",
+        "references/themes/wayfind.md",
+        "references/themes/werkstatt.jpg",
+        "references/themes/werkstatt.md",
+        "scripts/capture.mjs",
+        "scripts/capture.test.mjs",
+        "scripts/fixtures/exemplars/atmospheric.html",
+        "scripts/fixtures/exemplars/editorial.html",
+        "scripts/fixtures/exemplars/modern-minimal.html",
+        "scripts/fixtures/exemplars/playful.html",
+        "scripts/fixtures/eyebrow-fail/index.html",
+        "scripts/fixtures/eyebrow-pass/index.html",
+        "scripts/fixtures/imagegen/imagegen.test.mjs",
+        "scripts/fixtures/kept/after.html",
+        "scripts/fixtures/kept/before.html",
+        "scripts/fixtures/slopped.html",
+        "scripts/fixtures/tailwind-fail/Feature.vue",
+        "scripts/fixtures/tailwind-fail/Hero.tsx",
+        "scripts/fixtures/tailwind-fail/index.html",
+        "scripts/fixtures/tailwind-fail/style.css",
+        "scripts/fixtures/tailwind-pass/Hero.tsx",
+        "scripts/fixtures/tailwind-pass/index.html",
+        "scripts/fixtures/tailwind-pass/style.css",
+        "scripts/fixtures/waiver/index.html",
+        "scripts/imagegen.mjs",
+        "scripts/install-hook.mjs",
+        "scripts/install.mjs",
+        "scripts/lint-hook.mjs",
+        "scripts/photos.json",
+        "scripts/picture.mjs",
+        "scripts/refcheck.mjs",
+        "scripts/reroll-exhaustion.test.mjs",
+        "scripts/sloplint-render.mjs",
+        "scripts/sloplint-render.test.mjs",
+        "scripts/sloplint.mjs",
+        "scripts/theme.mjs",
+        "scripts/theme.test.mjs"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "engineering/skills/healthcare-cdss-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/healthcare-emr-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/hermes-imports": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/hexagonal-architecture": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/homelab-network-readiness": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/homelab-network-setup": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/homelab-pihole-dns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/homelab-vlan-segmentation": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/homelab-wireguard-vpn": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/hookify-rules": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/i18n-sync": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/implementation": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "engineering/skills/impressjs-presentations": {
+      "files": [
+        "SKILL.md",
+        "references/api-reference.md",
+        "references/layouts.md",
+        "references/plugins.md",
+        "references/styling-motion.md",
+        "references/troubleshooting.md",
+        "scripts/layout.mjs",
+        "scripts/validate_deck.py",
+        "templates/3d-cube.html",
+        "templates/README.md",
+        "templates/markdown.html",
+        "templates/project/css/presentation.css",
+        "templates/project/index.html"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/inherit-legacy-style": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/intent-driven-development": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/investor-materials": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/investor-outreach": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ios-icon-gen": {
+      "files": [
+        "SKILL.md",
+        "scripts/generate_icons.swift",
+        "scripts/iconify_gen.sh"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ito-baskets": {
+      "files": [
+        "SKILL.md",
+        "agents/openai.yaml",
+        "scripts/ito-baskets.js"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ito-compute": {
+      "files": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ito-inference": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ito-training": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/jira-integration": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/knowledge-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/latency-critical-systems": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/lead-intelligence": {
+      "files": [
+        "SKILL.md",
+        "agents/enrichment-agent.md",
+        "agents/mutual-mapper.md",
+        "agents/outreach-drafter.md",
+        "agents/signal-scorer.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/leanrea": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/liquid-glass-design": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/logistics-exception-management": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/loop-design-check": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/mailtrap-email-integration": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/make-interfaces-feel-better": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/manim-video": {
+      "files": [
+        "SKILL.md",
+        "assets/network_graph_scene.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/marketing-campaign": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/master-agreement-generator": {
+      "files": [
+        "SKILL.md",
+        "references/master-template.example.md",
+        "references/spec.example.json",
+        "scripts/build-agreement.js"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/messages-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/mle-workflow": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/module-governance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/motion-advanced": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/motion-foundations": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/motion-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/nanoclaw-repl": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/nestjs-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/netmiko-ssh-automation": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/network-config-validation": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/network-interface-health": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/nodejs-keccak256": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/nutrient-document-processing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/openclaw-persona-forge": {
+      "files": [
+        "SKILL.md",
+        "gacha.py",
+        "gacha.sh",
+        "references/avatar-style.md",
+        "references/boundary-rules.md",
+        "references/error-handling.md",
+        "references/identity-tension.md",
+        "references/naming-system.md",
+        "references/output-template.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/operator-approval-loop": {
+      "files": [
+        "SKILL.md",
+        "references/approval-ledger.sql",
+        "references/approval_claims.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/orch-add-feature": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/orch-build-mvp": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/orch-change-feature": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/orch-fix-defect": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/orch-refine-code": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/osint-investigation": {
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/parallel-execution-optimizer": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/perl-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/platform-factory": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/product-capability": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/product-lens": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/production-scheduling": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/project-flow-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/quality-nonconformance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/recursive-decision-ledger": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/refactor": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "engineering/skills/remotion-video-creation": {
+      "files": [
+        "SKILL.md",
+        "rules/3d.md",
+        "rules/animations.md",
+        "rules/assets.md",
+        "rules/assets/charts-bar-chart.tsx",
+        "rules/assets/text-animations-typewriter.tsx",
+        "rules/assets/text-animations-word-highlight.tsx",
+        "rules/audio.md",
+        "rules/calculate-metadata.md",
+        "rules/can-decode.md",
+        "rules/charts.md",
+        "rules/compositions.md",
+        "rules/display-captions.md",
+        "rules/extract-frames.md",
+        "rules/fonts.md",
+        "rules/get-audio-duration.md",
+        "rules/get-video-dimensions.md",
+        "rules/get-video-duration.md",
+        "rules/gifs.md",
+        "rules/images.md",
+        "rules/import-srt-captions.md",
+        "rules/lottie.md",
+        "rules/measuring-dom-nodes.md",
+        "rules/measuring-text.md",
+        "rules/sequencing.md",
+        "rules/tailwind.md",
+        "rules/text-animations.md",
+        "rules/timing.md",
+        "rules/transcribe-captions.md",
+        "rules/transitions.md",
+        "rules/trimming.md",
+        "rules/videos.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/repo-scan": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/returns-reverse-logistics": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/roundhouse-x402": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/rules-distill": {
+      "files": [
+        "SKILL.md",
+        "scripts/scan-rules.sh",
+        "scripts/scan-skills.sh"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/safety-guard": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/santa-method": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/scientific-pkg-gget": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/seo": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/short-video-distribution": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/skill-comply": {
+      "files": [
+        "SKILL.md",
+        "fixtures/compliant_trace.jsonl",
+        "fixtures/noncompliant_trace.jsonl",
+        "fixtures/tdd_spec.yaml",
+        "prompts/classifier.md",
+        "prompts/scenario_generator.md",
+        "prompts/spec_generator.md",
+        "pyproject.toml",
+        "scripts/__init__.py",
+        "scripts/classifier.py",
+        "scripts/grader.py",
+        "scripts/parser.py",
+        "scripts/report.py",
+        "scripts/run.py",
+        "scripts/runner.py",
+        "scripts/scenario_generator.py",
+        "scripts/spec_generator.py",
+        "scripts/utils.py",
+        "tests/test_classifier.py",
+        "tests/test_fixture_boundaries.py",
+        "tests/test_grader.py",
+        "tests/test_parser.py",
+        "tests/test_runner.py",
+        "tests/test_utf8.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/skill-host-compat": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/skill-scout": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/skill-stocktake": {
+      "files": [
+        "SKILL.md",
+        "scripts/quick-diff.sh",
+        "scripts/save-results.sh",
+        "scripts/scan.sh"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/social-graph-ranker": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/social-publisher": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/story-lifecycle": {
+      "files": [
+        "SKILL.md",
+        "scripts/ledger.js"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/strategic-compact": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/taste": {
+      "files": [
+        "SKILL.md",
+        "references/genre-taxonomy.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/taste-application": {
+      "files": [
+        "SKILL.md",
+        "SOURCE.md",
+        "scripts/HANDOFF-TEMPLATE.md",
+        "scripts/LICENSE",
+        "scripts/apply.py",
+        "scripts/blender_prop.py",
+        "scripts/distill.py",
+        "scripts/falapi.py",
+        "scripts/forge.py",
+        "scripts/mint.py",
+        "scripts/mint3d.py",
+        "scripts/pipeline.py",
+        "scripts/pyproject.toml",
+        "scripts/requirements-live.txt",
+        "scripts/requirements.txt",
+        "scripts/resolve_ingest.py",
+        "scripts/taste/__init__.py",
+        "scripts/taste/assemble.py",
+        "scripts/taste/cadence.py",
+        "scripts/taste/falapi.py",
+        "scripts/taste/frames.py",
+        "scripts/taste/grade.py",
+        "scripts/taste/pack.py",
+        "scripts/taste/plates.py",
+        "scripts/taste/render3d.py",
+        "scripts/taste/resolve.py",
+        "scripts/taste/timeline.py",
+        "scripts/tasteforge/README.md",
+        "scripts/tasteforge/__init__.py",
+        "scripts/tasteforge/__main__.py",
+        "scripts/tasteforge/apply.py",
+        "scripts/tasteforge/assets.py",
+        "scripts/tasteforge/cli.py",
+        "scripts/tasteforge/contract.py",
+        "scripts/tasteforge/distill.py",
+        "scripts/tasteforge/export.py",
+        "scripts/tasteforge/fixtures/flashethereal/cadence.json",
+        "scripts/tasteforge/fixtures/flashethereal/flashethereal-cut.edl",
+        "scripts/tasteforge/fixtures/flashethereal/grade.json",
+        "scripts/tasteforge/fixtures/flashethereal/grounding.txt",
+        "scripts/tasteforge/fixtures/flashethereal/pack.json",
+        "scripts/tasteforge/fixtures/flashethereal/spec.json",
+        "scripts/tasteforge/integration.py",
+        "scripts/tasteforge/interview.py",
+        "scripts/tasteforge/media/__init__.py",
+        "scripts/tasteforge/media/capcut.py",
+        "scripts/tasteforge/media/common.py",
+        "scripts/tasteforge/media/glitch.py",
+        "scripts/tasteforge/media/manim_geo.py",
+        "scripts/tasteforge/media/stills.py",
+        "scripts/tasteforge/pack.py",
+        "scripts/tasteforge/provenance.py",
+        "scripts/tasteforge/providers.py",
+        "scripts/tasteforge/resolve.py",
+        "scripts/tasteforge/schema.py",
+        "scripts/tasteforge/timeline.py",
+        "scripts/tasteforge/workflow.py",
+        "scripts/verify.py",
+        "scripts/workflow_graphs.py",
+        "tests/test_apply.py",
+        "tests/test_assets.py",
+        "tests/test_cli.py",
+        "tests/test_distill.py",
+        "tests/test_integration.py",
+        "tests/test_interview.py",
+        "tests/test_media_utilities.py",
+        "tests/test_multimodal_contract.py",
+        "tests/test_multimodal_workflow.py",
+        "tests/test_offline_fixture.py",
+        "tests/test_pack.py",
+        "tests/test_provenance.py",
+        "tests/test_providers.py",
+        "tests/test_resolve.py",
+        "tests/test_schema.py",
+        "tests/test_timeline_export.py",
+        "workflows/README.md",
+        "workflows/taste-apply-motion.json",
+        "workflows/taste-apply.json",
+        "workflows/taste-distill.json",
+        "workflows/taste-prop3d.json"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/taste-distillation": {
+      "files": [
+        "SKILL.md",
+        "scripts/distill.py",
+        "scripts/mint.py",
+        "scripts/requirements-live.txt",
+        "scripts/requirements.txt",
+        "scripts/taste/__init__.py",
+        "scripts/taste/assemble.py",
+        "scripts/taste/cadence.py",
+        "scripts/taste/falapi.py",
+        "scripts/taste/frames.py",
+        "scripts/taste/grade.py",
+        "scripts/taste/pack.py",
+        "scripts/taste/plates.py",
+        "scripts/taste/render3d.py",
+        "scripts/taste/timeline.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/tasteforge-video": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/team-builder": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/terminal-opener": {
+      "files": [
+        "SKILL.md",
+        "agents/openai.yaml",
+        "scripts/open-terminal.js"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/terminal-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/tinystruct-patterns": {
+      "files": [
+        "SKILL.md",
+        "references/architecture.md",
+        "references/data-handling.md",
+        "references/database.md",
+        "references/routing.md",
+        "references/system-usage.md",
+        "references/testing.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/token-budget-advisor": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/token-card": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/touying-author": {
+      "files": [
+        "SKILL.md",
+        "docs/build-your-own-theme.md",
+        "docs/changelog.md",
+        "docs/code-styles.md",
+        "docs/dynamic/complex.md",
+        "docs/dynamic/cover.md",
+        "docs/dynamic/equation.md",
+        "docs/dynamic/handout.md",
+        "docs/dynamic/other.md",
+        "docs/dynamic/simple.md",
+        "docs/external/pdfpc.md",
+        "docs/external/pympress.md",
+        "docs/external/typst-preview.md",
+        "docs/global-settings.md",
+        "docs/integration/cetz.md",
+        "docs/integration/codly.md",
+        "docs/integration/fletcher.md",
+        "docs/integration/mitex.md",
+        "docs/integration/pinit.md",
+        "docs/integration/theorion.md",
+        "docs/intro.md",
+        "docs/layout.md",
+        "docs/multi-file.md",
+        "docs/progress/counters.md",
+        "docs/progress/sections.md",
+        "docs/sections.md",
+        "docs/start.md",
+        "docs/themes/aqua.md",
+        "docs/themes/custom.md",
+        "docs/themes/dewdrop.md",
+        "docs/themes/metropolis.md",
+        "docs/themes/simple.md",
+        "docs/themes/stargazer.md",
+        "docs/themes/university.md",
+        "docs/utilities/fit-to.md",
+        "examples/aqua-zh.typ",
+        "examples/aqua.typ",
+        "examples/default.typ",
+        "examples/dewdrop.typ",
+        "examples/example.typ",
+        "examples/metropolis.typ",
+        "examples/simple.typ",
+        "examples/stargazer.typ",
+        "examples/university.typ"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "engineering/skills/typst-author": {
+      "files": [
+        "SKILL.md",
+        "docs/changelog/0.1.0.md",
+        "docs/changelog/0.10.0.md",
+        "docs/changelog/0.11.0.md",
+        "docs/changelog/0.11.1.md",
+        "docs/changelog/0.12.0.md",
+        "docs/changelog/0.13.0.md",
+        "docs/changelog/0.13.1.md",
+        "docs/changelog/0.14.0.md",
+        "docs/changelog/0.14.1.md",
+        "docs/changelog/0.14.2.md",
+        "docs/changelog/0.15.0.md",
+        "docs/changelog/0.2.0.md",
+        "docs/changelog/0.3.0.md",
+        "docs/changelog/0.4.0.md",
+        "docs/changelog/0.5.0.md",
+        "docs/changelog/0.6.0.md",
+        "docs/changelog/0.7.0.md",
+        "docs/changelog/0.8.0.md",
+        "docs/changelog/0.9.0.md",
+        "docs/changelog/earlier.md",
+        "docs/changelog/index.md",
+        "docs/changelog/utils.md",
+        "docs/guides/accessibility.md",
+        "docs/guides/for-latex-users.md",
+        "docs/guides/index.md",
+        "docs/guides/page-setup.md",
+        "docs/guides/tables.md",
+        "docs/index.md",
+        "docs/overview.md",
+        "docs/reference/export/bundle.md",
+        "docs/reference/export/html.md",
+        "docs/reference/export/index.md",
+        "docs/reference/export/pdf.md",
+        "docs/reference/export/png.md",
+        "docs/reference/export/svg.md",
+        "docs/reference/index.md",
+        "docs/reference/language/context.md",
+        "docs/reference/language/index.md",
+        "docs/reference/language/scripting.md",
+        "docs/reference/language/styling.md",
+        "docs/reference/language/syntax.md",
+        "docs/reference/library/data-loading.md",
+        "docs/reference/library/emoji.md",
+        "docs/reference/library/foundations.md",
+        "docs/reference/library/index.md",
+        "docs/reference/library/introspection.md",
+        "docs/reference/library/layout.md",
+        "docs/reference/library/math.md",
+        "docs/reference/library/model.md",
+        "docs/reference/library/sym.md",
+        "docs/reference/library/text.md",
+        "docs/reference/library/visualize.md",
+        "docs/tutorial/1-writing.md",
+        "docs/tutorial/2-formatting.md",
+        "docs/tutorial/3-advanced.md",
+        "docs/tutorial/4-template.md",
+        "docs/tutorial/index.md"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "engineering/skills/ui-canvas": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ui-demo": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/uncloud": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/unified-memory": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/unified-notifications-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/verification": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "engineering/skills/verification-loop": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/video-editing": {
+      "files": [
+        "SKILL.md",
+        "assets/fusion/ito-production-v1/ITO_PROD_HighlightBloom.setting",
+        "assets/fusion/ito-production-v1/ITO_PROD_LumaHalo.setting",
+        "assets/fusion/ito-production-v1/ITO_PROD_RGBFringe.setting",
+        "assets/fusion/ito-production-v1/README.md",
+        "assets/fusion/ito-production-v1/install_ito_production_v1.lua",
+        "assets/fusion/ito-production-v1/provenance.json",
+        "assets/fusion/ito-v28/ITO_V28_FlashEtherealBloom.setting",
+        "assets/fusion/ito-v28/ITO_V28_RGBDisplacement.setting",
+        "assets/fusion/ito-v28/ITO_V28_SubjectHalo.setting",
+        "assets/fusion/ito-v28/README.md",
+        "assets/fusion/ito-v28/install_ito_v28.lua",
+        "assets/fusion/ito-v28/provenance.json"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/videodb": {
+      "files": [
+        "SKILL.md",
+        "reference/api-reference.md",
+        "reference/capture-reference.md",
+        "reference/capture.md",
+        "reference/editor.md",
+        "reference/generative.md",
+        "reference/rtstream-reference.md",
+        "reference/rtstream.md",
+        "reference/search.md",
+        "reference/streaming.md",
+        "reference/use-cases.md",
+        "scripts/ws_listener.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/x-api": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/workflows/pi-workflow": {
+      "files": [
+        "workflow-guide.md"
+      ],
+      "source": "pi",
+      "type": "workflow"
+    },
+    "general/debugging/agents/debugging": {
+      "files": [
+        "debugging.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "general/debugging/agents/network-troubleshooter": {
+      "files": [
+        "network-troubleshooter.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "general/debugging/skills/network-bgp-diagnostics": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/debugging/skills/systematic-debugging": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "general/documentation/agents/doc-updater": {
+      "files": [
+        "doc-updater.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "general/documentation/agents/docs-lookup": {
+      "files": [
+        "docs-lookup.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "general/documentation/agents/documentation": {
+      "files": [
+        "documentation.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "general/documentation/commands/documentation-command": {
+      "files": [
+        "documentation.md"
+      ],
+      "source": "pi",
+      "type": "command"
+    },
+    "general/documentation/commands/update-docs": {
+      "files": [
+        "update-docs.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "general/documentation/skills/article-writing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/documentation/skills/docs-governance": {
+      "files": [
+        "SKILL.md",
+        "references/artifact-role-contract.md",
+        "scripts/audit-docs.py",
+        "scripts/markdown_links.py",
+        "scripts/module_audit.py"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/documentation/skills/documentation-lookup": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/documentation/skills/humanize-writing": {
+      "files": [
+        "SKILL.md",
+        "references/ai-patterns-dictionary.md",
+        "references/voices.md"
+      ],
+      "source": "agents",
+      "type": "skill"
+    },
+    "general/documentation/skills/living-docs-governance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/documentation/skills/visa-doc-translate": {
+      "files": [
+        "README.md",
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/git/commands/commit": {
+      "files": [
+        "commit.md"
+      ],
+      "source": "pi",
+      "type": "command"
+    },
+    "general/git/commands/prp-commit": {
+      "files": [
+        "prp-commit.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "general/git/skills/git-workflow": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/git/skills/git-workflow-skill": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "general/research/skills/deep-research": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/research/skills/exa-search": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/research/skills/market-research": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/research/skills/prediction-market-oracle-research": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/research/skills/research-ops": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "general/research/skills/search-first": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/cpp/agents/cpp-build-resolver": {
+      "files": [
+        "cpp-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/cpp/agents/cpp-reviewer": {
+      "files": [
+        "cpp-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/cpp/commands/cpp-build": {
+      "files": [
+        "cpp-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/cpp/commands/cpp-review": {
+      "files": [
+        "cpp-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/cpp/commands/cpp-test": {
+      "files": [
+        "cpp-test.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/cpp/skills/cpp-coding-standards": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/cpp/skills/cpp-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/csharp/agents/csharp-reviewer": {
+      "files": [
+        "csharp-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/csharp/skills/csharp-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/csharp/skills/dotnet-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/dart/agents/dart-build-resolver": {
+      "files": [
+        "dart-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/dart/agents/flutter-reviewer": {
+      "files": [
+        "flutter-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/dart/commands/flutter-build": {
+      "files": [
+        "flutter-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/dart/commands/flutter-review": {
+      "files": [
+        "flutter-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/dart/commands/flutter-test": {
+      "files": [
+        "flutter-test.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/dart/skills/dart-flutter-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/dart/skills/flutter-dart-code-review": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/go/agents/go-build-resolver": {
+      "files": [
+        "go-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/go/agents/go-reviewer": {
+      "files": [
+        "go-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/go/commands/go-build": {
+      "files": [
+        "go-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/go/commands/go-review": {
+      "files": [
+        "go-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/go/commands/go-test": {
+      "files": [
+        "go-test.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/go/skills/golang-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/go/skills/golang-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/agents/java-build-resolver": {
+      "files": [
+        "java-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/java/agents/java-reviewer": {
+      "files": [
+        "java-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/java/commands/gradle-build": {
+      "files": [
+        "gradle-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/java/skills/java-coding-standards": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/jpa-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/mybatis-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/quarkus-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/quarkus-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/quarkus-tdd": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/quarkus-verification": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/springboot-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/springboot-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/springboot-tdd": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/java/skills/springboot-verification": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/kotlin/agents/kotlin-build-resolver": {
+      "files": [
+        "kotlin-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/kotlin/agents/kotlin-reviewer": {
+      "files": [
+        "kotlin-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/kotlin/commands/kotlin-build": {
+      "files": [
+        "kotlin-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/kotlin/commands/kotlin-review": {
+      "files": [
+        "kotlin-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/kotlin/commands/kotlin-test": {
+      "files": [
+        "kotlin-test.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/kotlin/skills/android-clean-architecture": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/kotlin/skills/kotlin-coroutines-flows": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/kotlin/skills/kotlin-exposed-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/kotlin/skills/kotlin-ktor-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/kotlin/skills/kotlin-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/kotlin/skills/kotlin-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/php/agents/php-reviewer": {
+      "files": [
+        "php-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/php/skills/laravel-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/php/skills/laravel-plugin-discovery": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/php/skills/laravel-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/php/skills/laravel-tdd": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/php/skills/laravel-verification": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/agents/django-build-resolver": {
+      "files": [
+        "django-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/python/agents/django-reviewer": {
+      "files": [
+        "django-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/python/agents/fastapi-reviewer": {
+      "files": [
+        "fastapi-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/python/agents/python-reviewer": {
+      "files": [
+        "python-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/python/commands/fastapi-review": {
+      "files": [
+        "fastapi-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/python/commands/python-review": {
+      "files": [
+        "python-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/python/skills/django-celery": {
+      "files": [
+        "SKILL.md",
+        "references/reliability.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/django-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/django-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/django-tdd": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/django-verification": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/fastapi-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/generating-python-installer": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/python-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/python/skills/python-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/ruby/agents/ruby-reviewer": {
+      "files": [
+        "ruby-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/ruby/skills/rails-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/ruby/skills/rails-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/rust/agents/rust-build-resolver": {
+      "files": [
+        "rust-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/rust/agents/rust-reviewer": {
+      "files": [
+        "rust-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/rust/commands/rust-build": {
+      "files": [
+        "rust-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/rust/commands/rust-review": {
+      "files": [
+        "rust-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/rust/commands/rust-test": {
+      "files": [
+        "rust-test.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/rust/skills/rust-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/rust/skills/rust-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/swift/agents/swift-build-resolver": {
+      "files": [
+        "swift-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/swift/agents/swift-reviewer": {
+      "files": [
+        "swift-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/swift/skills/swift-actor-persistence": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/swift/skills/swift-concurrency-6-2": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/swift/skills/swift-protocol-di-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/swift/skills/swiftui-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/agents/react-build-resolver": {
+      "files": [
+        "react-build-resolver.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/typescript/agents/react-reviewer": {
+      "files": [
+        "react-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/typescript/agents/typescript-reviewer": {
+      "files": [
+        "typescript-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/typescript/agents/vue-reviewer": {
+      "files": [
+        "vue-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "languages/typescript/commands/multi-frontend": {
+      "files": [
+        "multi-frontend.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/typescript/commands/react-build": {
+      "files": [
+        "react-build.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/typescript/commands/react-review": {
+      "files": [
+        "react-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/typescript/commands/react-test": {
+      "files": [
+        "react-test.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/typescript/commands/vue-review": {
+      "files": [
+        "vue-review.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "languages/typescript/skills/angular-developer": {
+      "files": [
+        "SKILL.md",
+        "references/angular-animations.md",
+        "references/angular-aria.md",
+        "references/cli.md",
+        "references/component-harnesses.md",
+        "references/component-styling.md",
+        "references/components.md",
+        "references/creating-services.md",
+        "references/data-resolvers.md",
+        "references/define-routes.md",
+        "references/defining-providers.md",
+        "references/di-fundamentals.md",
+        "references/e2e-testing.md",
+        "references/effects.md",
+        "references/hierarchical-injectors.md",
+        "references/host-elements.md",
+        "references/injection-context.md",
+        "references/inputs.md",
+        "references/linked-signal.md",
+        "references/loading-strategies.md",
+        "references/mcp.md",
+        "references/navigate-to-routes.md",
+        "references/outputs.md",
+        "references/reactive-forms.md",
+        "references/rendering-strategies.md",
+        "references/resource.md",
+        "references/route-animations.md",
+        "references/route-guards.md",
+        "references/router-lifecycle.md",
+        "references/router-testing.md",
+        "references/show-routes-with-outlets.md",
+        "references/signal-forms.md",
+        "references/signals-overview.md",
+        "references/tailwind-css.md",
+        "references/template-driven-forms.md",
+        "references/testing-fundamentals.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/frontend-a11y": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/frontend-design": {
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/frontend-design-direction": {
+      "files": [
+        "SKILL.md",
+        "scripts/check-evidence.js"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/frontend-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/frontend-slides": {
+      "files": [
+        "SKILL.md",
+        "STYLE_PRESETS.md",
+        "animation-patterns.md",
+        "html-template.md",
+        "scripts/export-pdf.sh",
+        "scripts/extract-pptx.py",
+        "viewport-base.css"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/nextjs-turbopack": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/nuxt4-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/react-native-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/react-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/react-performance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/react-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/typescript-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/ui-to-vue": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/vite-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "languages/typescript/skills/vue-patterns": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/agents/gan-planner": {
+      "files": [
+        "gan-planner.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "planning/agents/planner": {
+      "files": [
+        "planner.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "planning/agents/planning-agent": {
+      "files": [
+        "planning.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "planning/agents/seo-specialist": {
+      "files": [
+        "seo-specialist.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "planning/agents/spec-miner": {
+      "files": [
+        "spec-miner.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "planning/agents/specification-agent": {
+      "files": [
+        "specification.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "planning/commands/multi-plan": {
+      "files": [
+        "multi-plan.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/plan": {
+      "files": [
+        "plan.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/plan-canvas-command": {
+      "files": [
+        "plan-canvas.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/plan-prd": {
+      "files": [
+        "plan-prd.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/plannotator-annotate": {
+      "files": [
+        "plannotator-annotate.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/plannotator-last": {
+      "files": [
+        "plannotator-last.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/prp-plan": {
+      "files": [
+        "prp-plan.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/commands/prp-prd": {
+      "files": [
+        "prp-prd.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "planning/skills/blender-motion-state-inspection": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/brownfield-retrospective": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/inventory-demand-planning": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/nasiko-control-plane": {
+      "files": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/plan-canvas": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/plan-orchestrate": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/plankton-code-quality": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "planning/skills/planning": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "planning/skills/specification": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "security/agents/security-reviewer": {
+      "files": [
+        "security-reviewer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "security/commands/security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "security/commands/security-scan-command": {
+      "files": [
+        "security-scan.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "security/skills/agent-security-hardening": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/customs-trade-compliance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/defi-amm-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/healthcare-phi-compliance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/hipaa-compliance": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/llm-trading-agent-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/perl-security": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/security-bounty-hunter": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/security-review": {
+      "files": [
+        "SKILL.md",
+        "cloud-infrastructure-security.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/security-scan": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "security/skills/web-perimeter-owasp-2025-audit": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/agents/e2e-runner": {
+      "files": [
+        "e2e-runner.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "testing/agents/pr-test-analyzer": {
+      "files": [
+        "pr-test-analyzer.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "testing/agents/tdd-guide": {
+      "files": [
+        "tdd-guide.md"
+      ],
+      "source": "opencode",
+      "type": "agent"
+    },
+    "testing/agents/test-engineering": {
+      "files": [
+        "test-engineering.md"
+      ],
+      "source": "pi",
+      "type": "agent"
+    },
+    "testing/commands/e2e": {
+      "files": [
+        "e2e.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "testing/commands/tdd": {
+      "files": [
+        "tdd.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "testing/commands/test-coverage": {
+      "files": [
+        "test-coverage.md"
+      ],
+      "source": "opencode",
+      "type": "command"
+    },
+    "testing/skills/ai-regression-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/e2e-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/fsharp-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/godot-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/module-regression": {
+      "files": [
+        "SKILL.md",
+        "templates/REGRESSION.example.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/perl-testing": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/tdd-workflow": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/test-collaboration": {
+      "files": [
+        "SKILL.md",
+        "templates/TESTS.example.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/test-driven-development": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "pi",
+      "type": "skill"
+    },
+    "testing/skills/windows-desktop-e2e": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    },
+    "testing/skills/yoruba-localization-testing": {
+      "files": [
+        "SKILL.md",
+        "examples/localization.mjs",
+        "examples/localization.test.mjs"
+      ],
+      "source": "opencode",
+      "type": "skill"
+    }
+  }
+}

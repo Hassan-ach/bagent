@@ -1,0 +1,24 @@
+id: go-test
+name: Go Test
+version: 0.1.0
+type: command
+category: languages/go
+description: Enforce TDD workflow for Go. Write table-driven tests first, then implement. Verify 80%+ coverage with go test -cover.
+tags:
+    - command
+    - go
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - go-test.md
+requirements:
+    languages:
+        - go

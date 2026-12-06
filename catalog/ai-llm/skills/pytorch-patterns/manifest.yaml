@@ -1,0 +1,20 @@
+id: pytorch-patterns
+name: pytorch-patterns
+version: 0.1.0
+type: skill
+category: ai-llm
+description: PyTorch deep learning patterns and best practices for building robust, efficient, and reproducible training pipelines, model architectures, and data loading. Use when writing or reviewing PyTorch training loops, model architectures, or data loading, or when a run will not reproduce.
+tags:
+    - ai-llm
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

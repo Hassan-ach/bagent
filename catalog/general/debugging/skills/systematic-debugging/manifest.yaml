@@ -1,0 +1,19 @@
+id: systematic-debugging
+name: systematic-debugging
+version: 0.1.0
+type: skill
+category: general/debugging
+description: Investigate and fix bugs through evidence-based reasoning. Use when a test, build, or reported behavior fails and the cause is unknown. No random or shotgun fixes; root cause before patching.
+tags:
+    - debugging
+    - general
+    - pi
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

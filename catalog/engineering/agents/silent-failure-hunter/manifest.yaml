@@ -1,0 +1,20 @@
+id: silent-failure-hunter
+name: Silent Failure Hunter
+version: 0.1.0
+type: agent
+category: engineering
+description: Review code for silent failures, swallowed errors, bad fallbacks, and missing error propagation.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - silent-failure-hunter.md

@@ -2,7 +2,7 @@ id: java-spring-boot
 name: Java Spring Boot
 description: Spring Boot services with JPA, security, clean architecture, and TDD.
 resources:
-  - java-patterns
+  - java-coding-standards
   - springboot-patterns
   - springboot-tdd
   - tdd-workflow

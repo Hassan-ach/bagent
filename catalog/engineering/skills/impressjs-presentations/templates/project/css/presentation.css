@@ -1,0 +1,534 @@
+/*
+  Starter styles for an impress.js deck.
+
+  Design target: 1920x1080 (set on #impress).
+  Slides are 1800x1000, leaving a 60px margin at the target size.
+
+  Rules of the house:
+  - .step gets size/position only. Never transform or offset it here.
+  - Visual design goes on .slide and its children.
+  - Use px or em, not percentages, for the step's own dimensions.
+*/
+
+:root {
+  --paper: #f3eee4;
+  --paper-2: #e8e0d2;
+  --card: #fffdf8;
+  --ink: #15171c;
+  --muted: #5e626b;
+  --accent: #c2410c;
+  --accent-soft: #f4d5c6;
+  --green: #14532d;
+  --line: rgba(21, 23, 28, .14);
+  --radius: 26px;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { height: 100%; }
+
+body {
+  counter-reset: deck-step;
+  min-height: 100%;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  background:
+    radial-gradient(1100px 760px at 12% -10%, #fffaf1 0%, transparent 62%),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(21, 23, 28, .035) 39px 40px),
+    var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+   Step frame: impress.js owns the transform. Keep this box fixed and clean.
+   -------------------------------------------------------------------------- */
+
+.step {
+  position: relative;
+  width: 1800px;
+  height: 1000px;
+  margin: 0;
+  padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+   The visible slide card
+   -------------------------------------------------------------------------- */
+
+/* .slide shares the .step element, so sizing comes from .step above.
+   Do not set width/height: 100% here — the step's containing block is the
+   zero-size canvas impress.js creates. */
+.slide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+
+  padding: 72px 96px;
+  overflow: hidden;
+
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .7), transparent 18%),
+    var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow:
+    0 34px 80px rgba(24, 20, 12, .18),
+    0 2px 0 rgba(255, 255, 255, .7) inset;
+
+  counter-increment: deck-step;
+}
+
+/* Slide number, bottom right. Hidden on title/closing slides. */
+.slide::after {
+  content: counter(deck-step, decimal-leading-zero);
+  position: absolute;
+  right: 48px;
+  bottom: 36px;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: .14em;
+  color: rgba(21, 23, 28, .38);
+}
+
+.impress-enabled .step {
+  opacity: .32;
+  transition: opacity 600ms ease;
+}
+
+.impress-enabled .step.active {
+  opacity: 1;
+}
+
+/* On the overview, show every card at full strength so the map is readable. */
+.impress-on-overview .step {
+  opacity: 1;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Type
+   -------------------------------------------------------------------------- */
+
+.kicker {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.slide h1,
+.slide h2,
+.slide h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+
+.slide h1 {
+  max-width: 15ch;
+  font-size: 120px;
+  line-height: 1.02;
+}
+
+.slide h2 {
+  font-size: 82px;
+  line-height: 1.08;
+}
+
+.slide h3 {
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+}
+
+.slide p,
+.slide li {
+  margin: 0;
+  font-size: 42px;
+  line-height: 1.4;
+}
+
+.slide .display {
+  font-size: 100px;
+  max-width: 17ch;
+}
+
+.slide .lede {
+  max-width: 24ch;
+  font-size: 38px;
+  color: var(--muted);
+}
+
+.slide .caption {
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.slide em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.slide mark {
+  color: inherit;
+  background: linear-gradient(transparent 62%, var(--accent-soft) 62%);
+}
+
+.slide a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.slide a:focus-visible,
+.slide button:focus-visible {
+  outline: 4px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Title and closing slides
+   -------------------------------------------------------------------------- */
+
+.slide.title {
+  justify-content: center;
+  color: #f7f1e6;
+  border-color: rgba(255, 255, 255, .12);
+  background:
+    radial-gradient(900px 620px at 82% 18%, rgba(194, 65, 12, .32), transparent 62%),
+    radial-gradient(700px 500px at 12% 110%, rgba(20, 83, 45, .32), transparent 65%),
+    linear-gradient(135deg, #191c24 0%, #0d0f14 68%);
+  box-shadow: 0 40px 100px rgba(8, 10, 14, .38);
+}
+
+.slide.title::after { display: none; }
+
+.slide.title .kicker { color: #f0a37a; }
+
+.slide.title h1,
+.slide.title h2 {
+  color: #fbf7ee;
+}
+
+.slide.title em { color: #f0a37a; }
+
+.slide .rule {
+  width: 150px;
+  height: 6px;
+  margin-top: 20px;
+  background: var(--accent);
+  border-radius: 99px;
+}
+
+.slide .byline {
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  letter-spacing: .04em;
+  color: rgba(247, 241, 230, .68);
+}
+
+.slide.close .display {
+  font-size: 150px;
+  max-width: none;
+}
+
+.slide.close .lede {
+  color: rgba(247, 241, 230, .78);
+}
+
+/* --------------------------------------------------------------------------
+   Slide 3: symptoms with substeps
+   -------------------------------------------------------------------------- */
+
+.symptoms {
+  display: grid;
+  gap: 30px;
+  margin-top: 28px;
+}
+
+.symptom {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 28px;
+  align-items: start;
+  padding: 26px 32px;
+  background: rgba(21, 23, 28, .035);
+  border-left: 5px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+}
+
+.symptom .n {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  letter-spacing: .12em;
+  color: var(--accent);
+  padding-top: 10px;
+}
+
+.symptom p {
+  font-size: 40px;
+  line-height: 1.25;
+}
+
+/* Substeps start invisible; the plugin adds .substep-visible. */
+.substep {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 380ms ease, transform 380ms ease;
+}
+
+.substep.substep-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   Slide 4: quote + aside
+   -------------------------------------------------------------------------- */
+
+.layout-split {
+  display: grid;
+  grid-template-columns: 1.25fr .75fr;
+  gap: 88px;
+  align-items: center;
+}
+
+blockquote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 86px;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+
+blockquote p { margin: 0; font-size: inherit; }
+
+.aside {
+  padding-left: 36px;
+  border-left: 2px solid var(--line);
+}
+
+.aside .kicker { font-size: 20px; }
+
+.aside p {
+  font-size: 30px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Slide 5: three practices
+   -------------------------------------------------------------------------- */
+
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  margin-top: 24px;
+}
+
+.practice {
+  padding: 34px 30px 30px;
+  background: rgba(21, 23, 28, .03);
+  border-top: 5px solid var(--accent);
+  border-radius: 0 0 16px 16px;
+}
+
+.practice .n {
+  display: block;
+  margin-bottom: 18px;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: .14em;
+  color: var(--accent);
+}
+
+.practice h3 { margin-bottom: 14px; }
+
+.practice p {
+  font-size: 27px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Slide 6: code panel
+   -------------------------------------------------------------------------- */
+
+.code-panel {
+  margin-top: 18px;
+  padding: 40px 44px;
+  overflow: hidden;
+  background: #141821;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(11, 13, 19, .28);
+}
+
+.code-panel pre {
+  margin: 0;
+  overflow: hidden;
+}
+
+.code-panel code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  line-height: 1.55;
+  color: #e9e4da;
+  white-space: pre;
+}
+
+.code-panel .c { color: #8b95a6; }
+.code-panel .k { color: #f0a37a; }
+.code-panel .f { color: #a7d7a1; }
+.code-panel .s { color: #e6c07b; }
+
+/* --------------------------------------------------------------------------
+   Slide 7: metrics
+   -------------------------------------------------------------------------- */
+
+.metrics {
+  display: grid;
+  gap: 40px;
+  margin-top: 30px;
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: 360px 1fr 150px;
+  gap: 36px;
+  align-items: center;
+}
+
+.metric .label {
+  font-size: 34px;
+  color: var(--muted);
+}
+
+.metric .value {
+  font-family: var(--font-mono);
+  font-size: 42px;
+  text-align: right;
+  color: var(--ink);
+}
+
+.bar {
+  height: 34px;
+  overflow: hidden;
+  background: var(--paper-2);
+  border-radius: 999px;
+}
+
+.bar > span {
+  display: block;
+  width: var(--w, 0%);
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #e08a5c);
+  border-radius: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   Overview
+   -------------------------------------------------------------------------- */
+
+.overview {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+#overview { display: none; }
+
+/* --------------------------------------------------------------------------
+   Plugin UI touch-ups (base styles live in impress-common.css)
+   -------------------------------------------------------------------------- */
+
+.impress-enabled #impress-toolbar,
+.impress-enabled .impress-progressbar,
+.impress-enabled .impress-progress {
+  color: var(--ink);
+}
+
+body.impress-mouse-timeout #impress-toolbar { display: none; }
+
+/*
+  Chrome sometimes makes 3D-positioned elements unclickable because they fall
+  behind the body. Disabling pointer events on the body and re-enabling them on
+  the presentation is the standard workaround. Add any custom overlay here.
+*/
+.impress-enabled { pointer-events: none; }
+.impress-enabled #impress,
+.impress-enabled #impress-toolbar,
+.impress-enabled .impress-progressbar,
+.impress-enabled .impress-progress,
+.impress-enabled #impress-help { pointer-events: auto; }
+
+/* --------------------------------------------------------------------------
+   No-JS / unsupported fallback
+   -------------------------------------------------------------------------- */
+
+.fallback-message {
+  max-width: 46rem;
+  margin: 2rem auto;
+  padding: 1rem 1.25rem;
+  font-family: var(--font-body);
+  line-height: 1.4;
+  background: #f8e7b9;
+  border: 1px solid #dcb75a;
+  border-radius: 12px;
+}
+
+.impress-supported .fallback-message { display: none; }
+
+.impress-not-supported .step {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+.impress-not-supported .slide {
+  height: auto;
+  min-height: 0;
+  padding: 2rem;
+  overflow: visible;
+}
+
+.impress-not-supported .overview { display: none; }
+.impress-not-supported .notes { display: none; }
+
+.notes { display: none; }
+
+/* --------------------------------------------------------------------------
+   Motion preferences
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #impress,
+  #impress > div,
+  .step,
+  .slide,
+  .slide * {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

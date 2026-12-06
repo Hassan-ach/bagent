@@ -1,0 +1,20 @@
+id: model-route
+name: Model Route
+version: 0.1.0
+type: command
+category: engineering
+description: Recommend the best model tier for the current task based on complexity, risk, and budget.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - model-route.md

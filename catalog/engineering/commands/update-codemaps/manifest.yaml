@@ -1,0 +1,20 @@
+id: update-codemaps
+name: Update Codemaps
+version: 0.1.0
+type: command
+category: engineering
+description: Scan project structure and generate token-lean architecture codemaps.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - update-codemaps.md

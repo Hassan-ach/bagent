@@ -1,0 +1,20 @@
+id: setup-pm
+name: Setup Pm
+version: 0.1.0
+type: command
+category: engineering
+description: Configure your preferred package manager (npm/pnpm/yarn/bun)
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - setup-pm.md

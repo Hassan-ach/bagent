@@ -3,30 +3,18 @@ name: tdd-workflow
 version: 0.1.0
 type: skill
 category: testing
-description: 'Test-driven development workflow: write a failing test first, watch it fail, implement the smallest change to green, then refactor with 80%+ coverage across unit, integration, and E2E tests. Use when writing a new feature, fixing a bug, refactoring, or when told to write failing tests first. (source: ECC)'
+description: 'Test-driven development workflow: write a failing test first, watch it fail, implement the smallest change to green, then refactor with 80%+ coverage across unit, integration, and E2E tests. Use when writing a new feature, fixing a bug, refactoring, or when told to write failing tests first.'
 tags:
-    - tdd
+    - opencode
+    - skill
     - testing
-    - coverage
 compatibility:
     harnesses:
         - name: opencode
           strategy: native
           features:
             - frontmatter
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: cursor
-          strategy: degraded
-          features:
-            - frontmatter
+            - tools
+            - permissions
 files:
     - SKILL.md
-dependencies: []
-requirements: {}

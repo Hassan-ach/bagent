@@ -1,0 +1,24 @@
+id: csharp-reviewer
+name: Csharp Reviewer
+version: 0.1.0
+type: agent
+category: languages/csharp
+description: Expert C# code reviewer specializing in .NET conventions, async patterns, security, nullable reference types, and performance. Use for all C# code changes. MUST BE USED for C# projects.
+tags:
+    - agent
+    - csharp
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - csharp-reviewer.md
+requirements:
+    languages:
+        - csharp

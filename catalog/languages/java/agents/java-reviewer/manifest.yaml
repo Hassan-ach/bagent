@@ -3,14 +3,12 @@ name: Java Reviewer
 version: 0.1.0
 type: agent
 category: languages/java
-description: 'Senior Java engineer that reviews idiomatic Java, Spring Boot and Quarkus changes. (source: ECC)'
+description: Imported agent from opencode
 tags:
+    - agent
     - java
-    - review
-    - spring-boot
-dependencies:
-    - id: springboot-patterns
-      version: '>=0.1.0'
+    - languages
+    - opencode
 compatibility:
     harnesses:
         - name: opencode
@@ -19,18 +17,6 @@ compatibility:
             - frontmatter
             - tools
             - permissions
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: cursor
-          strategy: unsupported
 files:
     - java-reviewer.md
 requirements:

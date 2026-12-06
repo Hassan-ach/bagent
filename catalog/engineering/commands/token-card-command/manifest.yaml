@@ -1,0 +1,20 @@
+id: token-card-command
+name: Token Card Command
+version: 0.1.0
+type: command
+category: engineering
+description: 'Render a token-usage stat card from local agent session logs and commit it to the repo. Invokes the token-card skill. — args: [--out PATH] [--theme auto|light|dark] [--dry-run]'
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - token-card.md

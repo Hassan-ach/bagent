@@ -1,0 +1,26 @@
+id: agent-self-evaluation
+name: agent-self-evaluation
+version: 0.1.0
+type: skill
+category: ai-llm
+description: Use after completing any non-trivial task. The agent self-rates its output on 5 axes — accuracy, completeness, clarity, actionability, conciseness — with concrete evidence per criterion. Produces a structured 1-5 scorecard with specific improvement suggestions.
+tags:
+    - ai-llm
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - examples/high-score-example.md
+    - examples/low-score-example.md
+    - references/evaluation-criteria.md
+    - references/hook-integration.md
+    - scripts/evaluate.py
+    - templates/evaluation-report.md

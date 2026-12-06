@@ -1,0 +1,20 @@
+id: epic-review
+name: Epic Review
+version: 0.1.0
+type: command
+category: code-review
+description: Mark epic review requested, approved, or changes requested.
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-review.md

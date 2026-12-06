@@ -1,16 +1,13 @@
 id: tdd-guide
-name: TDD Guide
+name: Tdd Guide
 version: 0.1.0
 type: agent
 category: testing
-description: 'Enforces tests-before-code and guides the Red-Green-Refactor cycle with 80%+ coverage. (source: ECC)'
+description: Imported agent from opencode
 tags:
-    - tdd
+    - agent
+    - opencode
     - testing
-    - coverage
-dependencies:
-    - id: tdd-workflow
-      version: '>=0.1.0'
 compatibility:
     harnesses:
         - name: opencode
@@ -19,18 +16,5 @@ compatibility:
             - frontmatter
             - tools
             - permissions
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-            - tools
-        - name: cursor
-          strategy: unsupported
 files:
     - tdd-guide.md
-requirements: {}

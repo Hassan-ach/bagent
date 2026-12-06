@@ -1,0 +1,20 @@
+id: prp-prd
+name: Prp Prd
+version: 0.1.0
+type: command
+category: planning
+description: 'Interactive PRD generator - problem-first, hypothesis-driven product spec with back-and-forth questioning — args: [feature/product idea] (blank = start with questions)'
+tags:
+    - command
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - prp-prd.md

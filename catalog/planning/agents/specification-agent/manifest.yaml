@@ -1,0 +1,18 @@
+id: specification-agent
+name: specification
+version: 0.1.0
+type: agent
+category: planning
+description: Analyze an idea and produce a structured, testable specification draft. Review specification completeness and identify ambiguities. Read-only; never approves specs or writes code.
+tags:
+    - agent
+    - pi
+    - planning
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - specification.md

@@ -1,0 +1,24 @@
+id: go-build
+name: Go Build
+version: 0.1.0
+type: command
+category: languages/go
+description: Fix Go build errors, go vet warnings, and linter issues incrementally. Invokes the go-build-resolver agent for minimal, surgical fixes.
+tags:
+    - command
+    - go
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - go-build.md
+requirements:
+    languages:
+        - go

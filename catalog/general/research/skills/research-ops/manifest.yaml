@@ -1,0 +1,21 @@
+id: research-ops
+name: research-ops
+version: 0.1.0
+type: skill
+category: general/research
+description: Evidence-first current-state research workflow for ECC. Use when the user wants fresh facts, comparisons, enrichment, or a recommendation built from current public evidence and any supplied local context.
+tags:
+    - general
+    - opencode
+    - research
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

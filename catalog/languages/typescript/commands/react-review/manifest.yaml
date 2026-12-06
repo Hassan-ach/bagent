@@ -1,0 +1,24 @@
+id: react-review
+name: React Review
+version: 0.1.0
+type: command
+category: languages/typescript
+description: Comprehensive React/JSX code review for hook correctness, render performance, server/client component boundaries, accessibility, and React-specific security. Invokes the react-reviewer agent (and typescript-reviewer alongside on TSX/JSX changes).
+tags:
+    - command
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - react-review.md
+requirements:
+    languages:
+        - typescript

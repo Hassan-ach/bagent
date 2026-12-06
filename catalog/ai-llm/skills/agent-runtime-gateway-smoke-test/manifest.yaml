@@ -1,0 +1,20 @@
+id: agent-runtime-gateway-smoke-test
+name: agent-runtime-gateway-smoke-test
+version: 0.1.0
+type: skill
+category: ai-llm
+description: Verify a local agent API, temporary gateway tunnel, and remote sandbox callback with a tool-free task, then restore the original app connection.
+tags:
+    - ai-llm
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

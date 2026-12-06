@@ -1,0 +1,20 @@
+id: feature-dev
+name: Feature Dev
+version: 0.1.0
+type: command
+category: engineering
+description: Guided feature development with codebase understanding and architecture focus
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - feature-dev.md

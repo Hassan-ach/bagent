@@ -1,0 +1,24 @@
+id: android-clean-architecture
+name: android-clean-architecture
+version: 0.1.0
+type: skill
+category: languages/kotlin
+description: Clean Architecture patterns for Android and Kotlin Multiplatform projects — module structure, dependency rules, UseCases, Repositories, and data layer patterns. Use when structuring modules, layers, or data flow in an Android or KMP project.
+tags:
+    - kotlin
+    - languages
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - kotlin

@@ -1,0 +1,21 @@
+id: exa-search
+name: exa-search
+version: 0.1.0
+type: skill
+category: general/research
+description: Neural search via Exa MCP for web, code, and company research. Use when the user needs web search, code examples, company intel, people lookup, or AI-powered deep research with Exa's neural search engine.
+tags:
+    - general
+    - opencode
+    - research
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

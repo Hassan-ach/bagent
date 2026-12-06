@@ -1,0 +1,24 @@
+id: fastapi-review
+name: Fastapi Review
+version: 0.1.0
+type: command
+category: languages/python
+description: Review a FastAPI application for architecture, async correctness, dependency injection, Pydantic schemas, security, performance, and testability.
+tags:
+    - command
+    - languages
+    - opencode
+    - python
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - fastapi-review.md
+requirements:
+    languages:
+        - python

@@ -1,0 +1,20 @@
+id: refactor-clean
+name: Refactor Clean
+version: 0.1.0
+type: command
+category: engineering
+description: Safely identify and remove dead code with verification after each change.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - refactor-clean.md

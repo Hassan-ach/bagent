@@ -1,0 +1,24 @@
+id: kotlin-coroutines-flows
+name: kotlin-coroutines-flows
+version: 0.1.0
+type: skill
+category: languages/kotlin
+description: Kotlin Coroutines and Flow patterns for Android and KMP — structured concurrency, Flow operators, StateFlow, error handling, and testing. Use when writing coroutines or Flow code on Android or KMP, or debugging cancellation and concurrency.
+tags:
+    - kotlin
+    - languages
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - kotlin

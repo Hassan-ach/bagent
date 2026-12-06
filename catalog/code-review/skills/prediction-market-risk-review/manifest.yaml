@@ -1,0 +1,20 @@
+id: prediction-market-risk-review
+name: prediction-market-risk-review
+version: 0.1.0
+type: skill
+category: code-review
+description: Review prediction-market, basket, oracle, and trading-agent workflows for compliance, safety, data-quality, privacy, and execution risk. Use before any workflow handles venue auth, user portfolio data, API keys, or trade planning.
+tags:
+    - code-review
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

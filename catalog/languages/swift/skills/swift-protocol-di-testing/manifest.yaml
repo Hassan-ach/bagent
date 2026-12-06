@@ -1,0 +1,24 @@
+id: swift-protocol-di-testing
+name: swift-protocol-di-testing
+version: 0.1.0
+type: skill
+category: languages/swift
+description: Protocol-based dependency injection for testable Swift code — mock file system, network, and external APIs using focused protocols and Swift Testing. Use when Swift code needs testing and file system, network, or external APIs must be mocked.
+tags:
+    - languages
+    - opencode
+    - skill
+    - swift
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - swift

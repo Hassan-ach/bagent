@@ -1,0 +1,20 @@
+id: orchestrate
+name: Orchestrate
+version: 0.1.0
+type: command
+category: engineering
+description: Orchestrate multiple agents for complex tasks
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - orchestrate.md

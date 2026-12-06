@@ -1,0 +1,20 @@
+id: instinct-export
+name: Instinct Export
+version: 0.1.0
+type: command
+category: engineering
+description: Export instincts from project/global scope to a file
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - instinct-export.md

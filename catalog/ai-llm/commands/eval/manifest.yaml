@@ -1,0 +1,20 @@
+id: eval
+name: Eval
+version: 0.1.0
+type: command
+category: ai-llm
+description: Run evaluation against acceptance criteria
+tags:
+    - ai-llm
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - eval.md

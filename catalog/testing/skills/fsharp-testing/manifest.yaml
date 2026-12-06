@@ -1,0 +1,20 @@
+id: fsharp-testing
+name: fsharp-testing
+version: 0.1.0
+type: skill
+category: testing
+description: F# testing patterns with xUnit, FsUnit, Unquote, FsCheck property-based testing, integration tests, and test organization best practices. Use when writing F# tests with xUnit, FsUnit, Unquote, or FsCheck.
+tags:
+    - opencode
+    - skill
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

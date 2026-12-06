@@ -1,0 +1,24 @@
+id: kotlin-ktor-patterns
+name: kotlin-ktor-patterns
+version: 0.1.0
+type: skill
+category: languages/kotlin
+description: Ktor server patterns including routing DSL, plugins, authentication, Koin DI, kotlinx.serialization, WebSockets, and testApplication testing. Use when building a Ktor server — routing, plugins, auth, DI, serialization, or tests.
+tags:
+    - kotlin
+    - languages
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - kotlin

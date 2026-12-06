@@ -1,0 +1,20 @@
+id: prp-pr
+name: Prp Pr
+version: 0.1.0
+type: command
+category: engineering
+description: 'Alias of /pr for the PRP workflow series. Use when creating a pull request mid-PRP workflow; otherwise use /pr. — args: [base-branch] (default: main)'
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - prp-pr.md

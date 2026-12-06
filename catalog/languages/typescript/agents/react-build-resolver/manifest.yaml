@@ -1,0 +1,24 @@
+id: react-build-resolver
+name: React Build Resolver
+version: 0.1.0
+type: agent
+category: languages/typescript
+description: Diagnose and fix React build failures across Vite, webpack, Next.js, CRA, Parcel, esbuild, and Bun. Handles JSX/TSX compile errors, hydration mismatches, server/client component boundary failures, missing types, and bundler-specific configuration issues with minimal, surgical changes. MUST BE USED when a React build fails.
+tags:
+    - agent
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - react-build-resolver.md
+requirements:
+    languages:
+        - typescript

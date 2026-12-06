@@ -1,0 +1,20 @@
+id: skill-host-compat-command
+name: Skill Host Compat Command
+version: 0.1.0
+type: command
+category: engineering
+description: Lint ECC skills for Codex/Cursor-safe frontmatter and Claude-only substitutions before a skill PR.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - skill-host-compat.md

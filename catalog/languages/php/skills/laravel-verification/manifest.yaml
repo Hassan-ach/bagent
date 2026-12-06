@@ -1,0 +1,24 @@
+id: laravel-verification
+name: laravel-verification
+version: 0.1.0
+type: skill
+category: languages/php
+description: 'Verification loop for Laravel projects: env checks, linting, static analysis, tests with coverage, security scans, and deployment readiness. Use when verifying a Laravel project before merge or deploy — lint, static analysis, tests, coverage, security.'
+tags:
+    - languages
+    - opencode
+    - php
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - php

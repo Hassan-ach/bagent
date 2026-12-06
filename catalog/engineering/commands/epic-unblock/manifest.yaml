@@ -1,0 +1,20 @@
+id: epic-unblock
+name: Epic Unblock
+version: 0.1.0
+type: command
+category: engineering
+description: Sweep blocked epic issues and reopen anything whose dependencies are closed.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-unblock.md

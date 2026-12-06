@@ -1,0 +1,21 @@
+id: doc-updater
+name: Doc Updater
+version: 0.1.0
+type: agent
+category: general/documentation
+description: Imported agent from opencode
+tags:
+    - agent
+    - documentation
+    - general
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - doc-updater.md

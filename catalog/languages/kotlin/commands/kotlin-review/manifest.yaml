@@ -1,0 +1,24 @@
+id: kotlin-review
+name: Kotlin Review
+version: 0.1.0
+type: command
+category: languages/kotlin
+description: Comprehensive Kotlin code review for idiomatic patterns, null safety, coroutine safety, and security. Invokes the kotlin-reviewer agent.
+tags:
+    - command
+    - kotlin
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - kotlin-review.md
+requirements:
+    languages:
+        - kotlin

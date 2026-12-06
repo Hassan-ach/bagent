@@ -1,0 +1,24 @@
+id: swift-concurrency-6-2
+name: swift-concurrency-6-2
+version: 0.1.0
+type: skill
+category: languages/swift
+description: Swift 6.2 Approachable Concurrency — single-threaded by default, @concurrent for explicit background offloading, isolated conformances for main actor types. Use when adopting Swift 6.2 concurrency — offloading with @concurrent or resolving main-actor isolation.
+tags:
+    - languages
+    - opencode
+    - skill
+    - swift
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - swift

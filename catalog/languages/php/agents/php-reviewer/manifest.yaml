@@ -1,0 +1,24 @@
+id: php-reviewer
+name: Php Reviewer
+version: 0.1.0
+type: agent
+category: languages/php
+description: Imported agent from opencode
+tags:
+    - agent
+    - languages
+    - opencode
+    - php
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - php-reviewer.md
+requirements:
+    languages:
+        - php

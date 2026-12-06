@@ -1,0 +1,20 @@
+id: instinct-status
+name: Instinct Status
+version: 0.1.0
+type: command
+category: engineering
+description: Show learned instincts (project + global) with confidence
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - instinct-status.md

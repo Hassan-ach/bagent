@@ -1,0 +1,43 @@
+id: skill-comply
+name: skill-comply
+version: 0.1.0
+type: skill
+category: engineering
+description: Visualize whether skills, rules, and agent definitions are actually followed — auto-generates scenarios at 3 prompt strictness levels, runs agents, classifies behavioral sequences, and reports compliance rates with full tool call timelines. Use when checking whether agents actually follow the skills, rules, and definitions they were given, rather than assuming they do.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - fixtures/compliant_trace.jsonl
+    - fixtures/noncompliant_trace.jsonl
+    - fixtures/tdd_spec.yaml
+    - prompts/classifier.md
+    - prompts/scenario_generator.md
+    - prompts/spec_generator.md
+    - pyproject.toml
+    - scripts/__init__.py
+    - scripts/classifier.py
+    - scripts/grader.py
+    - scripts/parser.py
+    - scripts/report.py
+    - scripts/run.py
+    - scripts/runner.py
+    - scripts/scenario_generator.py
+    - scripts/spec_generator.py
+    - scripts/utils.py
+    - tests/test_classifier.py
+    - tests/test_fixture_boundaries.py
+    - tests/test_grader.py
+    - tests/test_parser.py
+    - tests/test_runner.py
+    - tests/test_utf8.py

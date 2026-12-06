@@ -1,0 +1,20 @@
+id: resume-session
+name: Resume Session
+version: 0.1.0
+type: command
+category: engineering
+description: Load the most recent session file from ~/.claude/session-data/ and resume work with full context from where the last session ended.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - resume-session.md

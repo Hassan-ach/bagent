@@ -1,0 +1,25 @@
+id: django-celery
+name: django-celery
+version: 0.1.0
+type: skill
+category: languages/python
+description: Django + Celery async task patterns — configuration, task design, beat scheduling, retries, canvas workflows, monitoring, and testing. Use when adding background jobs, scheduled tasks, or async processing to a Django app.
+tags:
+    - languages
+    - opencode
+    - python
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - references/reliability.md
+requirements:
+    languages:
+        - python

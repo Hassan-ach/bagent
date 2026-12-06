@@ -1,0 +1,20 @@
+id: type-design-analyzer
+name: Type Design Analyzer
+version: 0.1.0
+type: agent
+category: engineering
+description: Analyze type design for encapsulation, invariant expression, usefulness, and enforcement.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - type-design-analyzer.md

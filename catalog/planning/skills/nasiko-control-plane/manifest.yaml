@@ -1,0 +1,21 @@
+id: nasiko-control-plane
+name: nasiko-control-plane
+version: 0.1.0
+type: skill
+category: planning
+description: Manage the experimental Nasiko CLI lifecycle through ECC — read-only status checks, consent-gated install of the pinned qualified version with dry-run preview, and ownership-checked uninstall, under explicit telemetry and secrets boundaries. Use when the user asks to install, inspect, or remove the Nasiko CLI or check whether it is present.
+tags:
+    - opencode
+    - planning
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - agents/openai.yaml

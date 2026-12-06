@@ -1,0 +1,20 @@
+id: harness-audit
+name: Harness Audit
+version: 0.1.0
+type: command
+category: code-review
+description: Run a deterministic repository harness audit and return a prioritized scorecard. Use for a deterministic overall repo-readiness scorecard; for a security-specific audit use the security-scan command.
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - harness-audit.md

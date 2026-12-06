@@ -58,7 +58,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 		newInitCommand(), newBrowseCommand(), newSearchCommand(), newAddCommand(),
 		newRemoveCommand(), newListCommand(), newUpdateCommand(), newSyncCommand(),
 		newDoctorCommand(), newProfileCommand(), newExportCommand(), newImportCommand(),
-		newValidateCommand(),
+		newSeedCommand(), newValidateCommand(),
 	)
 	return root
 }

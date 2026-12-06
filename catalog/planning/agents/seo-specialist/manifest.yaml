@@ -1,0 +1,20 @@
+id: seo-specialist
+name: Seo Specialist
+version: 0.1.0
+type: agent
+category: planning
+description: SEO specialist for technical SEO audits, on-page optimization, structured data, Core Web Vitals, and content/keyword mapping. Use for site audits, meta tag reviews, schema markup, sitemap and robots issues, and SEO remediation plans.
+tags:
+    - agent
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - seo-specialist.md

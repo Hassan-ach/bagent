@@ -1,0 +1,24 @@
+id: swiftui-patterns
+name: swiftui-patterns
+version: 0.1.0
+type: skill
+category: languages/swift
+description: SwiftUI architecture patterns, state management with @Observable, view composition, navigation, performance optimization, and modern iOS/macOS UI best practices. Use when building or reviewing SwiftUI views, @Observable state, navigation, or render performance.
+tags:
+    - languages
+    - opencode
+    - skill
+    - swift
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - swift

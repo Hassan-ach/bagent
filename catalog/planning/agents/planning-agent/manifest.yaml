@@ -1,0 +1,18 @@
+id: planning-agent
+name: planning
+version: 0.1.0
+type: agent
+category: planning
+description: Break approved specifications into ordered, small, testable implementation tasks with dependencies, risks, and test requirements. Never starts implementing tasks.
+tags:
+    - agent
+    - pi
+    - planning
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - planning.md

@@ -1,0 +1,20 @@
+id: conversation-analyzer
+name: Conversation Analyzer
+version: 0.1.0
+type: agent
+category: engineering
+description: Use this agent when analyzing conversation transcripts to find behaviors worth preventing with hooks. Triggered by /hookify without arguments.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - conversation-analyzer.md

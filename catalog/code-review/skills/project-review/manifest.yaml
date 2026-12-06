@@ -1,0 +1,24 @@
+id: project-review
+name: project-review
+version: 0.1.0
+type: skill
+category: code-review
+description: Run a read-only, evidence-based review of an entire project regardless of language, framework, or architecture. Discovers real scope, fans out scoped reviewer subagents in parallel with relevant skills, verifies and deduplicates findings, and produces a severity-ranked report with a prioritized action plan. Use for whole-project or whole-repo review, pre-acquisition due diligence, inherited-codebase assessment, or periodic architecture and quality audits. Not for reviewing a diff or PR (use /code-review) or a single security pass (use /security).
+tags:
+    - code-review
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - references/dispatch.md
+    - references/report-template.md
+    - references/severity-and-evidence.md
+    - scripts/review-catalog.mjs

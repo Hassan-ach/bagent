@@ -1,0 +1,20 @@
+id: hookify-configure
+name: Hookify Configure
+version: 0.1.0
+type: command
+category: engineering
+description: Enable or disable hookify rules interactively
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - hookify-configure.md

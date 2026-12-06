@@ -1,0 +1,18 @@
+id: implementation
+name: implementation
+version: 0.1.0
+type: skill
+category: engineering
+description: Implement business logic to satisfy the approved specification, plan, and the failing (RED) tests. Use to turn the RED test checkpoint GREEN with the smallest necessary change. Core TDD mode.
+tags:
+    - engineering
+    - pi
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

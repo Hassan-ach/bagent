@@ -1,0 +1,24 @@
+id: django-reviewer
+name: Django Reviewer
+version: 0.1.0
+type: agent
+category: languages/python
+description: Expert Django code reviewer specializing in ORM correctness, DRF patterns, migration safety, security misconfigurations, and production-grade Django practices. Use for all Django code changes. MUST BE USED for Django projects.
+tags:
+    - agent
+    - languages
+    - opencode
+    - python
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - django-reviewer.md
+requirements:
+    languages:
+        - python

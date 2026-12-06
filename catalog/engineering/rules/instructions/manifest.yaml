@@ -1,0 +1,20 @@
+id: instructions
+name: Instructions
+version: 0.1.0
+type: rule
+category: engineering
+description: Imported rule from opencode
+tags:
+    - engineering
+    - opencode
+    - rule
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - instructions.md

@@ -1,0 +1,20 @@
+id: multi-backend
+name: Multi Backend
+version: 0.1.0
+type: command
+category: engineering
+description: Run a backend-focused multi-model workflow for APIs, algorithms, data, and business logic.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - multi-backend.md

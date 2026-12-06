@@ -1,0 +1,22 @@
+id: yoruba-localization-testing
+name: yoruba-localization-testing
+version: 0.1.0
+type: skill
+category: testing
+description: Test Yoruba (yo) and English bilingual interfaces for tone marks, underdots, Unicode normalization, translation fallback, and accessibility.
+tags:
+    - opencode
+    - skill
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - examples/localization.mjs
+    - examples/localization.test.mjs

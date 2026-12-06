@@ -1,0 +1,20 @@
+id: aside
+name: Aside
+version: 0.1.0
+type: command
+category: engineering
+description: Answer a quick side question without interrupting or losing context from the current task. Resume work automatically after answering.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - aside.md

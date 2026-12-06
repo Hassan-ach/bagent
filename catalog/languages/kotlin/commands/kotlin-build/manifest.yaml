@@ -1,0 +1,24 @@
+id: kotlin-build
+name: Kotlin Build
+version: 0.1.0
+type: command
+category: languages/kotlin
+description: Fix Kotlin/Gradle build errors, compiler warnings, and dependency issues incrementally. Invokes the kotlin-build-resolver agent for minimal, surgical fixes.
+tags:
+    - command
+    - kotlin
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - kotlin-build.md
+requirements:
+    languages:
+        - kotlin

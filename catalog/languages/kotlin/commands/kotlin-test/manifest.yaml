@@ -1,0 +1,24 @@
+id: kotlin-test
+name: Kotlin Test
+version: 0.1.0
+type: command
+category: languages/kotlin
+description: Enforce TDD workflow for Kotlin. Write Kotest tests first, then implement. Verify 80%+ coverage with Kover.
+tags:
+    - command
+    - kotlin
+    - languages
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - kotlin-test.md
+requirements:
+    languages:
+        - kotlin

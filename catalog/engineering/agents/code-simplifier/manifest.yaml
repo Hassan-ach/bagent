@@ -1,0 +1,20 @@
+id: code-simplifier
+name: Code Simplifier
+version: 0.1.0
+type: agent
+category: engineering
+description: Simplifies and refines code for clarity, consistency, and maintainability while preserving behavior. Focus on recently modified code unless instructed otherwise.
+tags:
+    - agent
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - code-simplifier.md

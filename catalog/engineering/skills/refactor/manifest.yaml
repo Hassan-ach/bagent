@@ -1,0 +1,18 @@
+id: refactor
+name: refactor
+version: 0.1.0
+type: skill
+category: engineering
+description: Improve code structure, clarity, and maintainability without changing observable behaviour. Use after GREEN (all tests pass) and after /workflow approve refactor has been recorded. No new features, no spec changes.
+tags:
+    - engineering
+    - pi
+    - skill
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - SKILL.md

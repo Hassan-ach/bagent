@@ -1,0 +1,18 @@
+id: pi-agents-md
+name: Pi Agents Md
+version: 0.1.0
+type: rule
+category: ai-llm
+description: Imported rule from pi
+tags:
+    - ai-llm
+    - pi
+    - rule
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - agents.md

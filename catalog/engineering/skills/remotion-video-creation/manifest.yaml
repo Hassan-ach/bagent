@@ -1,0 +1,51 @@
+id: remotion-video-creation
+name: remotion-video-creation
+version: 0.1.0
+type: skill
+category: engineering
+description: Best practices for Remotion - Video creation in React. 29 domain-specific rules covering 3D, animations, audio, captions, charts, transitions, and more. Use when building video in React with Remotion — animations, audio, captions, charts, or transitions.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - rules/3d.md
+    - rules/animations.md
+    - rules/assets.md
+    - rules/assets/charts-bar-chart.tsx
+    - rules/assets/text-animations-typewriter.tsx
+    - rules/assets/text-animations-word-highlight.tsx
+    - rules/audio.md
+    - rules/calculate-metadata.md
+    - rules/can-decode.md
+    - rules/charts.md
+    - rules/compositions.md
+    - rules/display-captions.md
+    - rules/extract-frames.md
+    - rules/fonts.md
+    - rules/get-audio-duration.md
+    - rules/get-video-dimensions.md
+    - rules/get-video-duration.md
+    - rules/gifs.md
+    - rules/images.md
+    - rules/import-srt-captions.md
+    - rules/lottie.md
+    - rules/measuring-dom-nodes.md
+    - rules/measuring-text.md
+    - rules/sequencing.md
+    - rules/tailwind.md
+    - rules/text-animations.md
+    - rules/timing.md
+    - rules/transcribe-captions.md
+    - rules/transitions.md
+    - rules/trimming.md
+    - rules/videos.md

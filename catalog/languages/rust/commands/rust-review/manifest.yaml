@@ -1,0 +1,24 @@
+id: rust-review
+name: Rust Review
+version: 0.1.0
+type: command
+category: languages/rust
+description: Comprehensive Rust code review for ownership, lifetimes, error handling, unsafe usage, and idiomatic patterns. Invokes the rust-reviewer agent.
+tags:
+    - command
+    - languages
+    - opencode
+    - rust
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - rust-review.md
+requirements:
+    languages:
+        - rust

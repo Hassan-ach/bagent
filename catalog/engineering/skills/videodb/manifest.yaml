@@ -1,0 +1,31 @@
+id: videodb
+name: videodb
+version: 0.1.0
+type: skill
+category: engineering
+description: Ingest, index, search, edit, and monitor video and audio with the VideoDB Python SDK — upload from files, URLs, or RTSP feeds, build spoken and scene indexes with timestamped search and playable clips, transcode and reframe, do timeline edits (subtitles, overlays, dubbing), and run real-time alerts on live streams or desktop capture. Use when working with video search, transcription, clipping, transcoding, streaming, or live video alerts.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - reference/api-reference.md
+    - reference/capture-reference.md
+    - reference/capture.md
+    - reference/editor.md
+    - reference/generative.md
+    - reference/rtstream-reference.md
+    - reference/rtstream.md
+    - reference/search.md
+    - reference/streaming.md
+    - reference/use-cases.md
+    - scripts/ws_listener.py

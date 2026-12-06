@@ -1,0 +1,25 @@
+id: frontend-design
+name: frontend-design
+version: 0.1.0
+type: skill
+category: languages/typescript
+description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+tags:
+    - languages
+    - opencode
+    - skill
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - LICENSE.txt
+requirements:
+    languages:
+        - typescript

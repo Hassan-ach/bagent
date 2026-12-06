@@ -3,30 +3,18 @@ name: hexagonal-architecture
 version: 0.1.0
 type: skill
 category: engineering
-description: 'Design, implement, and refactor Ports & Adapters systems with clear domain boundaries, dependency inversion, and testable use-case orchestration across TypeScript, Java, Kotlin, and Go services. Use when introducing or refactoring toward Ports and Adapters, or when domain logic has become entangled with I/O. (source: ECC)'
+description: Design, implement, and refactor Ports & Adapters systems with clear domain boundaries, dependency inversion, and testable use-case orchestration across TypeScript, Java, Kotlin, and Go services. Use when introducing or refactoring toward Ports and Adapters, or when domain logic has become entangled with I/O.
 tags:
-    - architecture
-    - ports-and-adapters
-    - clean-code
+    - engineering
+    - opencode
+    - skill
 compatibility:
     harnesses:
         - name: opencode
           strategy: native
           features:
             - frontmatter
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: cursor
-          strategy: degraded
-          features:
-            - frontmatter
+            - tools
+            - permissions
 files:
     - SKILL.md
-dependencies: []
-requirements: {}

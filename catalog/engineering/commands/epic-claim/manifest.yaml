@@ -1,0 +1,20 @@
+id: epic-claim
+name: Epic Claim
+version: 0.1.0
+type: command
+category: engineering
+description: Claim an epic issue, stamp coordination state, and sync local ownership.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-claim.md

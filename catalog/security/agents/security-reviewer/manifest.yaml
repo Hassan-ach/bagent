@@ -1,0 +1,20 @@
+id: security-reviewer
+name: Security Reviewer
+version: 0.1.0
+type: agent
+category: security
+description: Imported agent from opencode
+tags:
+    - agent
+    - opencode
+    - security
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - security-reviewer.md

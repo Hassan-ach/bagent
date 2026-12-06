@@ -1,0 +1,22 @@
+id: counterparty-channel-discipline
+name: counterparty-channel-discipline
+version: 0.1.0
+type: skill
+category: engineering
+description: Per-channel strict prompts, mention gating, silent observation, and a communication autonomy policy for agents that sit in shared channels with external counterparties. Use when an agent joins group chats, shared channels, or DMs where outsiders can read every message and you need it to speak only when addressed, never leak internal context, and route risky content to draft-only approval.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - references/channel-policy.example.yaml
+    - references/strict-prompt.template.md

@@ -1,0 +1,20 @@
+id: e2e-runner
+name: E2e Runner
+version: 0.1.0
+type: agent
+category: testing
+description: Imported agent from opencode
+tags:
+    - agent
+    - opencode
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - e2e-runner.md

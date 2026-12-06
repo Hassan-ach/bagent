@@ -1,0 +1,24 @@
+id: django-patterns
+name: django-patterns
+version: 0.1.0
+type: skill
+category: languages/python
+description: Django architecture patterns, REST API design with DRF, ORM best practices, caching, signals, middleware, and production-grade Django apps. Use when building or reviewing Django apps, DRF APIs, ORM queries, or caching.
+tags:
+    - languages
+    - opencode
+    - python
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - python

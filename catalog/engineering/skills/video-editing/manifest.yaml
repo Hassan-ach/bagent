@@ -1,0 +1,32 @@
+id: video-editing
+name: video-editing
+version: 0.1.0
+type: skill
+category: engineering
+description: AI-assisted video editing workflows for cutting, structuring, and augmenting real footage. Covers the full pipeline from raw capture through FFmpeg, Remotion, ElevenLabs, fal.ai, and final polish in Descript or CapCut. Use when the user wants to edit video, cut footage, create vlogs, or build video content.
+tags:
+    - engineering
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md
+    - assets/fusion/ito-production-v1/ITO_PROD_HighlightBloom.setting
+    - assets/fusion/ito-production-v1/ITO_PROD_LumaHalo.setting
+    - assets/fusion/ito-production-v1/ITO_PROD_RGBFringe.setting
+    - assets/fusion/ito-production-v1/README.md
+    - assets/fusion/ito-production-v1/install_ito_production_v1.lua
+    - assets/fusion/ito-production-v1/provenance.json
+    - assets/fusion/ito-v28/ITO_V28_FlashEtherealBloom.setting
+    - assets/fusion/ito-v28/ITO_V28_RGBDisplacement.setting
+    - assets/fusion/ito-v28/ITO_V28_SubjectHalo.setting
+    - assets/fusion/ito-v28/README.md
+    - assets/fusion/ito-v28/install_ito_v28.lua
+    - assets/fusion/ito-v28/provenance.json

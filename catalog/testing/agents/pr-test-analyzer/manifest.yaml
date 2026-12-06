@@ -1,0 +1,20 @@
+id: pr-test-analyzer
+name: Pr Test Analyzer
+version: 0.1.0
+type: agent
+category: testing
+description: Review pull request test coverage quality and completeness, with emphasis on behavioral coverage and real bug prevention.
+tags:
+    - agent
+    - opencode
+    - testing
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - pr-test-analyzer.md

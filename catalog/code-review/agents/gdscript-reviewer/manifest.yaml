@@ -1,0 +1,20 @@
+id: gdscript-reviewer
+name: Gdscript Reviewer
+version: 0.1.0
+type: agent
+category: code-review
+description: Expert GDScript and Godot 4 code reviewer specializing in static typing, scene and node design, signals, lifecycle safety, resources, and performance. Use for all GDScript changes. MUST BE USED for Godot projects.
+tags:
+    - agent
+    - code-review
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - gdscript-reviewer.md

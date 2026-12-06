@@ -1,0 +1,20 @@
+id: plannotator-review
+name: Plannotator Review
+version: 0.1.0
+type: command
+category: code-review
+description: Open interactive code review for current changes or a PR URL; pass --git to force Git in JJ workspaces
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - plannotator-review.md

@@ -1,0 +1,20 @@
+id: verify
+name: Verify
+version: 0.1.0
+type: command
+category: engineering
+description: Run verification loop to validate implementation
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - verify.md

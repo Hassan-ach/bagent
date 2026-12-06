@@ -1,0 +1,20 @@
+id: blender-motion-state-inspection
+name: blender-motion-state-inspection
+version: 0.1.0
+type: skill
+category: planning
+description: Inspects Blender characters, rigs, poses, animation retargeting, ground contact, facing direction, or model-vs-motion alignment where screenshots alone are not enough.
+tags:
+    - opencode
+    - planning
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

@@ -3,32 +3,19 @@ name: git-workflow
 version: 0.1.0
 type: skill
 category: general/git
-description: 'Git workflow patterns including branching strategies, commit conventions, keeping history clean and readable, tidying local commits before merging, merge vs rebase, conflict resolution, and collaborative development best practices for teams of all sizes. Use when choosing a branching strategy, writing commit conventions, cleaning up history before a pull request, deciding merge versus rebase, or resolving conflicts. (source: ECC)'
+description: Git workflow patterns including branching strategies, commit conventions, keeping history clean and readable, tidying local commits before merging, merge vs rebase, conflict resolution, and collaborative development best practices for teams of all sizes. Use when choosing a branching strategy, writing commit conventions, cleaning up history before a pull request, deciding merge versus rebase, or resolving conflicts.
 tags:
+    - general
     - git
-    - workflow
-    - commits
+    - opencode
+    - skill
 compatibility:
     harnesses:
         - name: opencode
           strategy: native
           features:
             - frontmatter
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: cursor
-          strategy: degraded
-          features:
-            - frontmatter
+            - tools
+            - permissions
 files:
     - SKILL.md
-requirements:
-    tools:
-        - git
-dependencies: []

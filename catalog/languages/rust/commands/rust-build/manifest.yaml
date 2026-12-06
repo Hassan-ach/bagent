@@ -1,0 +1,24 @@
+id: rust-build
+name: Rust Build
+version: 0.1.0
+type: command
+category: languages/rust
+description: Fix Rust build errors, borrow checker issues, and dependency problems incrementally. Invokes the rust-build-resolver agent for minimal, surgical fixes.
+tags:
+    - command
+    - languages
+    - opencode
+    - rust
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - rust-build.md
+requirements:
+    languages:
+        - rust

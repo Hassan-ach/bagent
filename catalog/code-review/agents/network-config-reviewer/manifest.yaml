@@ -1,0 +1,20 @@
+id: network-config-reviewer
+name: Network Config Reviewer
+version: 0.1.0
+type: agent
+category: code-review
+description: Reviews router and switch configurations for security, correctness, stale references, risky change-window commands, and missing operational guardrails.
+tags:
+    - agent
+    - code-review
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - network-config-reviewer.md

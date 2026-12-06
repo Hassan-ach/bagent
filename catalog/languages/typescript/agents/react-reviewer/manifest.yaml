@@ -1,0 +1,24 @@
+id: react-reviewer
+name: React Reviewer
+version: 0.1.0
+type: agent
+category: languages/typescript
+description: Expert React/JSX code reviewer specializing in hook correctness, render performance, server/client component boundaries, accessibility, and React-specific security. Use for any change touching .tsx/.jsx files or React component logic. MUST BE USED for React projects.
+tags:
+    - agent
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - react-reviewer.md
+requirements:
+    languages:
+        - typescript

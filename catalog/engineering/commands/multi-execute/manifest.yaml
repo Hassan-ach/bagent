@@ -1,0 +1,20 @@
+id: multi-execute
+name: Multi Execute
+version: 0.1.0
+type: command
+category: engineering
+description: Execute a multi-model implementation plan while preserving Claude as the only filesystem writer.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - multi-execute.md

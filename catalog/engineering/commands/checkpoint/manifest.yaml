@@ -1,0 +1,20 @@
+id: checkpoint
+name: Checkpoint
+version: 0.1.0
+type: command
+category: engineering
+description: Create, verify, or list workflow checkpoints after running verification checks.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - checkpoint.md

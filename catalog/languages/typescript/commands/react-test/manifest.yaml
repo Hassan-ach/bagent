@@ -1,0 +1,24 @@
+id: react-test
+name: React Test
+version: 0.1.0
+type: command
+category: languages/typescript
+description: Enforce TDD workflow for React. Write React Testing Library tests first (behavior-focused, accessibility-first), then implement components. Detects Vitest or Jest and verifies coverage targets.
+tags:
+    - command
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - react-test.md
+requirements:
+    languages:
+        - typescript

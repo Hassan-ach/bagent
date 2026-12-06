@@ -1,0 +1,20 @@
+id: hipaa-compliance
+name: hipaa-compliance
+version: 0.1.0
+type: skill
+category: security
+description: HIPAA-specific entrypoint for healthcare privacy and security work. Use when a task is explicitly framed around HIPAA, PHI handling, covered entities, BAAs, breach posture, or US healthcare compliance requirements.
+tags:
+    - opencode
+    - security
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

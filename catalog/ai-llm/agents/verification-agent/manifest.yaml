@@ -1,0 +1,18 @@
+id: verification-agent
+name: verification
+version: 0.1.0
+type: agent
+category: ai-llm
+description: Independently execute verification commands and validate acceptance criteria, inspecting tests, linting, type checks, and builds. Never claims checks passed unless executed.
+tags:
+    - agent
+    - ai-llm
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - verification.md

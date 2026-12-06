@@ -1,0 +1,20 @@
+id: plannotator-annotate
+name: Plannotator Annotate
+version: 0.1.0
+type: command
+category: planning
+description: Open interactive annotation UI for a file, folder, or URL
+tags:
+    - command
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - plannotator-annotate.md

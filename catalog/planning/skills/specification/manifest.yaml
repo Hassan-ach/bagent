@@ -3,30 +3,16 @@ name: specification
 version: 0.1.0
 type: skill
 category: planning
-description: 'Transform an initial idea into a clear, testable, comprehensive specification. Use when the user wants to define what to build before any code, when starting a feature, or when a requirement is ambiguous. Produces specs/<feature>.md. Read-only mode: no production code, no tests. (source: Pi)'
+description: 'Transform an initial idea into a clear, testable, comprehensive specification. Use when the user wants to define what to build before any code, when starting a feature, or when a requirement is ambiguous. Produces specs/<feature>.md. Read-only mode: no production code, no tests.'
 tags:
-    - specification
-    - requirements
+    - pi
     - planning
+    - skill
 compatibility:
     harnesses:
-        - name: opencode
-          strategy: native
-          features:
-            - frontmatter
-        - name: claude
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: codex
-          strategy: degraded
-          features:
-            - frontmatter
-        - name: cursor
+        - name: pi
           strategy: degraded
           features:
             - frontmatter
 files:
     - SKILL.md
-dependencies: []
-requirements: {}

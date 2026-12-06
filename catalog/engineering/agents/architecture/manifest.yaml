@@ -1,0 +1,18 @@
+id: architecture
+name: architecture
+version: 0.1.0
+type: agent
+category: engineering
+description: Analyze approved requirements and propose architectures, component boundaries, alternatives, and design risks with diagrams and ADR drafts. Never makes final architectural decisions alone.
+tags:
+    - agent
+    - engineering
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - architecture.md

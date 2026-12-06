@@ -1,0 +1,19 @@
+id: debugging
+name: debugging
+version: 0.1.0
+type: agent
+category: general/debugging
+description: Investigate failures through evidence-based reasoning, form and test hypotheses, identify root causes, and propose minimal fixes and regression tests. Never applies speculative fixes.
+tags:
+    - agent
+    - debugging
+    - general
+    - pi
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - debugging.md

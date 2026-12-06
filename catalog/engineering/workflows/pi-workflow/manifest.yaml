@@ -1,0 +1,18 @@
+id: pi-workflow
+name: Pi Workflow
+version: 0.1.0
+type: workflow
+category: engineering
+description: Imported workflow from pi
+tags:
+    - engineering
+    - pi
+    - workflow
+compatibility:
+    harnesses:
+        - name: pi
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - workflow-guide.md

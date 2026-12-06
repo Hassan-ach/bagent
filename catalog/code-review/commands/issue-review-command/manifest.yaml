@@ -1,0 +1,20 @@
+id: issue-review-command
+name: Issue Review Command
+version: 0.1.0
+type: command
+category: code-review
+description: 'Review a GitHub issue the way /code-review reviews a PR — verify the report against the codebase, find duplicates and prior fixes, score completeness, assign severity, and draft a reply. Posting is opt-in. Pass an issue number, URL, or owner/repo#N. — args: <issue-number | issue-url | owner/repo#N> [--comment] [--label]'
+tags:
+    - code-review
+    - command
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - issue-review.md

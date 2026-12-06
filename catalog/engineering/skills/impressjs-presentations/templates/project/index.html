@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Starter impress.js presentation">
+  <title>Field Notes — Building software that explains itself</title>
+
+  <link rel="stylesheet" href="./css/impress-common.css">
+  <link rel="stylesheet" href="./css/presentation.css">
+</head>
+
+<body class="impress-not-supported">
+  <div class="fallback-message">
+    <p><b>This presentation needs CSS 3D transforms.</b></p>
+    <p>The full content is still readable below in document order.</p>
+  </div>
+
+  <!--
+    Root element.
+    - data-width / data-height define the design canvas. Write CSS as if the
+      viewport is exactly this size; impress.js scales the whole canvas.
+    - data-perspective="0" would remove 3D depth entirely. 1000 is the default.
+    - data-transition-duration is in milliseconds.
+  -->
+  <div id="impress"
+       data-width="1920"
+       data-height="1080"
+       data-max-scale="3"
+       data-min-scale="0"
+       data-perspective="1000"
+       data-transition-duration="900">
+
+    <!-- 1. Title -->
+    <div id="title" class="step slide title" data-x="0" data-y="0">
+      <p class="kicker">Field Notes · 2026</p>
+      <h1>Building software that <em>explains itself</em></h1>
+      <div class="rule" aria-hidden="true"></div>
+      <p class="byline">Your Name · Staff Engineer</p>
+
+      <div class="notes">
+        Open with the promise: by the end, the audience should have three concrete
+        habits that make a codebase cheaper to change. Keep this under 45 seconds.
+      </div>
+    </div>
+
+    <!-- 2. Premise -->
+    <div id="premise" class="step slide" data-x="2000" data-y="0">
+      <p class="kicker">Premise</p>
+      <h2 class="display">Complexity is a <mark>debt</mark> paid by the next person.</h2>
+      <p class="lede">Not by the author. Not by the reviewer. By whoever opens the file at 2 a.m.</p>
+
+      <div class="notes">
+        Pause after the headline. Let "the next person" land. This is the thesis the
+        rest of the deck supports; do not add a second idea here.
+      </div>
+    </div>
+
+    <!-- 3. Symptoms (substeps reveal one at a time) -->
+    <div id="symptoms" class="step slide" data-x="4000" data-y="0">
+      <p class="kicker">Diagnosis</p>
+      <h2>Three symptoms of expensive code</h2>
+
+      <div class="symptoms">
+        <div class="symptom substep">
+          <span class="n">01</span>
+          <p>Names that require a meeting to decode.</p>
+        </div>
+        <div class="symptom substep">
+          <span class="n">02</span>
+          <p>Layers that exist to avoid a conversation.</p>
+        </div>
+        <div class="symptom substep">
+          <span class="n">03</span>
+          <p>Tests that assert the implementation, not the behavior.</p>
+        </div>
+      </div>
+
+      <div class="notes">
+        Reveal each point with Space/Right. For each, give one example from your own
+        codebase. The substep plugin handles the reveal; do not animate these with CSS
+        as well.
+      </div>
+    </div>
+
+    <!-- 4. Split: quote + annotation -->
+    <div id="principle-quote" class="step slide" data-x="6000" data-y="0">
+      <div class="layout-split">
+        <blockquote>
+          <p>“The best code is not clever. It is <em>unsurprising</em>.”</p>
+        </blockquote>
+        <div class="aside">
+          <p class="kicker">Working rule</p>
+          <p>If a new teammate needs a tour to change one function, the function is the tour.</p>
+        </div>
+      </div>
+
+      <div class="notes">
+        This is the emotional center of the talk. Slow down. The quote is the claim;
+        the aside is the operational test.
+      </div>
+    </div>
+
+    <!-- 5. Three practices -->
+    <div id="practices" class="step slide" data-x="6000" data-y="1200">
+      <p class="kicker">Practice</p>
+      <h2>Three habits that pay the debt down</h2>
+
+      <div class="cols-3">
+        <div class="practice">
+          <span class="n">01</span>
+          <h3>Name the thing</h3>
+          <p>One concept, one word. Put the domain word in the type, not only in a comment.</p>
+        </div>
+        <div class="practice">
+          <span class="n">02</span>
+          <h3>Keep the seam</h3>
+          <p>Put the volatile decision behind one boundary. Let the stable part stay boring.</p>
+        </div>
+        <div class="practice">
+          <span class="n">03</span>
+          <h3>Write the reason</h3>
+          <p>Comment the why, not the what. Link the incident, ticket, or constraint.</p>
+        </div>
+      </div>
+
+      <div class="notes">
+        Do not read the cards. Point at one, tell the story, move on. The cards are a
+        reference for the audience after the talk.
+      </div>
+    </div>
+
+    <!-- 6. Code -->
+    <div id="code" class="step slide" data-x="4000" data-y="1200">
+      <p class="kicker">In practice</p>
+      <h2>Make the boundary obvious</h2>
+
+      <div class="code-panel">
+        <pre><code><span class="c">// The caller should not know which store we use.</span>
+<span class="k">function</span> <span class="f">saveOrder</span>(order) {
+  <span class="k">const</span> record = <span class="f">toRecord</span>(order);
+  <span class="k">return</span> store.<span class="f">put</span>(<span class="s">"orders"</span>, record);
+}
+
+<span class="c">// Test the contract, not the implementation.</span>
+<span class="f">expect</span>(<span class="f">saveOrder</span>(sample)).<span class="f">resolves</span>.<span class="f">toMatchObject</span>({ id: <span class="s">"ord_42"</span> });</code></pre>
+      </div>
+      <p class="caption">A seam is a promise: the caller sees the behavior, not the storage.</p>
+
+      <div class="notes">
+        If you show code, zoom the audience's attention to one line with a pointer or a
+        highlight. Do not narrate every token.
+      </div>
+    </div>
+
+    <!-- 7. Evidence -->
+    <div id="evidence" class="step slide" data-x="2000" data-y="1200">
+      <p class="kicker">Evidence</p>
+      <h2>What changed after the boundary</h2>
+
+      <div class="metrics">
+        <div class="metric">
+          <span class="label">Lead time</span>
+          <div class="bar" role="img" aria-label="Lead time reduced by 38 percent">
+            <span style="--w: 38%"></span>
+          </div>
+          <span class="value">−38%</span>
+        </div>
+        <div class="metric">
+          <span class="label">Change failures</span>
+          <div class="bar" role="img" aria-label="Change failures reduced by 27 percent">
+            <span style="--w: 27%"></span>
+          </div>
+          <span class="value">−27%</span>
+        </div>
+        <div class="metric">
+          <span class="label">Deploy frequency</span>
+          <div class="bar" role="img" aria-label="Deploy frequency increased 2.4 times">
+            <span style="--w: 82%"></span>
+          </div>
+          <span class="value">2.4×</span>
+        </div>
+      </div>
+      <p class="caption">Sample numbers. Replace with your own measurement and cite the window.</p>
+
+      <div class="notes">
+        State the measurement window and the confounders. A credible number beats a big
+        number. If you do not have data, replace this slide with a qualitative signal.
+      </div>
+    </div>
+
+    <!-- 8. Close -->
+    <div id="close" class="step slide title close" data-x="0" data-y="1200">
+      <p class="kicker">One thing to keep</p>
+      <h2 class="display">Make it <em>obvious</em>.</h2>
+      <p class="lede">Then make it fast.</p>
+      <p class="byline">Your Name · you@example.com · @handle</p>
+
+      <div class="notes">
+        Repeat the thesis in one sentence, then stop. Leave this slide up for questions.
+        Add data-bookmark-key-list="KeyQ" to jump back here from anywhere.
+      </div>
+    </div>
+
+    <!-- 9. Overview: empty, scaled out, shows the whole path -->
+    <div id="overview" class="step overview"
+         data-x="3000" data-y="600" data-scale="5"
+         style="pointer-events: none;"></div>
+  </div>
+
+  <!-- Plugin UI lives outside the root so it is not transformed by the camera. -->
+  <div id="impress-toolbar"></div>
+  <div class="impress-progressbar"><div></div></div>
+  <div class="impress-progress"></div>
+  <div id="impress-help"></div>
+
+  <!--
+    Local file first, pinned CDN as a fallback. Replace the version if you upgrade.
+    Never rely on the unpinned "master" URL for a talk.
+  -->
+  <script src="./js/impress.js"></script>
+  <script>
+    window.impress || document.write(
+      '<script src="https://cdn.jsdelivr.net/gh/impress/impress.js@2.0.0/js/impress.js">\x3C/script>'
+    );
+  </script>
+  <script>impress().init();</script>
+</body>
+</html>

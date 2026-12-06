@@ -1,0 +1,20 @@
+id: plan-prd
+name: Plan Prd
+version: 0.1.0
+type: command
+category: planning
+description: 'Generate a lean, problem-first PRD and hand off to /plan for implementation planning. — args: [product/feature idea] (blank = start with questions)'
+tags:
+    - command
+    - opencode
+    - planning
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - plan-prd.md

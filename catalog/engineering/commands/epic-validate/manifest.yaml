@@ -1,0 +1,20 @@
+id: epic-validate
+name: Epic Validate
+version: 0.1.0
+type: command
+category: engineering
+description: Validate epic readiness, dependencies, and coordination policy.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - epic-validate.md

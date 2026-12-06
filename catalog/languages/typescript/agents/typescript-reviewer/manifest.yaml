@@ -1,0 +1,24 @@
+id: typescript-reviewer
+name: Typescript Reviewer
+version: 0.1.0
+type: agent
+category: languages/typescript
+description: Expert TypeScript/JavaScript code reviewer specializing in type safety, async correctness, Node/web security, and idiomatic patterns. Use for all TypeScript and JavaScript code changes. MUST BE USED for TypeScript/JavaScript projects.
+tags:
+    - agent
+    - languages
+    - opencode
+    - typescript
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - typescript-reviewer.md
+requirements:
+    languages:
+        - typescript

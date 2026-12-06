@@ -1,0 +1,21 @@
+id: documentation-lookup
+name: documentation-lookup
+version: 0.1.0
+type: skill
+category: general/documentation
+description: Use up-to-date library and framework docs via Context7 MCP instead of training data. Activates for setup questions, API references, code examples, or when the user names a framework (e.g. React, Next.js, Prisma).
+tags:
+    - documentation
+    - general
+    - opencode
+    - skill
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - SKILL.md

@@ -1,0 +1,20 @@
+id: gan-build
+name: Gan Build
+version: 0.1.0
+type: command
+category: engineering
+description: Run a generator/evaluator build loop for implementation tasks with bounded iterations and scoring.
+tags:
+    - command
+    - engineering
+    - opencode
+compatibility:
+    harnesses:
+        - name: opencode
+          strategy: native
+          features:
+            - frontmatter
+            - tools
+            - permissions
+files:
+    - gan-build.md
