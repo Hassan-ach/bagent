@@ -26,6 +26,7 @@ import (
 const (
 	trackedFileName = ".bulk-manifest.json"
 	manifestName    = "manifest.yaml"
+	sourceName      = "source.yaml"
 	version         = "0.1.0"
 )
 
@@ -687,6 +688,16 @@ func writeEntry(outputDir string, e entry, tracked trackedFile) ([]string, strin
 		return nil, "", err
 	}
 	if err := fsx.WriteFile(resourceDir, manifestName, manifestData, 0o644); err != nil {
+		return nil, "", err
+	}
+	sourceData, err := yaml.Marshal(map[string]string{
+		"catalog": e.sourceName,
+		"path":    filepath.ToSlash(relTo(e.root, e.path)),
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	if err := fsx.WriteFile(resourceDir, sourceName, sourceData, 0o644); err != nil {
 		return nil, "", err
 	}
 	return written, "", nil

@@ -1719,14 +1719,6 @@
       "source": "opencode",
       "type": "skill"
     },
-    "engineering/skills/ecc-conventions": {
-      "files": [
-        "SKILL.md",
-        "agents/openai.yaml"
-      ],
-      "source": "ecc-agents",
-      "type": "skill"
-    },
     "engineering/skills/ecc-guide": {
       "files": [
         "SKILL.md"

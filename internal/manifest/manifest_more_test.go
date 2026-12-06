@@ -41,7 +41,7 @@ func TestSaveResourceLoadResourceRoundTrip(t *testing.T) {
 	if string(got.Content.Files["refs/a.txt"]) != "alpha" || string(got.Content.Files["refs/b.txt"]) != "beta" {
 		t.Fatalf("files = %v", got.Content.Files)
 	}
-	if got.Origin.Catalog != "official" || got.Origin.Path != dir {
+	if got.Origin.Catalog != "official" || got.Origin.Path != "/catalog/multi" {
 		t.Fatalf("origin = %+v", got.Origin)
 	}
 	if got.Origin.Checksum == "" {

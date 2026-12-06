@@ -18,10 +18,18 @@ import (
 
 const (
 	ManifestFile  = "manifest.yaml"
+	SourceFile    = "source.yaml"
 	ConfigFile    = "config.yaml"
 	InstalledFile = "manifest.json"
 	LockFile      = "bagent.lock.json"
 )
+
+type sourceDoc struct {
+	Catalog  string `yaml:"catalog"`
+	Path     string `yaml:"path,omitempty"`
+	URL      string `yaml:"url,omitempty"`
+	Revision string `yaml:"revision,omitempty"`
+}
 
 // LoadResource loads one canonical resource from dir.
 func LoadResource(dir string) (domain.Resource, error) {
@@ -49,6 +57,13 @@ func LoadResource(dir string) (domain.Resource, error) {
 		r.Content.Body = string(r.Content.Files[primary])
 	}
 	r.Origin = domain.Origin{Path: dir, Catalog: "official"}
+	if src, err := os.ReadFile(filepath.Join(dir, SourceFile)); err == nil {
+		var doc sourceDoc
+		if err := yaml.Unmarshal(src, &doc); err == nil {
+			r.Origin.Catalog = doc.Catalog
+			r.Origin.Path = doc.Path
+		}
+	}
 	sum, err := hash.Dir(dir)
 	if err != nil {
 		return r, fmt.Errorf("hash resource %s: %w", r.Manifest.ID, err)
@@ -68,6 +83,15 @@ func SaveResource(dir string, r domain.Resource) error {
 	}
 	for _, name := range sortedKeys(r.Content.Files) {
 		if err := fsx.WriteFile(dir, name, r.Content.Files[name], 0o644); err != nil {
+			return err
+		}
+	}
+	if r.Origin.Catalog != "" {
+		src, err := yaml.Marshal(sourceDoc{Catalog: r.Origin.Catalog, Path: r.Origin.Path, URL: "", Revision: ""})
+		if err != nil {
+			return err
+		}
+		if err := fsx.WriteFile(dir, SourceFile, src, 0o644); err != nil {
 			return err
 		}
 	}
