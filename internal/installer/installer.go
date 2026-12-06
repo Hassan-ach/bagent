@@ -233,43 +233,92 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
+	resources := make([]domain.Resource, 0, len(ids))
+	for _, id := range ids {
+		r, err := i.catalog.Get(ctx, byID[id].ID)
+		if err != nil {
+			return err
+		}
+		resources = append(resources, r)
+	}
 	desired := map[string][]byte{}
 	producers := map[string]map[string]bool{}
+	add := func(id, path string, data []byte) {
+		desired[path] = mergeContent(desired[path], data)
+		if producers[path] == nil {
+			producers[path] = map[string]bool{}
+		}
+		producers[path][id] = true
+	}
 	for _, name := range unique(i.harnessNames()) {
 		adapter, registered := i.adapters[name]
 		if !registered && name != "generic" {
 			result.Unmanaged = append(result.Unmanaged, "adapter "+name+" is not registered")
 			continue
 		}
-		for _, id := range ids {
-			e := byID[id]
-			r, err := i.catalog.Get(ctx, e.ID)
-			if err != nil {
-				return err
-			}
-			var outputs []domain.OutputFile
-			if r.Manifest.Type == domain.TypeAutomation {
-				// Automations are reformatted for the chosen harness (or the
-				// generic layout) instead of going through markdown adapters.
-				outputs, err = automation.Render(r, name)
+		// "generic" means the universal entrypoint plus majority formats.
+		if name == "generic" {
+			adapter, registered = i.adapters["agentsmd"], i.adapters["agentsmd"] != nil
+		}
+		if registered {
+			if batch, ok := adapter.(domain.BatchAdapter); ok {
+				var supported []domain.Resource
+				for _, r := range resources {
+					if adapter.Capabilities().Supports(r.Manifest.Type) {
+						supported = append(supported, r)
+					}
+				}
+				if len(supported) > 0 {
+					outputs, err := batch.RenderAll(ctx, supported, domain.RenderConfig{ProjectRoot: i.root})
+					if err != nil {
+						return fmt.Errorf("adapter %s rendering batch: %w", name, err)
+					}
+					for _, file := range outputs {
+						if !file.Managed {
+							continue
+						}
+						var owners []string
+						for _, r := range supported {
+							owners = append(owners, r.Manifest.ID)
+						}
+						desired[file.Path] = mergeContent(desired[file.Path], file.Data)
+						if producers[file.Path] == nil {
+							producers[file.Path] = map[string]bool{}
+						}
+						for _, owner := range owners {
+							producers[file.Path][owner] = true
+						}
+					}
+				}
 			} else {
-				if !registered || !adapter.Capabilities().Supports(r.Manifest.Type) {
-					continue
+				for _, r := range resources {
+					if r.Manifest.Type == domain.TypeAutomation || !adapter.Capabilities().Supports(r.Manifest.Type) {
+						continue
+					}
+					outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
+					if err != nil {
+						return fmt.Errorf("adapter %s rendering %s: %w", name, r.Manifest.ID, err)
+					}
+					for _, file := range outputs {
+						if file.Managed {
+							add(r.Manifest.ID, file.Path, file.Data)
+						}
+					}
 				}
-				outputs, err = adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
 			}
+		}
+		for _, r := range resources {
+			if r.Manifest.Type != domain.TypeAutomation {
+				continue
+			}
+			outputs, err := automation.Render(r, name)
 			if err != nil {
-				return fmt.Errorf("adapter %s rendering %s: %w", name, e.ID, err)
+				return fmt.Errorf("adapter %s rendering automation %s: %w", name, r.Manifest.ID, err)
 			}
-			for _, out := range outputs {
-				if !out.Managed {
-					continue
+			for _, file := range outputs {
+				if file.Managed {
+					add(r.Manifest.ID, file.Path, file.Data)
 				}
-				desired[out.Path] = mergeContent(desired[out.Path], out.Data)
-				if producers[out.Path] == nil {
-					producers[out.Path] = map[string]bool{}
-				}
-				producers[out.Path][e.ID] = true
 			}
 		}
 	}

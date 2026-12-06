@@ -65,7 +65,14 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 
 // Run executes the CLI with explicit output streams.
 func Run(args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
+	return RunWithInput(os.Stdin, args, stdout, stderr, adapters...)
+}
+
+// RunWithInput executes the CLI with an explicit stdin, used by the
+// interactive selection flow and its tests.
+func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
 	cmd := NewRootCommand(adapters...)
+	cmd.SetIn(stdin)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
 	cmd.SetArgs(args)

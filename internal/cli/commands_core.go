@@ -2,19 +2,25 @@ package cli
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/bagi/bagent/internal/detect"
 	"github.com/bagi/bagent/internal/domain"
 	"github.com/bagi/bagent/internal/profile"
+	"github.com/bagi/bagent/internal/setup"
 	"github.com/spf13/cobra"
 )
 
 func newInitCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Initialize a project with selected capabilities",
+		Short: "Set up a project: pick languages and strategies, install the baseline",
+		Long: "Interactive by default when run in a terminal: choose one or more languages\n" +
+			"and strategies, then the general baseline (git, review, security, PR) is added\n" +
+			"and AGENTS.md is generated as the agent entrypoint. Flags make it scriptable.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			a, err := currentApp(cmd)
 			if err != nil {
@@ -22,6 +28,26 @@ func newInitCommand() *cobra.Command {
 			}
 			ids := stringSliceFlag(cmd, "resource")
 			profiles := stringSliceFlag(cmd, "profile")
+			languages := stringSliceFlag(cmd, "language")
+			strategies := stringSliceFlag(cmd, "strategy")
+			includeBaseline := !boolFlag(cmd, "no-baseline")
+
+			if len(ids) == 0 && len(profiles) == 0 && len(languages) == 0 && len(strategies) == 0 {
+				if !boolFlag(cmd, "interactive") && !interactiveTTY(cmd) {
+					return fmt.Errorf("nothing selected: pass --resource/--profile/--language/--strategy or run in a terminal")
+				}
+				facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
+				if err != nil {
+					return err
+				}
+				sel, err := setup.Prompt(cmd.InOrStdin(), cmd.OutOrStdout(), facets, setup.Selection{IncludeBaseline: includeBaseline})
+				if err != nil {
+					return err
+				}
+				languages, strategies = sel.Languages, sel.Strategies
+				includeBaseline = sel.IncludeBaseline
+			}
+
 			if len(profiles) > 0 {
 				pmap, err := profile.Load(stringFlag(cmd, "profiles-dir"))
 				if err != nil {
@@ -33,6 +59,29 @@ func newInitCommand() *cobra.Command {
 				}
 				ids = appendUnique(ids, composed...)
 			}
+			if len(languages) > 0 || len(strategies) > 0 {
+				facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
+				if err != nil {
+					return err
+				}
+				baseline := setup.Baseline{}
+				if includeBaseline {
+					baseline, err = setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
+					if err != nil {
+						return err
+					}
+				}
+				planned, err := setup.Plan(facets, baseline, setup.Selection{
+					Languages: languages, Strategies: strategies, IncludeBaseline: includeBaseline,
+				})
+				if err != nil {
+					return err
+				}
+				out(cmd, "Languages: %s\n", joinOr(languages, "none"))
+				out(cmd, "Strategies: %s\n", joinOr(strategies, "none"))
+				out(cmd, "Baseline: %d resource(s) %s\n", len(baseline.Resources), enabledWord(includeBaseline))
+				ids = appendUnique(ids, planned...)
+			}
 			if !boolFlag(cmd, "no-detect") {
 				recs, err := detect.Detect(a.Root)
 				if err != nil {
@@ -43,7 +92,7 @@ func newInitCommand() *cobra.Command {
 				}
 			}
 			if len(ids) == 0 {
-				return fmt.Errorf("no resources selected: pass --resource or --profile")
+				return fmt.Errorf("no resources selected")
 			}
 			installed, err := loadInstalled(a)
 			if err != nil {
@@ -63,6 +112,7 @@ func newInitCommand() *cobra.Command {
 			a.SetHarnesses(harnesses)
 			cfg := domain.ProjectConfig{
 				Version: 1, Project: baseName(a.Root), Harnesses: harnesses,
+				Languages: languages, Strategies: strategies,
 				Conflict: domain.ConflictFail,
 			}
 			for _, id := range ids {
@@ -77,15 +127,59 @@ func newInitCommand() *cobra.Command {
 				return err
 			}
 			out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
+			out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
 			return nil
 		},
 	}
 	cmd.Flags().StringSliceP("resource", "r", nil, "resource ID to install (repeatable)")
 	cmd.Flags().StringSlice("profile", nil, "profile ID to compose")
-	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render")
+	cmd.Flags().StringSliceP("language", "l", nil, "language facet, e.g. go (repeatable)")
+	cmd.Flags().StringSliceP("strategy", "s", nil, "strategy facet, e.g. tdd (repeatable)")
+	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render, or generic")
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
+	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
+	cmd.Flags().Bool("no-baseline", false, "exclude the general baseline resources")
+	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
+	cmd.Flags().String("baseline", "", "baseline file (default: <catalog>/baseline.yaml)")
 	return cmd
+}
+
+// resolveSetupFile checks the flag, then the catalog directory, then the cwd.
+func resolveSetupFile(cmd *cobra.Command, flag, name, catalogDir string) []string {
+	if value := stringFlag(cmd, flag); value != "" {
+		return []string{value}
+	}
+	return []string{filepath.Join(catalogDir, name), name}
+}
+
+// interactiveTTY reports whether both input and output are terminals, so
+// piped or test runs never block on a prompt.
+func interactiveTTY(cmd *cobra.Command) bool {
+	return isTerminal(cmd.InOrStdin()) && isTerminal(cmd.OutOrStdout())
+}
+
+func isTerminal(w interface{}) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+func joinOr(values []string, fallback string) string {
+	if len(values) == 0 {
+		return fallback
+	}
+	return strings.Join(values, ", ")
+}
+
+func enabledWord(enabled bool) string {
+	if enabled {
+		return "included"
+	}
+	return "excluded"
 }
 
 func newAddCommand() *cobra.Command {

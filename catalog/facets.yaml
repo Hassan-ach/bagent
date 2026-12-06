@@ -1,0 +1,86 @@
+# Selectable facets for `bagent init`.
+# Each name maps to catalog resource IDs. Edit freely: this file is yours.
+languages:
+  go:
+    - golang-patterns
+    - golang-testing
+    - go-reviewer
+    - go-build-resolver
+    - go-review
+    - go-test
+    - go-build
+  rust:
+    - rust-patterns
+    - rust-testing
+    - rust-reviewer
+    - rust-build-resolver
+    - rust-review
+    - rust-test
+    - rust-build
+  java:
+    - java-coding-standards
+    - springboot-patterns
+    - jpa-patterns
+    - springboot-security
+    - springboot-tdd
+    - java-reviewer
+    - java-build-resolver
+  typescript:
+    - typescript-patterns
+    - react-patterns
+    - react-reviewer
+    - react-build-resolver
+    - e2e-testing
+  python:
+    - python-patterns
+    - python-testing
+    - django-patterns
+    - fastapi-patterns
+    - python-reviewer
+  kotlin:
+    - kotlin-patterns
+    - kotlin-testing
+    - compose-multiplatform-patterns
+    - kotlin-reviewer
+  swift:
+    - swiftui-patterns
+    - swift-reviewer
+    - swift-build-resolver
+  csharp:
+    - dotnet-patterns
+    - csharp-testing
+    - csharp-reviewer
+  cpp:
+    - cpp-coding-standards
+    - cpp-testing
+    - cpp-reviewer
+    - cpp-build-resolver
+  dart:
+    - dart-flutter-patterns
+    - flutter-reviewer
+    - dart-build-resolver
+
+strategies:
+  tdd:
+    - tdd-workflow
+    - tdd-guide
+  clean-architecture:
+    - hexagonal-architecture
+  ddd:
+    - module-governance
+    - architecture-decision-records
+  spec-driven:
+    - specification
+    - planning
+    - intent-driven-development
+  security-first:
+    - security-review
+    - security-reviewer
+  strict-review:
+    - code-review
+    - code-reviewer
+    - commit-reviewer
+    - conventional-commit-review
+  docs-first:
+    - living-docs-governance
+    - documentation

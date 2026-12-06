@@ -1,0 +1,16 @@
+# General-purpose resources included in every project by default.
+# `bagent init --no-baseline` skips this; edit the list freely.
+description: "Everyday engineering hygiene: git, review, security, PR and verification."
+resources:
+  - git-workflow
+  - commit
+  - conventional-commit-review
+  - commit-reviewer
+  - code-review
+  - code-reviewer
+  - security-review
+  - security-reviewer
+  - github-ops
+  - pr
+  - issue-review
+  - verification-loop

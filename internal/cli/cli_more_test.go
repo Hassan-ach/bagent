@@ -382,7 +382,7 @@ func TestInitWithProfile(t *testing.T) {
 func TestInitNoResources(t *testing.T) {
 	dir := t.TempDir()
 	out, err := runCLIAt(t, dir, "init", "--no-detect")
-	if err == nil || !strings.Contains(err.Error(), "no resources selected") {
+	if err == nil || !strings.Contains(err.Error(), "nothing selected") {
 		t.Fatalf("init without resources: %q, %v", out, err)
 	}
 }

@@ -12,13 +12,57 @@
 
 ```bash
 make build
-./bin/bagent browse --dir ./my-project
-./bin/bagent search "go testing" --dir ./my-project
-./bin/bagent init --dir ./my-project --resource golang-patterns --resource tdd-workflow \
-  --harness opencode --yes
+./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init
+```
+
+In a terminal `init` asks what you need:
+
+```
+Languages you are working with (multiple allowed):
+  [ ]  1) cpp
+  [ ]  2) csharp
+  [x]  3) go
+  ...
+Strategies you follow (multiple allowed):
+  [ ]  1) clean-architecture
+  [x]  2) tdd
+  ...
+Include the general baseline (git, review, security, PR)? [Y/n]:
+```
+
+Then it resolves dependencies, shows the plan, and (with confirmation) installs
+everything. The general baseline (git, commit, review, security, PR/GitHub,
+verification) is included by default from `catalog/baseline.yaml`; the
+language/strategy mapping lives in `catalog/facets.yaml`. Both are plain YAML
+you can edit.
+
+The result is a stable per-project setup:
+
+```
+AGENTS.md                 entrypoint: routing table, not a content dump
+.agents/skills/...        every selected capability, canonical
+.agents/agents/...
+.agents/config.yaml       languages, strategies, resources, harnesses
+.agents/bagent.lock.json  exact versions + SHA-256 per file
+.opencode/...             native config for the chosen harness
+```
+
+Non-interactive equivalents:
+
+```bash
+./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
+  --language go --strategy tdd --harness opencode --yes
+./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
+  --profile go-backend --harness opencode --yes
+./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
+  --resource golang-patterns --harness generic --yes
 ./bin/bagent list --dir ./my-project
 ./bin/bagent doctor --dir ./my-project
 ```
+
+`--harness generic` writes AGENTS.md plus the formats understood by most
+harnesses (`.mcp.json`, Cursor and Gemini MCP files, Claude/Cursor/Gemini hook
+files).
 
 Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 `init` prints a plan and writes nothing unless `--yes` is passed; `add`, `remove`,
@@ -28,7 +72,7 @@ Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 
 | Command | Purpose |
 |---|---|
-| `init` | Detect the project, compose profiles, resolve dependencies, install |
+| `init` | Pick languages/strategies (interactive or flags), add the baseline, install |
 | `browse` | List catalog resources, grouped by category |
 | `search` | Fuzzy search with type/category/tag filters |
 | `add` / `remove` | Install or remove resources; dependents block removal |

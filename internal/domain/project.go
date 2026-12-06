@@ -2,13 +2,15 @@ package domain
 
 // ProjectConfig is the desired state stored in .agents/config.yaml.
 type ProjectConfig struct {
-	Version   int                `yaml:"version" json:"version"`
-	Project   string             `yaml:"project,omitempty" json:"project,omitempty"`
-	Resources []SelectedResource `yaml:"resources" json:"resources"`
-	Harnesses []string           `yaml:"harnesses" json:"harnesses"`
-	Profiles  []string           `yaml:"profiles,omitempty" json:"profiles,omitempty"`
-	Catalogs  []CatalogRef       `yaml:"catalogs,omitempty" json:"catalogs,omitempty"`
-	Conflict  ConflictPolicy     `yaml:"conflict_policy,omitempty" json:"conflict_policy,omitempty"`
+	Version    int                `yaml:"version" json:"version"`
+	Project    string             `yaml:"project,omitempty" json:"project,omitempty"`
+	Resources  []SelectedResource `yaml:"resources" json:"resources"`
+	Harnesses  []string           `yaml:"harnesses" json:"harnesses"`
+	Languages  []string           `yaml:"languages,omitempty" json:"languages,omitempty"`
+	Strategies []string           `yaml:"strategies,omitempty" json:"strategies,omitempty"`
+	Profiles   []string           `yaml:"profiles,omitempty" json:"profiles,omitempty"`
+	Catalogs   []CatalogRef       `yaml:"catalogs,omitempty" json:"catalogs,omitempty"`
+	Conflict   ConflictPolicy     `yaml:"conflict_policy,omitempty" json:"conflict_policy,omitempty"`
 }
 
 // Clone returns a deep copy of c.
@@ -16,6 +18,8 @@ func (c ProjectConfig) Clone() ProjectConfig {
 	out := c
 	out.Resources = append([]SelectedResource(nil), c.Resources...)
 	out.Harnesses = append([]string(nil), c.Harnesses...)
+	out.Languages = append([]string(nil), c.Languages...)
+	out.Strategies = append([]string(nil), c.Strategies...)
 	out.Profiles = append([]string(nil), c.Profiles...)
 	out.Catalogs = append([]CatalogRef(nil), c.Catalogs...)
 	return out

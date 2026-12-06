@@ -52,3 +52,12 @@ type OutputFile struct {
 	Mode    fs.FileMode
 	Managed bool
 }
+
+// BatchAdapter can render many resources into one file set at once. The
+// installer prefers RenderAll over repeated Render calls when an adapter
+// implements it, which lets AGENTS.md be a single routing document instead of
+// concatenated fragments.
+type BatchAdapter interface {
+	Adapter
+	RenderAll(ctx context.Context, resources []Resource, cfg RenderConfig) ([]OutputFile, error)
+}
