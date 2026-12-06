@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"github.com/bagi/bagent/internal/profile"
 	"github.com/bagi/bagent/internal/search"
 	"github.com/bagi/bagent/internal/setup"
+	"github.com/bagi/bagent/internal/tui"
 	"github.com/spf13/cobra"
 )
 
@@ -35,28 +37,68 @@ func newInitCommand() *cobra.Command {
 			var baselineOverride []string
 			prompted := false
 
+			var harnessChoice []string
+			tuiMode := interactiveTTY(cmd) && !boolFlag(cmd, "no-tui")
 			if len(ids) == 0 && len(profiles) == 0 && len(languages) == 0 && len(strategies) == 0 {
-				if !boolFlag(cmd, "interactive") && !interactiveTTY(cmd) {
+				if tuiMode {
+					in := cmd.InOrStdin().(*os.File)
+					out := cmd.OutOrStdout()
+					facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
+					if err != nil {
+						return err
+					}
+					baseline, err := setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
+					if err != nil {
+						return err
+					}
+					languages, err = tui.MultiSelect(in, out, "Languages you are working with", namedItems(facets.LanguageNames(), nil))
+					if err != nil {
+						return err
+					}
+					strategies, err = tui.MultiSelect(in, out, "Strategies you follow", namedItems(facets.StrategyNames(), nil))
+					if err != nil {
+						return err
+					}
+					includeBaseline = !boolFlag(cmd, "no-baseline")
+					baselineOverride = []string{}
+					if includeBaseline {
+						kept, err := tui.MultiSelect(in, out, "Baseline: uncheck anything you do not want",
+							namedItems(baseline.Resources, baseline.Resources))
+						if err != nil {
+							return err
+						}
+						baselineOverride = kept
+					}
+					registered := append(a.Registry.Names(), "generic")
+					harnessChoice, err = tui.MultiSelect(in, out, "Harnesses to render", namedItems(registered, []string{"opencode"}))
+					if err != nil {
+						return err
+					}
+					if len(harnessChoice) == 0 {
+						harnessChoice = []string{"opencode"}
+					}
+					prompted = true
+				} else if boolFlag(cmd, "interactive") {
+					facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
+					if err != nil {
+						return err
+					}
+					baseline, err := setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
+					if err != nil {
+						return err
+					}
+					sel, err := setup.Prompt(cmd.InOrStdin(), cmd.OutOrStdout(), facets, baseline, setup.Selection{IncludeBaseline: includeBaseline})
+					if err != nil {
+						return err
+					}
+					languages, strategies = sel.Languages, sel.Strategies
+					includeBaseline = sel.IncludeBaseline
+					baselineOverride = sel.BaselineResources
+					prompted = true
+				} else {
 					return fmt.Errorf("nothing selected: pass --resource/--profile/--language/--strategy or run in a terminal")
 				}
-				facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
-				if err != nil {
-					return err
-				}
-				baseline, err := setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
-				if err != nil {
-					return err
-				}
-				sel, err := setup.Prompt(cmd.InOrStdin(), cmd.OutOrStdout(), facets, baseline, setup.Selection{IncludeBaseline: includeBaseline})
-				if err != nil {
-					return err
-				}
-				languages, strategies = sel.Languages, sel.Strategies
-				includeBaseline = sel.IncludeBaseline
-				baselineOverride = sel.BaselineResources
-				prompted = true
 			}
-
 			if len(profiles) > 0 {
 				pmap, err := profile.Load(stringFlag(cmd, "profiles-dir"))
 				if err != nil {
@@ -132,8 +174,14 @@ func newInitCommand() *cobra.Command {
 				return err
 			}
 			harnesses := stringSliceFlag(cmd, "harness")
+			if len(harnessChoice) > 0 {
+				harnesses = harnessChoice
+			}
 			if len(harnesses) == 0 {
 				harnesses = []string{"opencode"}
+			}
+			if !boolFlag(cmd, "no-agents-md") && !containsString(harnesses, "generic") && !containsString(harnesses, "agentsmd") {
+				harnesses = append(harnesses, "agentsmd")
 			}
 			a.SetHarnesses(harnesses)
 			cfg := domain.ProjectConfig{
@@ -145,15 +193,39 @@ func newInitCommand() *cobra.Command {
 				cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
 			}
 			if !boolFlag(cmd, "yes") {
-				out(cmd, "Preview only. Re-run with --yes to apply.\n")
-				return nil
+				if tuiMode {
+					in := cmd.InOrStdin().(*os.File)
+					action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
+						{ID: "write", Label: "Write the files"},
+						{ID: "preview", Label: "Preview only (nothing written)"},
+						{ID: "cancel", Label: "Cancel"},
+					})
+					if err != nil {
+						if errors.Is(err, tui.ErrAborted) {
+							return nil
+						}
+						return err
+					}
+					switch action {
+					case "cancel":
+						return nil
+					case "preview":
+						out(cmd, "Preview only. Nothing was written.\n")
+						return nil
+					}
+				} else {
+					out(cmd, "Preview only. Re-run with --yes to apply.\n")
+					return nil
+				}
 			}
 			result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
 			if err != nil {
 				return err
 			}
 			out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
-			out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
+			if containsString(harnesses, "agentsmd") || containsString(harnesses, "generic") {
+				out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
+			}
 			return nil
 		},
 	}
@@ -165,11 +237,31 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
 	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
+	cmd.Flags().Bool("no-tui", false, "use the typed prompt instead of the interactive selector")
+	cmd.Flags().Bool("no-agents-md", false, "do not generate the AGENTS.md entrypoint")
 	cmd.Flags().Bool("no-baseline", false, "exclude the general baseline resources")
 	cmd.Flags().StringSlice("exclude", nil, "resource IDs to drop from the selection (repeatable)")
 	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
 	cmd.Flags().String("baseline", "", "baseline file (default: <catalog>/baseline.yaml)")
 	return cmd
+}
+
+// namedItems builds selector items, checking those in selected.
+func namedItems(names []string, selected []string) []tui.Item {
+	items := make([]tui.Item, 0, len(names))
+	for _, name := range names {
+		items = append(items, tui.Item{ID: name, Label: name, Selected: containsString(selected, name)})
+	}
+	return items
+}
+
+func containsString(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveSetupFile checks the flag, then the catalog directory, then the cwd.

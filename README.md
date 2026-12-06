@@ -15,20 +15,34 @@ make build
 ./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init
 ```
 
-In a terminal `init` asks what you need:
+In a terminal `init` opens an interactive selector: arrow keys scroll, space
+checks/unchecks, typing filters the list, enter confirms and esc cancels.
 
 ```
-Languages you are working with (multiple allowed):
-  [ ]  1) cpp
-  [ ]  2) csharp
-  [x]  3) go
+Languages you are working with
+12 selected of 12
+
+↑/↓ move · space toggle · enter confirm · esc cancel
+> [x] go
+  [x] rust
   ...
-Strategies you follow (multiple allowed):
-  [ ]  1) clean-architecture
-  [x]  2) tdd
-  ...
-Include the general baseline (git, review, security, PR)? [Y/n]:
+
+Strategies you follow
+...
+Baseline: uncheck anything you do not want
+...
+Harnesses to render
+...
+
+What do you want to do?
+> [•] Write the files
+  [•] Preview only (nothing written)
+  [•] Cancel
 ```
+
+AGENTS.md is always generated as the entrypoint unless `--no-agents-md` is
+passed; `--no-tui` falls back to the typed prompt, and `--yes` skips the final
+write/preview question.
 
 Then it resolves dependencies, shows the plan, and (with confirmation) installs
 everything. The general baseline (git, commit, review, security, PR/GitHub,
@@ -36,22 +50,9 @@ verification plus always-on engineering rules, planning and debugging agents)
 is included by default from `catalog/baseline.yaml`; the language/strategy
 mapping lives in `catalog/facets.yaml`. Both are plain YAML you can edit.
 
-After answering yes to the baseline you can review it: type text to search the
-included resources, a number to uncheck it, `all` to clear the search, and an
-empty line to finish.
-
-```
-Baseline: 35 resource(s), 35 selected
-  [x]  1) api-design
-  [x]  2) architect
-  ...
-Type text to search, a number to toggle, 'all' to reset, empty to finish: security
-Filter "security": 3 of 35 baseline resources
-  [x]  1) common-security
-  [x]  2) security-review
-  [x]  3) security-reviewer
-Type text to search, a number to toggle, 'all' to reset, empty to finish: 2
-```
+The typed fallback (`--no-tui`, or piped input with `--interactive`) keeps the
+same capabilities: numbered multi-select, baseline review by search and toggle,
+`all` to clear the search, empty line to finish.
 
 The result is a stable per-project setup:
 

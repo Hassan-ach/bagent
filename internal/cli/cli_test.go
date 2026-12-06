@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bagi/bagent/internal/adapters/agentsmd"
 	"github.com/bagi/bagent/internal/domain"
 )
 
@@ -48,7 +49,7 @@ func runCLI(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir}, args...)
-	err := Run(full, &stdout, &stderr, stubAdapter{})
+	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
 	return stdout.String() + stderr.String(), err
 }
 
