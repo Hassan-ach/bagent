@@ -94,7 +94,7 @@ func TestPlan(t *testing.T) {
 func TestPrompt(t *testing.T) {
 	f := testFacets()
 	var out bytes.Buffer
-	sel, err := Prompt(strings.NewReader("1,rust\n2\nn\n"), &out, f, Selection{})
+	sel, err := Prompt(strings.NewReader("1,rust\n2\nn\n"), &out, f, testBaseline(), Selection{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,17 +115,71 @@ func TestPrompt(t *testing.T) {
 func TestPromptDefaultsAndErrors(t *testing.T) {
 	f := testFacets()
 	var out bytes.Buffer
-	sel, err := Prompt(strings.NewReader("\n\ny\n"), &out, f, Selection{Languages: []string{"rust"}, Strategies: []string{"tdd"}})
+	sel, err := Prompt(strings.NewReader("\n\ny\n\n"), &out, f, testBaseline(), Selection{Languages: []string{"rust"}, Strategies: []string{"tdd"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Join(sel.Languages, ",") != "rust" || strings.Join(sel.Strategies, ",") != "tdd" || !sel.IncludeBaseline {
 		t.Fatalf("selection = %+v", sel)
 	}
-	if _, err := Prompt(strings.NewReader("99\n"), &out, f, Selection{}); err == nil {
+	if _, err := Prompt(strings.NewReader("99\n"), &out, f, testBaseline(), Selection{}); err == nil {
 		t.Fatal("expected invalid choice error")
 	}
-	if _, err := Prompt(strings.NewReader("cobol\n"), &out, f, Selection{}); err == nil {
+	if _, err := Prompt(strings.NewReader("cobol\n"), &out, f, testBaseline(), Selection{}); err == nil {
 		t.Fatal("expected unknown choice error")
+	}
+}
+
+func TestPromptBaselineReview(t *testing.T) {
+	f := testFacets()
+	b := Baseline{Resources: []string{"git-workflow", "code-review", "planner", "security-review"}}
+	var out bytes.Buffer
+	// baseline yes, review yes, search "review", toggle item 2 of the filtered
+	// view (security-review), clear filter, finish.
+	input := "\n\ny\ny\nreview\n2\nall\n\n"
+	sel, err := Prompt(strings.NewReader(input), &out, f, b, Selection{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sel.IncludeBaseline {
+		t.Fatal("baseline should be included")
+	}
+	got := strings.Join(sel.BaselineResources, ",")
+	want := "git-workflow,code-review,planner"
+	if got != want {
+		t.Fatalf("baseline after review = %q, want %q", got, want)
+	}
+	if !strings.Contains(out.String(), "Filter \"review\"") {
+		t.Fatalf("search prompt missing from output:\n%s", out.String())
+	}
+}
+
+func TestPlanUsesReviewedBaseline(t *testing.T) {
+	f := testFacets()
+	b := testBaseline()
+	sel := Selection{IncludeBaseline: true, BaselineResources: []string{"git-workflow"}, Languages: []string{"go"}}
+	got, err := Plan(f, b, sel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "git-workflow,golang-patterns,golang-testing"
+	if strings.Join(got, ",") != want {
+		t.Fatalf("plan = %v, want %v", got, want)
+	}
+}
+
+func TestReviewInvalidChoice(t *testing.T) {
+	var out bytes.Buffer
+	// baseline yes, review yes, invalid number, then finish
+	input := "\n\ny\ny\n99\n\n"
+	sel, err := Prompt(strings.NewReader(input), &out, testFacets(), testBaseline(), Selection{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sel.BaselineResources) != len(testBaseline().Resources) {
+		t.Fatalf("invalid choice should change nothing: %v", sel.BaselineResources)
+	}
+	if !strings.Contains(out.String(), "Invalid choice") {
+		t.Fatalf("expected invalid choice message:\n%s", out.String())
 	}
 }

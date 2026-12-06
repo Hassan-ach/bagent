@@ -10,6 +10,7 @@ import (
 	"github.com/bagi/bagent/internal/importer"
 	"github.com/bagi/bagent/internal/manifest"
 	"github.com/bagi/bagent/internal/profile"
+	"github.com/bagi/bagent/internal/search"
 	"github.com/bagi/bagent/internal/validation"
 	"github.com/spf13/cobra"
 )
@@ -136,6 +137,15 @@ func newProfileCommand() *cobra.Command {
 				ids = append(ids, id)
 			}
 			sortStrings(ids)
+			if q := stringFlag(cmd, "search"); q != "" {
+				kept := ids[:0]
+				for _, id := range ids {
+					if search.Match(q, id, pmap[id].Description) {
+						kept = append(kept, id)
+					}
+				}
+				ids = kept
+			}
 			for _, id := range ids {
 				out(cmd, "%-24s %s\n", id, pmap[id].Description)
 			}
@@ -181,6 +191,7 @@ func newProfileCommand() *cobra.Command {
 			return nil
 		},
 	}
+	list.Flags().String("search", "", "filter profiles by id or description")
 	cmd.AddCommand(list, show, compose)
 	return cmd
 }

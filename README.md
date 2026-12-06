@@ -32,9 +32,26 @@ Include the general baseline (git, review, security, PR)? [Y/n]:
 
 Then it resolves dependencies, shows the plan, and (with confirmation) installs
 everything. The general baseline (git, commit, review, security, PR/GitHub,
-verification) is included by default from `catalog/baseline.yaml`; the
-language/strategy mapping lives in `catalog/facets.yaml`. Both are plain YAML
-you can edit.
+verification plus always-on engineering rules, planning and debugging agents)
+is included by default from `catalog/baseline.yaml`; the language/strategy
+mapping lives in `catalog/facets.yaml`. Both are plain YAML you can edit.
+
+After answering yes to the baseline you can review it: type text to search the
+included resources, a number to uncheck it, `all` to clear the search, and an
+empty line to finish.
+
+```
+Baseline: 35 resource(s), 35 selected
+  [x]  1) api-design
+  [x]  2) architect
+  ...
+Type text to search, a number to toggle, 'all' to reset, empty to finish: security
+Filter "security": 3 of 35 baseline resources
+  [x]  1) common-security
+  [x]  2) security-review
+  [x]  3) security-reviewer
+Type text to search, a number to toggle, 'all' to reset, empty to finish: 2
+```
 
 The result is a stable per-project setup:
 
@@ -52,6 +69,8 @@ Non-interactive equivalents:
 ```bash
 ./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
   --language go --strategy tdd --harness opencode --yes
+./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
+  --language go --exclude security-review --exclude common-performance --yes
 ./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
   --profile go-backend --harness opencode --yes
 ./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
@@ -73,14 +92,14 @@ Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 | Command | Purpose |
 |---|---|
 | `init` | Pick languages/strategies (interactive or flags), add the baseline, install |
-| `browse` | List catalog resources, grouped by category |
+| `browse` | List catalog resources, grouped by category (`--search`, `--type`, `--category`) |
 | `search` | Fuzzy search with type/category/tag filters |
 | `add` / `remove` | Install or remove resources; dependents block removal |
-| `list` | Show installed resources and versions |
+| `list` | Show installed resources and versions (`--search`, `--type`, `--category`) |
 | `update` | Preview and apply catalog version changes |
 | `sync` | Reconcile desired config with the lockfile after clone |
 | `doctor` | Report missing resources, missing/modified managed files, missing adapters |
-| `profile list\|show\|compose` | Inspect and combine predefined profiles |
+| `profile list\|show\|compose` | Inspect and combine predefined profiles (`list --search`) |
 | `import` / `export` | Import third-party resources; export project state |
 | `seed` | Bulk-import whole config trees into the catalog, classified by category |
 | `validate` | Validate one manifest or the whole catalog |

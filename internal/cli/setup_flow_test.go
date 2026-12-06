@@ -142,3 +142,95 @@ func TestAgentsMdIsRoutingEntrypoint(t *testing.T) {
 		t.Errorf("AGENTS.md should route, not inline the resource body:\n%s", body)
 	}
 }
+
+func TestInitInteractiveBaselineUncheck(t *testing.T) {
+	dir := t.TempDir()
+	writeSetupFiles(t, dir)
+	var stdout, stderr strings.Builder
+	// languages: 1 (go), strategies: 1 (tdd), baseline: y, review: y,
+	// search "delta", toggle item 1, finish.
+	input := strings.NewReader("1\n1\ny\ny\ndelta\n1\n\n")
+	err := RunWithInput(input,
+		[]string{"--dir", dir, "init", "--interactive", "--harness", "stub", "--yes", "--no-detect"},
+		&stdout, &stderr, stubAdapter{})
+	if err != nil {
+		t.Fatalf("interactive init: %v\n%s%s", err, stdout.String(), stderr.String())
+	}
+	cfg, err := os.ReadFile(filepath.Join(dir, ".agents", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(cfg), "delta") {
+		t.Errorf("unchecked baseline resource still installed:\n%s", cfg)
+	}
+	for _, want := range []string{"alpha", "gamma"} {
+		if !strings.Contains(string(cfg), want) {
+			t.Errorf("missing %q:\n%s", want, cfg)
+		}
+	}
+}
+
+func TestInitExcludeFlag(t *testing.T) {
+	dir := t.TempDir()
+	writeSetupFiles(t, dir)
+	out, err := runCLIAt(t, dir, "init", "--language", "go", "--exclude", "alpha", "--harness", "stub", "--yes", "--no-detect")
+	if err != nil {
+		t.Fatalf("init: %q, %v", out, err)
+	}
+	if !strings.Contains(out, "Excluded: alpha") {
+		t.Errorf("output missing exclude note:\n%s", out)
+	}
+	cfg, err := os.ReadFile(filepath.Join(dir, ".agents", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(cfg), "alpha") {
+		t.Errorf("excluded resource installed:\n%s", cfg)
+	}
+	if !strings.Contains(string(cfg), "delta") {
+		t.Errorf("baseline should remain:\n%s", cfg)
+	}
+}
+
+func TestSearchFiltersOnSubcommands(t *testing.T) {
+	dir := t.TempDir()
+	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+	writeCatalogResource(t, dir, "languages/go", "beta", domain.TypeSkill)
+	writeCatalogResource(t, dir, "testing", "gamma", domain.TypeAgent)
+
+	out, err := runCLIAt(t, dir, "browse", "--search", "beta")
+	if err != nil {
+		t.Fatalf("browse: %q, %v", out, err)
+	}
+	if !strings.Contains(out, "beta") || strings.Contains(out, "alpha") || strings.Contains(out, "gamma") {
+		t.Errorf("browse search = %q", out)
+	}
+
+	out, err = runCLIAt(t, dir, "browse", "--search", "language")
+	if err != nil || !strings.Contains(out, "beta") || strings.Contains(out, "alpha") {
+		t.Errorf("browse search by category = %q, %v", out, err)
+	}
+
+	if _, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "gamma", "--harness", "stub", "--yes", "--no-detect"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "list", "--search", "gamma")
+	if err != nil || !strings.Contains(out, "gamma") || strings.Contains(out, "alpha") {
+		t.Errorf("list search = %q, %v", out, err)
+	}
+
+	profiles := t.TempDir()
+	for _, p := range []string{
+		"id: go-backend\nname: Go\nresources: [alpha]\n",
+		"id: rust-backend\nname: Rust\nresources: [beta]\n",
+	} {
+		id := strings.SplitN(p, "\n", 2)[0]
+		if err := os.WriteFile(filepath.Join(profiles, strings.TrimPrefix(id, "id: ")+".yaml"), []byte(p), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, err = runCLIAt(t, dir, "profile", "list", "--profiles-dir", profiles, "--search", "rust")
+	if err != nil || !strings.Contains(out, "rust-backend") || strings.Contains(out, "go-backend") {
+		t.Errorf("profile list search = %q, %v", out, err)
+	}
+}

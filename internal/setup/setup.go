@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bagi/bagent/internal/search"
 	"gopkg.in/yaml.v3"
 )
 
@@ -27,11 +28,13 @@ type Baseline struct {
 	Resources   []string `yaml:"resources"`
 }
 
-// Selection is what the user chose.
+// Selection is what the user chose. BaselineResources holds the baseline
+// after review; nil means "use the configured baseline unchanged".
 type Selection struct {
-	Languages       []string
-	Strategies      []string
-	IncludeBaseline bool
+	Languages         []string
+	Strategies        []string
+	IncludeBaseline   bool
+	BaselineResources []string
 }
 
 // LoadFacets reads the first existing path. A missing file is an error.
@@ -112,7 +115,11 @@ func Plan(f Facets, b Baseline, sel Selection) ([]string, error) {
 	}
 	var out []string
 	if sel.IncludeBaseline {
-		out = append(out, b.Resources...)
+		resources := b.Resources
+		if sel.BaselineResources != nil {
+			resources = sel.BaselineResources
+		}
+		out = append(out, resources...)
 	}
 	add("language", f.Languages, sel.Languages, &out)
 	add("strategy", f.Strategies, sel.Strategies, &out)
@@ -137,7 +144,7 @@ func dedupe(values []string) []string {
 
 // Prompt runs a numbered multi-select for languages and strategies, followed
 // by a yes/no question for the baseline.
-func Prompt(in io.Reader, out io.Writer, f Facets, defaults Selection) (Selection, error) {
+func Prompt(in io.Reader, out io.Writer, f Facets, b Baseline, defaults Selection) (Selection, error) {
 	sel := Selection{IncludeBaseline: defaults.IncludeBaseline}
 	if !defaults.IncludeBaseline {
 		sel.IncludeBaseline = true
@@ -162,7 +169,91 @@ func Prompt(in io.Reader, out io.Writer, f Facets, defaults Selection) (Selectio
 	case "n", "no":
 		sel.IncludeBaseline = false
 	}
+	if !sel.IncludeBaseline {
+		return sel, nil
+	}
+	fmt.Fprintf(out, "Review the baseline and uncheck anything you do not want? [y/N]: ")
+	line, err = reader.ReadString('\n')
+	if err != nil && err != io.EOF {
+		return sel, err
+	}
+	switch strings.ToLower(strings.TrimSpace(line)) {
+	case "y", "yes":
+		kept, err := review(reader, out, b.Resources)
+		if err != nil {
+			return sel, err
+		}
+		sel.BaselineResources = kept
+	}
 	return sel, nil
+}
+
+// review lets the user search and uncheck baseline resources. Numbers refer to
+// the current filtered view; an empty line finishes.
+func review(reader *bufio.Reader, out io.Writer, resources []string) ([]string, error) {
+	excluded := map[string]bool{}
+	query := ""
+	for {
+		visible := search.FilterStrings(resources, query)
+		kept := 0
+		for _, r := range visible {
+			if !excluded[r] {
+				kept++
+			}
+		}
+		if query != "" {
+			fmt.Fprintf(out, "Filter %q: %d of %d baseline resources\n", query, len(visible), len(resources))
+		} else {
+			fmt.Fprintf(out, "Baseline: %d resource(s), %d selected\n", len(resources), kept)
+		}
+		for i, r := range visible {
+			mark := "x"
+			if excluded[r] {
+				mark = " "
+			}
+			fmt.Fprintf(out, "  [%s] %2d) %s\n", mark, i+1, r)
+		}
+		fmt.Fprintf(out, "Type text to search, a number to toggle, 'all' to reset, empty to finish: ")
+		line, err := reader.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return nil, err
+		}
+		line = strings.TrimSpace(line)
+		switch {
+		case line == "":
+			keptList := make([]string, 0, len(resources))
+			for _, r := range resources {
+				if !excluded[r] {
+					keptList = append(keptList, r)
+				}
+			}
+			return keptList, nil
+		case line == "all":
+			query = ""
+		case isNumber(line):
+			n, _ := strconv.Atoi(line)
+			if n < 1 || n > len(visible) {
+				fmt.Fprintf(out, "Invalid choice %q: pick 1-%d\n", line, len(visible))
+				continue
+			}
+			item := visible[n-1]
+			excluded[item] = !excluded[item]
+		default:
+			query = line
+		}
+	}
+}
+
+func isNumber(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func choose(reader *bufio.Reader, out io.Writer, title string, options []string, defaults []string) ([]string, error) {

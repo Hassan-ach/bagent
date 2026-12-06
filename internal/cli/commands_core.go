@@ -10,6 +10,7 @@ import (
 	"github.com/bagi/bagent/internal/detect"
 	"github.com/bagi/bagent/internal/domain"
 	"github.com/bagi/bagent/internal/profile"
+	"github.com/bagi/bagent/internal/search"
 	"github.com/bagi/bagent/internal/setup"
 	"github.com/spf13/cobra"
 )
@@ -31,6 +32,8 @@ func newInitCommand() *cobra.Command {
 			languages := stringSliceFlag(cmd, "language")
 			strategies := stringSliceFlag(cmd, "strategy")
 			includeBaseline := !boolFlag(cmd, "no-baseline")
+			var baselineOverride []string
+			prompted := false
 
 			if len(ids) == 0 && len(profiles) == 0 && len(languages) == 0 && len(strategies) == 0 {
 				if !boolFlag(cmd, "interactive") && !interactiveTTY(cmd) {
@@ -40,12 +43,18 @@ func newInitCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				sel, err := setup.Prompt(cmd.InOrStdin(), cmd.OutOrStdout(), facets, setup.Selection{IncludeBaseline: includeBaseline})
+				baseline, err := setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
+				if err != nil {
+					return err
+				}
+				sel, err := setup.Prompt(cmd.InOrStdin(), cmd.OutOrStdout(), facets, baseline, setup.Selection{IncludeBaseline: includeBaseline})
 				if err != nil {
 					return err
 				}
 				languages, strategies = sel.Languages, sel.Strategies
 				includeBaseline = sel.IncludeBaseline
+				baselineOverride = sel.BaselineResources
+				prompted = true
 			}
 
 			if len(profiles) > 0 {
@@ -59,7 +68,7 @@ func newInitCommand() *cobra.Command {
 				}
 				ids = appendUnique(ids, composed...)
 			}
-			if len(languages) > 0 || len(strategies) > 0 {
+			if len(languages) > 0 || len(strategies) > 0 || prompted {
 				facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
 				if err != nil {
 					return err
@@ -69,6 +78,9 @@ func newInitCommand() *cobra.Command {
 					baseline, err = setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
 					if err != nil {
 						return err
+					}
+					if baselineOverride != nil {
+						baseline.Resources = baselineOverride
 					}
 				}
 				planned, err := setup.Plan(facets, baseline, setup.Selection{
@@ -81,6 +93,20 @@ func newInitCommand() *cobra.Command {
 				out(cmd, "Strategies: %s\n", joinOr(strategies, "none"))
 				out(cmd, "Baseline: %d resource(s) %s\n", len(baseline.Resources), enabledWord(includeBaseline))
 				ids = appendUnique(ids, planned...)
+			}
+			if excluded := stringSliceFlag(cmd, "exclude"); len(excluded) > 0 {
+				drop := map[string]bool{}
+				for _, id := range excluded {
+					drop[id] = true
+				}
+				kept := make([]string, 0, len(ids))
+				for _, id := range ids {
+					if !drop[id] {
+						kept = append(kept, id)
+					}
+				}
+				out(cmd, "Excluded: %s\n", strings.Join(excluded, ", "))
+				ids = kept
 			}
 			if !boolFlag(cmd, "no-detect") {
 				recs, err := detect.Detect(a.Root)
@@ -140,6 +166,7 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
 	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
 	cmd.Flags().Bool("no-baseline", false, "exclude the general baseline resources")
+	cmd.Flags().StringSlice("exclude", nil, "resource IDs to drop from the selection (repeatable)")
 	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
 	cmd.Flags().String("baseline", "", "baseline file (default: <catalog>/baseline.yaml)")
 	return cmd
@@ -317,6 +344,15 @@ func newListCommand() *cobra.Command {
 					"category": r.Manifest.Category, "direct": e.Direct,
 				})
 			}
+			if q := stringFlag(cmd, "search"); q != "" {
+				kept := rows[:0]
+				for _, row := range rows {
+					if search.Match(q, fmt.Sprint(row["id"]), fmt.Sprint(row["type"]), fmt.Sprint(row["category"])) {
+						kept = append(kept, row)
+					}
+				}
+				rows = kept
+			}
 			sort.Slice(rows, func(i, j int) bool { return rows[i]["id"].(string) < rows[j]["id"].(string) })
 			if boolFlag(cmd, "json") {
 				return printJSON(cmd, rows)
@@ -333,6 +369,7 @@ func newListCommand() *cobra.Command {
 	}
 	cmd.Flags().String("type", "", "filter by resource type")
 	cmd.Flags().String("category", "", "filter by category")
+	cmd.Flags().String("search", "", "filter by text (id, type, category)")
 	return cmd
 }
 
@@ -358,6 +395,9 @@ func newBrowseCommand() *cobra.Command {
 			resources, err := a.Catalog.List(cmd.Context(), filter)
 			if err != nil {
 				return err
+			}
+			if q := stringFlag(cmd, "search"); q != "" {
+				resources = filterResources(resources, q)
 			}
 			if boolFlag(cmd, "json") {
 				return printJSON(cmd, resourcesToRows(resources))
@@ -386,7 +426,20 @@ func newBrowseCommand() *cobra.Command {
 	}
 	cmd.Flags().String("type", "", "filter by resource type")
 	cmd.Flags().String("category", "", "filter by category")
+	cmd.Flags().String("search", "", "filter by text (id, name, description, tags)")
 	return cmd
+}
+
+// filterResources keeps resources matching q across their metadata.
+func filterResources(resources []domain.Resource, q string) []domain.Resource {
+	out := make([]domain.Resource, 0, len(resources))
+	for _, r := range resources {
+		fields := append([]string{r.Manifest.ID, r.Manifest.Name, r.Manifest.Description, r.Manifest.Category}, r.Manifest.Tags...)
+		if search.Match(q, fields...) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func newSearchCommand() *cobra.Command {
