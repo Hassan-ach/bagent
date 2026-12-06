@@ -146,30 +146,38 @@ func (s *Selector) height() int {
 }
 
 // Render draws one frame. It is deterministic, which makes it testable.
+// In raw terminal mode a bare newline only moves the cursor down, so every
+// line is terminated with CRLF.
 func (s *Selector) Render(w io.Writer) {
 	visible := s.Visible()
-	fmt.Fprintf(w, "\x1b[2J\x1b[H")
-	fmt.Fprintf(w, "%s\n", s.Title)
+	var b strings.Builder
+	b.WriteString("\x1b[2J\x1b[H")
+	fmt.Fprintf(&b, "%s\n", s.Title)
 	if s.Hint != "" {
-		fmt.Fprintf(w, "%s\n", s.Hint)
+		fmt.Fprintf(&b, "%s\n", s.Hint)
 	}
 	if s.filter != "" {
-		fmt.Fprintf(w, "filter: %s  (%d match)\n", s.filter, len(visible))
+		fmt.Fprintf(&b, "filter: %s  (%d match)\n", s.filter, len(visible))
 	} else if s.Single {
-		fmt.Fprintf(w, "%d option(s)\n", len(visible))
+		fmt.Fprintf(&b, "%d option(s)\n", len(visible))
 	} else {
-		fmt.Fprintf(w, "%d selected of %d\n", s.CountSelected(), len(s.Items))
+		fmt.Fprintf(&b, "%d selected of %d\n", s.CountSelected(), len(s.Items))
 	}
-	fmt.Fprintf(w, "↑/↓ move · space %s · enter confirm · esc cancel\n\n", map[bool]string{true: "select", false: "toggle"}[s.Single])
+	action := "toggle"
+	if s.Single {
+		action = "select"
+	}
+	fmt.Fprintf(&b, "↑/↓ move · space %s · enter confirm · esc cancel\n\n", action)
 	if len(visible) == 0 {
-		fmt.Fprintf(w, "  (no match)\n")
+		b.WriteString("  (no match)\n")
+		_, _ = io.WriteString(w, strings.ReplaceAll(b.String(), "\n", "\r\n"))
 		return
 	}
 	h := s.height()
 	start := clamp(s.cursor-h/2, 0, max(0, len(visible)-h))
 	end := min(len(visible), start+h)
 	if start > 0 {
-		fmt.Fprintf(w, "  … %d above\n", start)
+		fmt.Fprintf(&b, "  … %d above\n", start)
 	}
 	for i := start; i < end; i++ {
 		item := s.Items[visible[i]]
@@ -183,11 +191,12 @@ func (s *Selector) Render(w io.Writer) {
 		} else if item.Selected {
 			box = "x"
 		}
-		fmt.Fprintf(w, "%s[%s] %s\n", cursor, box, item.Label)
+		fmt.Fprintf(&b, "%s[%s] %s\n", cursor, box, item.Label)
 	}
 	if end < len(visible) {
-		fmt.Fprintf(w, "  … %d below\n", len(visible)-end)
+		fmt.Fprintf(&b, "  … %d below\n", len(visible)-end)
 	}
+	_, _ = io.WriteString(w, strings.ReplaceAll(b.String(), "\n", "\r\n"))
 }
 
 func clamp(v, lo, hi int) int {

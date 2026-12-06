@@ -158,3 +158,15 @@ func TestRenderFilterAndEmpty(t *testing.T) {
 		t.Fatalf("single-mode hint missing:\n%s", buf.String())
 	}
 }
+
+func TestRenderUsesCarriageReturns(t *testing.T) {
+	s := New("Pick", items(3))
+	var buf bytes.Buffer
+	s.Render(&buf)
+	frame := buf.String()
+	for i, r := range frame {
+		if r == '\n' && (i == 0 || frame[i-1] != '\r') {
+			t.Fatalf("bare newline at %d would break raw-mode layout: %q", i, frame)
+		}
+	}
+}
