@@ -1,0 +1,19 @@
+id: arkts-coding-style
+name: Arkts Coding Style
+version: 0.1.0
+type: rule
+category: rules/arkts
+description: Imported rule from ecc
+tags:
+    - arkts
+    - ecc
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - coding-style.md

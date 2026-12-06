@@ -1,0 +1,19 @@
+id: php-patterns
+name: Php Patterns
+version: 0.1.0
+type: rule
+category: rules/php
+description: Imported rule from ecc
+tags:
+    - ecc
+    - php
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

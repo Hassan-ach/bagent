@@ -1,0 +1,19 @@
+id: dart-coding-style
+name: Dart Coding Style
+version: 0.1.0
+type: rule
+category: rules/dart
+description: Imported rule from ecc
+tags:
+    - dart
+    - ecc
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - coding-style.md

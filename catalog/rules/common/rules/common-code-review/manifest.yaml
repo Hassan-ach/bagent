@@ -1,0 +1,19 @@
+id: common-code-review
+name: Common Code Review
+version: 0.1.0
+type: rule
+category: rules/common
+description: Imported rule from ecc
+tags:
+    - common
+    - ecc
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - code-review.md

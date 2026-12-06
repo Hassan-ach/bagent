@@ -1,0 +1,18 @@
+id: mcp-servers
+name: Mcp Servers
+version: 0.1.0
+type: automation
+category: mcp
+description: Imported automation from ecc
+tags:
+    - automation
+    - ecc
+    - mcp
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: native
+          features:
+            - hooks
+files:
+    - mcp-servers.json

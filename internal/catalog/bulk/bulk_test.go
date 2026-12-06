@@ -52,6 +52,11 @@ description: Testing React components
 	write(t, filepath.Join(root, "hooks", "hooks.json"), `{"hooks":{}}`)
 	write(t, filepath.Join(root, "hooks", "check.py"), "print('check')\n")
 	write(t, filepath.Join(root, "plugins", "index.ts"), "export const plugin = {};\n")
+	write(t, filepath.Join(root, "rules", "golang", "coding-style.md"), "---\ndescription: Go style\n---\n# Go style\n")
+	write(t, filepath.Join(root, "rules", "common", "security.md"), "# Security\n")
+	write(t, filepath.Join(root, "contexts", "dev.md"), "# Dev context\n")
+	write(t, filepath.Join(root, "workflows", "review.workflow.js"), "export const meta = {};\n")
+	write(t, filepath.Join(root, "mcp-configs", "mcp-servers.json"), `{"mcpServers":{}}`)
 	write(t, filepath.Join(root, "skills", "broken", "README.txt"), "not markdown\n")
 	return root
 }
@@ -64,8 +69,9 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 		t.Fatal(err)
 	}
 	// skills: 4, agents: 2 md + 1 txt prompt, commands: 2 (prompts/*.md skipped
-	// because commands/ exists), rules: 2, workflow: 1, automations: 2 => 14
-	if len(report.Written) != 14 {
+	// because commands/ exists), rules: 2 + 2 rule groups + 1 context,
+	// workflows: 1 + 1 workflow dir, automations: 2 + 1 mcp => 19
+	if len(report.Written) != 19 {
 		t.Fatalf("written = %d: %v", len(report.Written), report.Written)
 	}
 	expected := map[string]string{
@@ -115,6 +121,29 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(out, "automation/hooks/automations/hooks/check.py")); err != nil {
 		t.Fatal(err)
 	}
+	// ECC-style trees keep their names and get explicit categories
+	for id, want := range map[string]string{
+		"golang-coding-style": "rules/golang",
+		"common-security":     "rules/common",
+		"dev":                 "contexts",
+		"review-workflow":     "workflows",
+		"mcp-servers":         "mcp",
+	} {
+		m, err := findManifest(out, id)
+		if err != nil {
+			t.Errorf("%s: %v", id, err)
+			continue
+		}
+		if m.Category != want {
+			t.Errorf("%s category = %q, want %q", id, m.Category, want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(out, "workflows/workflows/review-workflow/review.workflow.js")); err != nil {
+		t.Errorf("workflow file name not preserved: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "mcp/automations/mcp-servers/mcp-servers.json")); err != nil {
+		t.Errorf("mcp file name not preserved: %v", err)
+	}
 	// non-markdown skill dir is skipped
 	if _, err := findManifest(out, "broken"); err == nil {
 		t.Fatal("broken skill should not be imported")
@@ -145,7 +174,7 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if count != 14 {
+	if count != 19 {
 		t.Fatalf("manifest count = %d", count)
 	}
 }

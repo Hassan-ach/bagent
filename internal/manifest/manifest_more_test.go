@@ -28,10 +28,6 @@ func TestSaveResourceLoadResourceRoundTrip(t *testing.T) {
 	if err := SaveResource(dir, r); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, SourceFile)); err != nil {
-		t.Fatalf("source.yaml not written: %v", err)
-	}
-
 	got, err := LoadResource(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +41,7 @@ func TestSaveResourceLoadResourceRoundTrip(t *testing.T) {
 	if string(got.Content.Files["refs/a.txt"]) != "alpha" || string(got.Content.Files["refs/b.txt"]) != "beta" {
 		t.Fatalf("files = %v", got.Content.Files)
 	}
-	if got.Origin.Catalog != "official" || got.Origin.Path != "/catalog/multi" {
+	if got.Origin.Catalog != "official" || got.Origin.Path != dir {
 		t.Fatalf("origin = %+v", got.Origin)
 	}
 	if got.Origin.Checksum == "" {
@@ -61,9 +57,6 @@ func TestSaveResourceWithoutCatalogOmitsSource(t *testing.T) {
 	}
 	if err := SaveResource(dir, r); err != nil {
 		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, SourceFile)); !os.IsNotExist(err) {
-		t.Fatalf("source.yaml should be omitted: %v", err)
 	}
 	got, err := LoadResource(dir)
 	if err != nil {

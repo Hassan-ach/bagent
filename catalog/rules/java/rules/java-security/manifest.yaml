@@ -1,0 +1,19 @@
+id: java-security
+name: Java Security
+version: 0.1.0
+type: rule
+category: rules/java
+description: Imported rule from ecc
+tags:
+    - ecc
+    - java
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - security.md

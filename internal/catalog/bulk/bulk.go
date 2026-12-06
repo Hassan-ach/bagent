@@ -26,7 +26,6 @@ import (
 const (
 	trackedFileName = ".bulk-manifest.json"
 	manifestName    = "manifest.yaml"
-	sourceName      = "source.yaml"
 	version         = "0.1.0"
 )
 
@@ -41,6 +40,7 @@ type Options struct {
 	Sources   []Source
 	OutputDir string
 	Only      map[domain.ResourceType]bool // nil imports every type
+	Paths     []string                     // limit to top-level source directories
 	DryRun    bool
 }
 
@@ -65,6 +65,8 @@ type entry struct {
 	name        string
 	tags        []string
 	bodyName    string // primary markdown file, relative to path for dirs
+	keepName    bool   // preserve the source file name (non-markdown payloads)
+	categoryFix string // explicit category instead of classification
 
 	id       string
 	category string
@@ -92,7 +94,7 @@ func Run(opts Options) (Report, error) {
 		if src.Name == "" || src.Root == "" {
 			return report, errors.New("source name and root are required")
 		}
-		found, err := scanSource(src, opts.Only)
+		found, err := scanSource(src, opts.Only, opts.Paths)
 		if err != nil {
 			return report, err
 		}
@@ -165,9 +167,12 @@ func assignIDs(entries []entry, report *Report, index map[string]string, tracked
 		}
 		batchUsed[id] = true
 		e.id = id
-		if e.typ == domain.TypeAutomation {
+		switch {
+		case e.categoryFix != "":
+			e.category = e.categoryFix
+		case e.typ == domain.TypeAutomation:
 			e.category = "automation/" + id
-		} else {
+		default:
 			e.category = classify(id, e.description, e.tags)
 		}
 	}
@@ -262,7 +267,7 @@ func excludedFile(name string) bool {
 
 func excludedDir(name string) bool { return excludedDirs[name] }
 
-func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) {
+func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) ([]entry, error) {
 	info, err := os.Stat(src.Root)
 	if err != nil {
 		return nil, fmt.Errorf("source %s: %w", src.Name, err)
@@ -271,16 +276,27 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 		return nil, fmt.Errorf("source %s: %s is not a directory", src.Name, src.Root)
 	}
 	want := func(t domain.ResourceType) bool { return only == nil || only[t] }
+	allowed := func(dir string) bool {
+		if len(paths) == 0 {
+			return true
+		}
+		for _, p := range paths {
+			if p == dir || strings.HasPrefix(dir, p+"/") || strings.HasPrefix(p, dir+"/") {
+				return true
+			}
+		}
+		return false
+	}
 	var out []entry
 	add := func(e entry) { out = append(out, e) }
 
-	if want(domain.TypeSkill) {
+	if want(domain.TypeSkill) && allowed("skills") {
 		dirs, err := os.ReadDir(filepath.Join(src.Root, "skills"))
 		if err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}
 		for _, d := range dirs {
-			if !d.IsDir() || excludedDir(d.Name()) {
+			if !d.IsDir() || excludedDir(d.Name()) || !allowed("skills/"+d.Name()) {
 				continue
 			}
 			dir := filepath.Join(src.Root, "skills", d.Name())
@@ -300,7 +316,7 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 		{"commands", domain.TypeCommand},
 		{"instructions", domain.TypeRule},
 	} {
-		if !want(kind.typ) {
+		if !want(kind.typ) || !allowed(kind.dir) {
 			continue
 		}
 		files, err := markdownFiles(filepath.Join(src.Root, kind.dir))
@@ -315,7 +331,7 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 	}
 	// prompts/ is the legacy command form; only scan it when the source has no
 	// commands/ directory (otherwise both copies would collide and one renamed).
-	if want(domain.TypeCommand) && !exists(filepath.Join(src.Root, "commands")) {
+	if want(domain.TypeCommand) && allowed("prompts") && !exists(filepath.Join(src.Root, "commands")) {
 		files, err := markdownFiles(filepath.Join(src.Root, "prompts"))
 		if err != nil {
 			return nil, err
@@ -327,7 +343,7 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 		}
 	}
 	// Inline agents are stored as plain-text system prompts.
-	if want(domain.TypeAgent) {
+	if want(domain.TypeAgent) && allowed("prompts") {
 		files, err := filesWithExt(filepath.Join(src.Root, "prompts", "agents"), ".txt")
 		if err != nil {
 			return nil, err
@@ -337,13 +353,77 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 			add(newEntry(src, f, false, domain.TypeAgent, id, filepath.Base(f), nil))
 		}
 	}
-	if want(domain.TypeRule) && exists(filepath.Join(src.Root, "AGENTS.md")) {
+	if want(domain.TypeRule) && allowed("rules") {
+		groups, err := os.ReadDir(filepath.Join(src.Root, "rules"))
+		if err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
+		for _, g := range groups {
+			if !g.IsDir() {
+				continue
+			}
+			files, err := markdownFiles(filepath.Join(src.Root, "rules", g.Name()))
+			if err != nil {
+				return nil, err
+			}
+			for _, f := range files {
+				meta, _ := readMeta(f)
+				id := g.Name() + "-" + strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+				e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
+				e.categoryFix = "rules/" + g.Name()
+				add(e)
+			}
+		}
+	}
+	if want(domain.TypeRule) && allowed("contexts") {
+		files, err := markdownFiles(filepath.Join(src.Root, "contexts"))
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			meta, _ := readMeta(f)
+			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+			e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
+			e.categoryFix = "contexts"
+			add(e)
+		}
+	}
+	if want(domain.TypeWorkflow) && allowed("workflows") {
+		files, err := filesWithExt(filepath.Join(src.Root, "workflows"), ".js")
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+			e := newEntry(src, f, false, domain.TypeWorkflow, id, filepath.Base(f), nil)
+			e.categoryFix = "workflows"
+			e.keepName = true
+			add(e)
+		}
+	}
+	if want(domain.TypeAutomation) && allowed("mcp-configs") {
+		files, err := filesWithExt(filepath.Join(src.Root, "mcp-configs"), ".json")
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+			e := newEntry(src, f, false, domain.TypeAutomation, id, filepath.Base(f), nil)
+			e.categoryFix = "mcp"
+			e.keepName = true
+			add(e)
+		}
+	}
+	if want(domain.TypeRule) && allowed("AGENTS.md") && exists(filepath.Join(src.Root, "AGENTS.md")) {
 		f := filepath.Join(src.Root, "AGENTS.md")
 		meta, _ := readMeta(f)
 		add(newEntry(src, f, false, domain.TypeRule, src.Name+"-agents-md", "AGENTS.md", meta))
 	}
 	if want(domain.TypeAutomation) {
 		for _, dir := range []string{"hooks", "plugins"} {
+			if !allowed(dir) {
+				continue
+			}
 			path := filepath.Join(src.Root, dir)
 			if !exists(path) {
 				continue
@@ -351,7 +431,7 @@ func scanSource(src Source, only map[domain.ResourceType]bool) ([]entry, error) 
 			add(entry{sourceName: src.Name, root: src.Root, path: path, isDir: true, typ: domain.TypeAutomation, rawID: dir})
 		}
 	}
-	if want(domain.TypeWorkflow) && exists(filepath.Join(src.Root, "WORKFLOW-GUIDE.md")) {
+	if want(domain.TypeWorkflow) && allowed("WORKFLOW-GUIDE.md") && exists(filepath.Join(src.Root, "WORKFLOW-GUIDE.md")) {
 		f := filepath.Join(src.Root, "WORKFLOW-GUIDE.md")
 		meta, _ := readMeta(f)
 		add(newEntry(src, f, false, domain.TypeWorkflow, src.Name+"-workflow", "WORKFLOW-GUIDE.md", meta))
@@ -609,16 +689,6 @@ func writeEntry(outputDir string, e entry, tracked trackedFile) ([]string, strin
 	if err := fsx.WriteFile(resourceDir, manifestName, manifestData, 0o644); err != nil {
 		return nil, "", err
 	}
-	sourceData, err := yaml.Marshal(map[string]string{
-		"catalog": e.sourceName,
-		"path":    filepath.ToSlash(relTo(e.root, e.path)),
-	})
-	if err != nil {
-		return nil, "", err
-	}
-	if err := fsx.WriteFile(resourceDir, sourceName, sourceData, 0o644); err != nil {
-		return nil, "", err
-	}
 	return written, "", nil
 }
 
@@ -627,6 +697,10 @@ func writeEntry(outputDir string, e entry, tracked trackedFile) ([]string, strin
 func sourceFiles(e entry) (map[string]string, string, error) {
 	sources := map[string]string{}
 	if !e.isDir {
+		if e.keepName {
+			sources[e.bodyName] = e.path
+			return sources, e.bodyName, nil
+		}
 		target := normalizeID(strings.TrimSuffix(e.bodyName, filepath.Ext(e.bodyName)))
 		if target == "" {
 			target = e.id

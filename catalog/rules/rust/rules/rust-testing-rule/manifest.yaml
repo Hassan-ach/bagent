@@ -1,0 +1,19 @@
+id: rust-testing-rule
+name: Rust Testing Rule
+version: 0.1.0
+type: rule
+category: rules/rust
+description: Imported rule from ecc
+tags:
+    - ecc
+    - rule
+    - rules
+    - rust
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - testing.md

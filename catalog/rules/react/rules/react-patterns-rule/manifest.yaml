@@ -1,0 +1,19 @@
+id: react-patterns-rule
+name: React Patterns Rule
+version: 0.1.0
+type: rule
+category: rules/react
+description: Imported rule from ecc
+tags:
+    - ecc
+    - react
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

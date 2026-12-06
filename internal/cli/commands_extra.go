@@ -286,6 +286,7 @@ func newSeedCommand() *cobra.Command {
 			}
 			report, err := bulk.Run(bulk.Options{
 				Sources: sources, OutputDir: a.CatalogDir, Only: only,
+				Paths:  stringSliceFlag(cmd, "paths"),
 				DryRun: !boolFlag(cmd, "yes"),
 			})
 			if err != nil {
@@ -296,7 +297,8 @@ func newSeedCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringSlice("source", nil, "source in name=path form (repeatable)")
-	cmd.Flags().StringSlice("only", nil, "limit to resource types: skills, agents, commands, rules, workflows")
+	cmd.Flags().StringSlice("only", nil, "limit to resource types: skills, agents, commands, rules, workflows, automations")
+	cmd.Flags().StringSlice("paths", nil, "limit to top-level source directories (rules, contexts, workflows, mcp-configs, skills, agents, commands, prompts, instructions, hooks, plugins)")
 	cmd.Flags().Bool("yes", false, "write the imported resources")
 	return cmd
 }

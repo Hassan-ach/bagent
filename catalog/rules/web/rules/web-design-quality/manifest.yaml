@@ -1,0 +1,19 @@
+id: web-design-quality
+name: Web Design Quality
+version: 0.1.0
+type: rule
+category: rules/web
+description: Imported rule from ecc
+tags:
+    - ecc
+    - rule
+    - rules
+    - web
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - design-quality.md

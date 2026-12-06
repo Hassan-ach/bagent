@@ -1,0 +1,19 @@
+id: nuxt-patterns
+name: Nuxt Patterns
+version: 0.1.0
+type: rule
+category: rules/nuxt
+description: Imported rule from ecc
+tags:
+    - ecc
+    - nuxt
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

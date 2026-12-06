@@ -1,0 +1,19 @@
+id: csharp-security
+name: Csharp Security
+version: 0.1.0
+type: rule
+category: rules/csharp
+description: Imported rule from ecc
+tags:
+    - csharp
+    - ecc
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - security.md

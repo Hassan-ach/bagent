@@ -1,0 +1,19 @@
+id: typescript-security
+name: Typescript Security
+version: 0.1.0
+type: rule
+category: rules/typescript
+description: Imported rule from ecc
+tags:
+    - ecc
+    - rule
+    - rules
+    - typescript
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - security.md

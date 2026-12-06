@@ -1,0 +1,19 @@
+id: kotlin-hooks
+name: Kotlin Hooks
+version: 0.1.0
+type: rule
+category: rules/kotlin
+description: Imported rule from ecc
+tags:
+    - ecc
+    - kotlin
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - hooks.md

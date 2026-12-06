@@ -1,0 +1,19 @@
+id: java-testing
+name: Java Testing
+version: 0.1.0
+type: rule
+category: rules/java
+description: Imported rule from ecc
+tags:
+    - ecc
+    - java
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - testing.md

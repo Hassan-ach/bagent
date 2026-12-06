@@ -1,0 +1,19 @@
+id: cpp-hooks
+name: Cpp Hooks
+version: 0.1.0
+type: rule
+category: rules/cpp
+description: Imported rule from ecc
+tags:
+    - cpp
+    - ecc
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - hooks.md

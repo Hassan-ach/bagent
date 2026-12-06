@@ -1,0 +1,19 @@
+id: nuxt-testing
+name: Nuxt Testing
+version: 0.1.0
+type: rule
+category: rules/nuxt
+description: Imported rule from ecc
+tags:
+    - ecc
+    - nuxt
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - testing.md

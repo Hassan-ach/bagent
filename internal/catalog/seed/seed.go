@@ -597,19 +597,13 @@ func Run(opts SeedOptions) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("seed: %s: %w", spec.ID, err)
 		}
-		sourceYAML, err := yaml.Marshal(sourceFile{
-			Catalog: spec.Source.Root, Path: relSource, URL: "", Revision: "",
-		})
-		if err != nil {
-			return nil, fmt.Errorf("seed: %s: marshal source: %w", spec.ID, err)
-		}
 		dir := filepath.ToSlash(filepath.Join(
 			filepath.FromSlash(spec.Category), spec.Type.Plural(), spec.ID,
 		))
 		// Preflight: a resource whose target is occupied by an unrelated file
 		// is skipped as a whole rather than written partially.
 		occupied := false
-		for _, name := range []string{"manifest.yaml", bodyName, "source.yaml"} {
+		for _, name := range []string{"manifest.yaml", bodyName} {
 			rel := dir + "/" + name
 			if _, statErr := os.Stat(filepath.Join(opts.OutputDir, filepath.FromSlash(rel))); statErr == nil && !tracked[rel] {
 				occupied = true
@@ -627,11 +621,7 @@ func Run(opts SeedOptions) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		okSource, err := writeManaged(opts.OutputDir, dir+"/source.yaml", sourceYAML, tracked)
-		if err != nil {
-			return nil, err
-		}
-		if okManifest && okBody && okSource && !seen[spec.ID] {
+		if okManifest && okBody && !seen[spec.ID] {
 			seen[spec.ID] = true
 			written = append(written, spec.ID)
 		}

@@ -1,0 +1,19 @@
+id: swift-testing
+name: Swift Testing
+version: 0.1.0
+type: rule
+category: rules/swift
+description: Imported rule from ecc
+tags:
+    - ecc
+    - rule
+    - rules
+    - swift
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - testing.md

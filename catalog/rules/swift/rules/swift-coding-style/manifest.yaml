@@ -1,0 +1,19 @@
+id: swift-coding-style
+name: Swift Coding Style
+version: 0.1.0
+type: rule
+category: rules/swift
+description: Imported rule from ecc
+tags:
+    - ecc
+    - rule
+    - rules
+    - swift
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - coding-style.md

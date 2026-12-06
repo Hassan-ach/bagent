@@ -553,6 +553,27 @@
       "source": "opencode",
       "type": "skill"
     },
+    "contexts/rules/dev": {
+      "files": [
+        "dev.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "contexts/rules/research": {
+      "files": [
+        "research.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "contexts/rules/review-rule": {
+      "files": [
+        "review.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
     "databases/agents/database-reviewer": {
       "files": [
         "database-reviewer.md"
@@ -1696,6 +1717,14 @@
         "SKILL.md"
       ],
       "source": "opencode",
+      "type": "skill"
+    },
+    "engineering/skills/ecc-conventions": {
+      "files": [
+        "SKILL.md",
+        "agents/openai.yaml"
+      ],
+      "source": "ecc-agents",
       "type": "skill"
     },
     "engineering/skills/ecc-guide": {
@@ -4099,6 +4128,13 @@
       "source": "opencode",
       "type": "skill"
     },
+    "mcp/automations/mcp-servers": {
+      "files": [
+        "mcp-servers.json"
+      ],
+      "source": "ecc",
+      "type": "automation"
+    },
     "planning/agents/gan-planner": {
       "files": [
         "gan-planner.md"
@@ -4260,6 +4296,853 @@
       ],
       "source": "pi",
       "type": "skill"
+    },
+    "rules/angular/rules/angular-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/angular/rules/angular-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/angular/rules/angular-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/angular/rules/angular-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/angular/rules/angular-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/arkts/rules/arkts-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/arkts/rules/arkts-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/arkts/rules/arkts-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/arkts/rules/arkts-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/arkts/rules/arkts-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-agents": {
+      "files": [
+        "agents.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-code-review": {
+      "files": [
+        "code-review.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-development-workflow": {
+      "files": [
+        "development-workflow.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-git-workflow": {
+      "files": [
+        "git-workflow.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-performance": {
+      "files": [
+        "performance.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/common/rules/common-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/cpp/rules/cpp-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/cpp/rules/cpp-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/cpp/rules/cpp-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/cpp/rules/cpp-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/cpp/rules/cpp-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/csharp/rules/csharp-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/csharp/rules/csharp-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/csharp/rules/csharp-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/csharp/rules/csharp-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/csharp/rules/csharp-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/dart/rules/dart-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/dart/rules/dart-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/dart/rules/dart-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/dart/rules/dart-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/dart/rules/dart-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/fsharp/rules/fsharp-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/fsharp/rules/fsharp-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/fsharp/rules/fsharp-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/fsharp/rules/fsharp-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/fsharp/rules/fsharp-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/golang/rules/golang-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/golang/rules/golang-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/golang/rules/golang-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/golang/rules/golang-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/golang/rules/golang-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/java/rules/java-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/java/rules/java-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/java/rules/java-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/java/rules/java-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/java/rules/java-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/kotlin/rules/kotlin-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/kotlin/rules/kotlin-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/kotlin/rules/kotlin-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/kotlin/rules/kotlin-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/kotlin/rules/kotlin-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/nuxt/rules/nuxt-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/nuxt/rules/nuxt-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/nuxt/rules/nuxt-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/nuxt/rules/nuxt-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/nuxt/rules/nuxt-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/perl/rules/perl-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/perl/rules/perl-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/perl/rules/perl-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/perl/rules/perl-security-rule": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/perl/rules/perl-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/php/rules/php-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/php/rules/php-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/php/rules/php-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/php/rules/php-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/php/rules/php-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/python/rules/python-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/python/rules/python-fastapi": {
+      "files": [
+        "fastapi.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/python/rules/python-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/python/rules/python-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/python/rules/python-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/python/rules/python-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-accessibility": {
+      "files": [
+        "accessibility.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-performance": {
+      "files": [
+        "performance.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-production-readiness": {
+      "files": [
+        "production-readiness.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react-native/rules/react-native-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react/rules/react-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react/rules/react-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react/rules/react-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react/rules/react-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/react/rules/react-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/ruby/rules/ruby-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/ruby/rules/ruby-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/ruby/rules/ruby-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/ruby/rules/ruby-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/ruby/rules/ruby-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/rust/rules/rust-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/rust/rules/rust-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/rust/rules/rust-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/rust/rules/rust-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/rust/rules/rust-testing-rule": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/swift/rules/swift-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/swift/rules/swift-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/swift/rules/swift-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/swift/rules/swift-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/swift/rules/swift-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/typescript/rules/typescript-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/typescript/rules/typescript-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/typescript/rules/typescript-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/typescript/rules/typescript-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/typescript/rules/typescript-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/vue/rules/vue-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/vue/rules/vue-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/vue/rules/vue-patterns-rule": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/vue/rules/vue-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/vue/rules/vue-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-coding-style": {
+      "files": [
+        "coding-style.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-design-quality": {
+      "files": [
+        "design-quality.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-hooks": {
+      "files": [
+        "hooks.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-patterns": {
+      "files": [
+        "patterns.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-performance": {
+      "files": [
+        "performance.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-security": {
+      "files": [
+        "security.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
+    },
+    "rules/web/rules/web-testing": {
+      "files": [
+        "testing.md"
+      ],
+      "source": "ecc",
+      "type": "rule"
     },
     "security/agents/security-reviewer": {
       "files": [
@@ -4489,6 +5372,13 @@
       ],
       "source": "opencode",
       "type": "skill"
+    },
+    "workflows/workflows/orch-review-workflow": {
+      "files": [
+        "orch-review.workflow.js"
+      ],
+      "source": "ecc",
+      "type": "workflow"
     }
   }
 }

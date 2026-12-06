@@ -2,3 +2,8 @@ bin/
 coverage.out
 *.test
 .DS_Store
+
+# external reference repositories (never tracked)
+reference/
+ref/
+ECC/

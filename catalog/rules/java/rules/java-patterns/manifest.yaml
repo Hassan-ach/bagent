@@ -1,0 +1,19 @@
+id: java-patterns
+name: Java Patterns
+version: 0.1.0
+type: rule
+category: rules/java
+description: Imported rule from ecc
+tags:
+    - ecc
+    - java
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

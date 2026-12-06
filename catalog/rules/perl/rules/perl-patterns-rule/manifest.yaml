@@ -1,0 +1,19 @@
+id: perl-patterns-rule
+name: Perl Patterns Rule
+version: 0.1.0
+type: rule
+category: rules/perl
+description: Imported rule from ecc
+tags:
+    - ecc
+    - perl
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

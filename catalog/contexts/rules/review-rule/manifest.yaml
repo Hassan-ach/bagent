@@ -1,0 +1,18 @@
+id: review-rule
+name: Review Rule
+version: 0.1.0
+type: rule
+category: contexts
+description: Imported rule from ecc
+tags:
+    - contexts
+    - ecc
+    - rule
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - review.md

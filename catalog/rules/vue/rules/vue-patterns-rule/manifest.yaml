@@ -1,0 +1,19 @@
+id: vue-patterns-rule
+name: Vue Patterns Rule
+version: 0.1.0
+type: rule
+category: rules/vue
+description: Imported rule from ecc
+tags:
+    - ecc
+    - rule
+    - rules
+    - vue
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

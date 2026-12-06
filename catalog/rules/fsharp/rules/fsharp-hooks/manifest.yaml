@@ -1,0 +1,19 @@
+id: fsharp-hooks
+name: Fsharp Hooks
+version: 0.1.0
+type: rule
+category: rules/fsharp
+description: Imported rule from ecc
+tags:
+    - ecc
+    - fsharp
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - hooks.md

@@ -1,0 +1,19 @@
+id: react-native-coding-style
+name: React Native Coding Style
+version: 0.1.0
+type: rule
+category: rules/react-native
+description: Imported rule from ecc
+tags:
+    - ecc
+    - react-native
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - coding-style.md

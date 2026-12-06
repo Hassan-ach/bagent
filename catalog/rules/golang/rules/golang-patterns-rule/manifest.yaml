@@ -1,0 +1,19 @@
+id: golang-patterns-rule
+name: Golang Patterns Rule
+version: 0.1.0
+type: rule
+category: rules/golang
+description: Imported rule from ecc
+tags:
+    - ecc
+    - golang
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - patterns.md

@@ -1,0 +1,19 @@
+id: golang-coding-style
+name: Golang Coding Style
+version: 0.1.0
+type: rule
+category: rules/golang
+description: Imported rule from ecc
+tags:
+    - ecc
+    - golang
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - coding-style.md

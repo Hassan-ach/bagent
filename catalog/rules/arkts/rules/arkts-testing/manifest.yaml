@@ -1,0 +1,19 @@
+id: arkts-testing
+name: Arkts Testing
+version: 0.1.0
+type: rule
+category: rules/arkts
+description: Imported rule from ecc
+tags:
+    - arkts
+    - ecc
+    - rule
+    - rules
+compatibility:
+    harnesses:
+        - name: ecc
+          strategy: degraded
+          features:
+            - frontmatter
+files:
+    - testing.md

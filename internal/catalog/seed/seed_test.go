@@ -251,7 +251,7 @@ func TestRunWritesLayoutAndValidManifests(t *testing.T) {
 		t.Errorf("written IDs not sorted: %v", written)
 	}
 
-	var manifests, bodies, sources int
+	var manifests, bodies int
 	err = filepath.Walk(opts.OutputDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -266,8 +266,6 @@ func TestRunWritesLayoutAndValidManifests(t *testing.T) {
 		switch info.Name() {
 		case "manifest.yaml":
 			manifests++
-		case "source.yaml":
-			sources++
 		case "SKILL.md":
 			bodies++
 		default:
@@ -280,9 +278,9 @@ func TestRunWritesLayoutAndValidManifests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("walk catalog: %v", err)
 	}
-	if manifests != len(Curated()) || bodies != len(Curated()) || sources != len(Curated()) {
-		t.Errorf("counts: manifests=%d bodies=%d sources=%d, want %d each",
-			manifests, bodies, sources, len(Curated()))
+	if manifests != len(Curated()) || bodies != len(Curated()) {
+		t.Errorf("counts: manifests=%d bodies=%d, want %d each",
+			manifests, bodies, len(Curated()))
 	}
 
 	for _, spec := range Curated() {
@@ -322,18 +320,6 @@ func TestRunWritesLayoutAndValidManifests(t *testing.T) {
 			if dep.Constraint != ">="+seedVersion {
 				t.Errorf("%s: dependency %s constraint %q", spec.ID, dep.ID, dep.Constraint)
 			}
-		}
-		dir := filepath.Join(opts.OutputDir, filepath.FromSlash(spec.Category), spec.Type.Plural(), spec.ID)
-		sourceData, err := os.ReadFile(filepath.Join(dir, "source.yaml"))
-		if err != nil {
-			t.Fatalf("read source.yaml for %s: %v", spec.ID, err)
-		}
-		var src sourceFile
-		if err := yaml.Unmarshal(sourceData, &src); err != nil {
-			t.Fatalf("unmarshal source.yaml for %s: %v", spec.ID, err)
-		}
-		if src.Catalog != spec.Source.Root || src.Path != filepath.ToSlash(filepath.Clean(spec.Source.Path)) {
-			t.Errorf("%s: unexpected provenance %+v", spec.ID, src)
 		}
 	}
 }
