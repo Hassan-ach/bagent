@@ -44,7 +44,7 @@ bagent init
 - **Lockfile** — `.agents/bagent.lock.json` (exact versions and SHA-256 per managed file)
 - **Harness-specific files** — e.g. `.cursor/`, `opencode.json`, `.mcp.json`, produced by adapters (one-way render from canonical resources)
 
-**Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`, or `generic` for many clients at once). Only **automations** (MCP servers, hooks) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere.
+**Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`, or `generic` for many clients at once). Only **automations** (MCP servers, hooks, plugins) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere. Details: [`docs/automations.md`](docs/automations.md).
 
 **Baseline & facets** — `catalog/baseline.yaml` lists resources included on every `init` unless you skip them (`--no-baseline` or uncheck in the UI). `catalog/facets.yaml` maps language and strategy names to catalog IDs for the init picker.
 

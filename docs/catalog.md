@@ -25,6 +25,8 @@ catalog/
 
 Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog.
 
+**Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add` and the right `--harness`. See [Automations (MCP, hooks, scripts)](automations.md).
+
 ```mermaid
 flowchart TD
   ROOT[catalog root] --> W[WalkDir]

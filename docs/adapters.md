@@ -62,25 +62,9 @@ If none specified, CLI defaults to `opencode`. When generating AGENTS.md, `agent
 
 ## Automations pipeline
 
-Package `internal/automation`:
+Markdown adapters (`agentsmd`, etc.) do not handle MCP or hooks. For `type: automation`, the installer calls **`automation.Render`** (see [Automations (MCP, hooks, scripts)](automations.md) for behavior, limitations, and examples).
 
-1. **Parse** canonical JSON/TS from automation resource files.
-2. Build.harness-neutral **`Bundle`** (MCP servers, hooks, plugins).
-3. **Render** to harness-specific paths and formats.
-
-```mermaid
-stateDiagram-v2
-  [*] --> CanonicalFiles
-  CanonicalFiles --> Bundle: Parse
-  Bundle --> Claude: Render(claude)
-  Bundle --> Cursor: Render(cursor)
-  Bundle --> Generic: Render(generic)
-  Claude --> [*]
-  Cursor --> [*]
-  Generic --> [*]
-```
-
-MCP transports: `stdio`, `http`, `sse`. Codex uses TOML sections `[mcp_servers.*]`; OpenCode uses `opencode.json` `mcp` block.
+Summary: parse JSON into a neutral `Bundle`, then emit harness-native MCP/hook files (and OpenCode plugins for `.ts`/`.js`). MCP transports: `stdio`, `http`, `sse`.
 
 ## JSON deep merge
 
@@ -96,10 +80,6 @@ Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `de
 
 `agentsmd` groups installed resources by `manifest.category`, lists type, id, description, and relative path under `.agents/`. A managed banner comment marks the file as tool-owned.
 
-## OpenCode hooks note
-
-OpenCode hook execution often requires a **plugin** runtime; bagent may install hook definitions under `.opencode/hooks/` with README guidance rather than assuming in-process hooks.
-
 ## Adding a new adapter
 
 1. Create `internal/adapters/<name>/adapter.go` implementing `Name`, `Capabilities`, `Render`.
@@ -109,6 +89,7 @@ OpenCode hook execution often requires a **plugin** runtime; bagent may install 
 
 ## Related reading
 
+- [Automations (MCP, hooks, scripts)](automations.md) — user-facing detail
 - [Philosophy](philosophy.md) — canonical-first
 - [Installation pipeline](installation.md) — when render runs
 - [Architecture](architecture.md)

@@ -11,7 +11,7 @@ All cross-cutting types live in `internal/domain`. They describe **what** gets i
 | `command` | Slash/command markdown | No |
 | `rule` | Rule markdown | No |
 | `workflow` | Workflow markdown / script | No |
-| `automation` | MCP JSON, hook TS/JSON, plugins | Yes (rendered) |
+| `automation` | MCP JSON, hook TS/JSON, plugins | Yes (rendered) — see [Automations](automations.md) |
 
 ```mermaid
 classDiagram

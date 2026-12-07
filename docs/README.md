@@ -12,7 +12,8 @@ This directory is the detailed reference for **bagent** (Universal Agent Toolkit
 | [Catalog](catalog.md) | Layout, facets, baseline, search, validation |
 | [Installation pipeline](installation.md) | Resolver, installer, conflicts, hashing |
 | [Lifecycle](lifecycle.md) | `update`, `sync`, `doctor`, removal rules |
-| [Harness adapters](adapters.md) | Rendering, automations, `generic` vs native |
+| [Harness adapters](adapters.md) | Rendering, `generic` vs native adapters |
+| [Automations (MCP, hooks, scripts)](automations.md) | MCP servers, hooks, plugins, limits, `add` examples |
 | [CLI & UX](cli.md) | Commands, TUI, flags, config |
 | [Development](development.md) | Build, test, seed, extending the tool |
 
@@ -53,6 +54,6 @@ flowchart TB
 
 ## Audience
 
-- **Project users** — [CLI & UX](cli.md), [Catalog](catalog.md) (facets/baseline), [Philosophy](philosophy.md) (mental model).
+- **Project users** — [CLI & UX](cli.md), [Catalog](catalog.md) (facets/baseline), [Automations](automations.md) (MCP/hooks), [Philosophy](philosophy.md) (mental model).
 - **Contributors** — [Architecture](architecture.md), [Installation](installation.md), [Adapters](adapters.md), [Development](development.md).
 - **Catalog authors** — [Data model](data-model.md), [Catalog](catalog.md), schemas in [`../schemas/`](../schemas/).
