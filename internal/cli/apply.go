@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/app"
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/tui"
+	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/tui"
 	"github.com/spf13/cobra"
 )
 

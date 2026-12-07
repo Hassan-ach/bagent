@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // Kind classifies an automation bundle.

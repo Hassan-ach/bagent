@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // MemoryCatalog is an in-memory catalog used by applications and tests.

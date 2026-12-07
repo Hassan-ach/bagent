@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/adapters"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/adapters"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // Adapter renders all resource types into one AGENTS.md routing document.

@@ -1,4 +1,4 @@
-module github.com/bagi/bagent
+module github.com/Hassan-ach/bagent
 
 go 1.23
 

@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bagi/bagent/internal/adapters"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/adapters"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // Adapter renders rules as .mdc files and skills as documentation-only files.

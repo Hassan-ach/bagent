@@ -7,13 +7,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/app"
-	"github.com/bagi/bagent/internal/detect"
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/profile"
-	"github.com/bagi/bagent/internal/search"
-	"github.com/bagi/bagent/internal/setup"
-	"github.com/bagi/bagent/internal/tui"
+	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/detect"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/profile"
+	"github.com/Hassan-ach/bagent/internal/search"
+	"github.com/Hassan-ach/bagent/internal/setup"
+	"github.com/Hassan-ach/bagent/internal/tui"
 	"github.com/spf13/cobra"
 )
 

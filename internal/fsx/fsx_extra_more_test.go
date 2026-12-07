@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 func TestWriteFileFailsWhenParentIsAFile(t *testing.T) {

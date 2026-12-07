@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 func writeResource(t *testing.T, root, id, category string, typ domain.ResourceType) {

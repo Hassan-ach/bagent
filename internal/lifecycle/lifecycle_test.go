@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bagi/bagent/internal/catalog"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/catalog"
+	"github.com/Hassan-ach/bagent/internal/domain"
 	"gopkg.in/yaml.v3"
 )
 

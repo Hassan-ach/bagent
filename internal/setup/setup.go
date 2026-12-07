@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bagi/bagent/internal/search"
+	"github.com/Hassan-ach/bagent/internal/search"
 	"gopkg.in/yaml.v3"
 )
 

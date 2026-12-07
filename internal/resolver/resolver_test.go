@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/bagi/bagent/internal/catalog"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/catalog"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 func res(id, version string, deps ...domain.Dependency) domain.Resource {

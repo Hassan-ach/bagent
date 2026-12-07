@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/fsx"
-	"github.com/bagi/bagent/internal/hash"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/fsx"
+	"github.com/Hassan-ach/bagent/internal/hash"
 	"gopkg.in/yaml.v3"
 )
 

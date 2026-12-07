@@ -12,10 +12,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/bagi/bagent/internal/app"
-	"github.com/bagi/bagent/internal/config"
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/config"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/spf13/cobra"
 )
 

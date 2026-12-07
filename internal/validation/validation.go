@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/semver"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
 // Manifest validates a single manifest and returns all discovered problems.

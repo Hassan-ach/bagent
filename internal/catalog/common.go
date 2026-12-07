@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/semver"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
 func matchVersion(r domain.Resource, constraint string) (domain.Resource, error) {

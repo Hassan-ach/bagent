@@ -19,8 +19,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/fsx"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/fsx"
 	"gopkg.in/yaml.v3"
 )
 

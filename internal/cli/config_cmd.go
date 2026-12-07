@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bagi/bagent/internal/config"
+	"github.com/Hassan-ach/bagent/internal/config"
 	"github.com/spf13/cobra"
 )
 

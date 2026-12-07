@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
 // FSCatalog loads canonical resources from a catalog directory tree.

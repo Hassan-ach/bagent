@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bagi/bagent/internal/adapters/agentsmd"
-	"github.com/bagi/bagent/internal/config"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
+	"github.com/Hassan-ach/bagent/internal/config"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 func TestConfigShowMissing(t *testing.T) {

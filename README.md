@@ -13,7 +13,7 @@
 ## Install
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/Hassan-ach/bagent
 cd bagent
 make build          # produces bin/bagent and bin/bgt
 ```

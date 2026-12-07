@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/bagi/bagent/internal/catalog"
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/installer"
-	"github.com/bagi/bagent/internal/lifecycle"
-	"github.com/bagi/bagent/internal/resolver"
+	"github.com/Hassan-ach/bagent/internal/catalog"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/installer"
+	"github.com/Hassan-ach/bagent/internal/lifecycle"
+	"github.com/Hassan-ach/bagent/internal/resolver"
 )
 
 // Registry is a small in-process adapter registry.

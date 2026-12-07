@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bagi/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
 var (

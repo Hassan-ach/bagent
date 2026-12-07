@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bagi/bagent/internal/adapters"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/adapters"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // Adapter renders rules and skills natively as AGENTS.md sections. Other types

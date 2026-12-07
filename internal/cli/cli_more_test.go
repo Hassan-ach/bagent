@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bagi/bagent/internal/adapters/agentsmd"
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/profile"
+	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/profile"
 )
 
 // runCLIAt runs the CLI with explicit --dir and --catalog flags so tests never

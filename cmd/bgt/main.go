@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/bagi/bagent/internal/bootstrap"
-	"github.com/bagi/bagent/internal/cli"
+	"github.com/Hassan-ach/bagent/internal/bootstrap"
+	"github.com/Hassan-ach/bagent/internal/cli"
 )
 
 func main() {

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // ErrInvalidAdapter reports a malformed adapter registration.

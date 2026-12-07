@@ -3,13 +3,13 @@
 package bootstrap
 
 import (
-	"github.com/bagi/bagent/internal/adapters/agentsmd"
-	"github.com/bagi/bagent/internal/adapters/claude"
-	"github.com/bagi/bagent/internal/adapters/codex"
-	"github.com/bagi/bagent/internal/adapters/cursor"
-	"github.com/bagi/bagent/internal/adapters/gemini"
-	"github.com/bagi/bagent/internal/adapters/opencode"
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
+	"github.com/Hassan-ach/bagent/internal/adapters/claude"
+	"github.com/Hassan-ach/bagent/internal/adapters/codex"
+	"github.com/Hassan-ach/bagent/internal/adapters/cursor"
+	"github.com/Hassan-ach/bagent/internal/adapters/gemini"
+	"github.com/Hassan-ach/bagent/internal/adapters/opencode"
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // Adapters returns all built-in harness adapters in deterministic order.

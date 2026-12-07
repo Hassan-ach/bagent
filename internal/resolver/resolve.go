@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/semver"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
 // Resolver implements domain.Resolver.

@@ -6,13 +6,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/catalog/bulk"
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/importer"
-	"github.com/bagi/bagent/internal/manifest"
-	"github.com/bagi/bagent/internal/profile"
-	"github.com/bagi/bagent/internal/search"
-	"github.com/bagi/bagent/internal/validation"
+	"github.com/Hassan-ach/bagent/internal/catalog/bulk"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/importer"
+	"github.com/Hassan-ach/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/profile"
+	"github.com/Hassan-ach/bagent/internal/search"
+	"github.com/Hassan-ach/bagent/internal/validation"
 	"github.com/spf13/cobra"
 )
 

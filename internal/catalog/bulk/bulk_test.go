@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
 func write(t *testing.T, path, content string) {

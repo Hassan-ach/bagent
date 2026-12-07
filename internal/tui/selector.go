@@ -9,7 +9,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/bagi/bagent/internal/search"
+	"github.com/Hassan-ach/bagent/internal/search"
 )
 
 // ErrAborted is returned when the user cancels a selector.

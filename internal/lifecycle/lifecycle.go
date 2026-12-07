@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/bagi/bagent/internal/domain"
-	"github.com/bagi/bagent/internal/hash"
-	"github.com/bagi/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/hash"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
 // IssueKind classifies a doctor finding.

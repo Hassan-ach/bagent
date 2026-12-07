@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bagi/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/domain"
 	"gopkg.in/yaml.v3"
 )
 
