@@ -19,6 +19,7 @@ var ErrAborted = errors.New("selection aborted")
 type Item struct {
 	ID       string
 	Label    string
+	Search   string // extra text matched by the filter but never displayed
 	Selected bool
 }
 
@@ -29,6 +30,12 @@ type Selector struct {
 	Height int  // visible rows, defaults to 15
 	Single bool // single choice: cursor is the answer, space is a no-op
 	Hint   string
+
+	// Prompt, when set, renders an editable input line (e.g. "search> ")
+	// instead of the default "filter: …" status line.
+	Prompt string
+	// Controls, when set, replaces the default key-hint line.
+	Controls string
 
 	filter string
 	cursor int
@@ -54,7 +61,7 @@ func (s *Selector) Cursor() int { return s.cursor }
 func (s *Selector) Visible() []int {
 	out := make([]int, 0, len(s.Items))
 	for i, item := range s.Items {
-		if s.filter == "" || search.Match(s.filter, item.ID, item.Label) {
+		if s.filter == "" || search.Match(s.filter, item.ID, item.Label, item.Search) {
 			out = append(out, i)
 		}
 	}
@@ -156,18 +163,25 @@ func (s *Selector) Render(w io.Writer) {
 	if s.Hint != "" {
 		fmt.Fprintf(&b, "%s\n", s.Hint)
 	}
-	if s.filter != "" {
+	switch {
+	case s.Prompt != "":
+		fmt.Fprintf(&b, "%s%s█  (%d match)\n", s.Prompt, s.filter, len(visible))
+	case s.filter != "":
 		fmt.Fprintf(&b, "filter: %s  (%d match)\n", s.filter, len(visible))
-	} else if s.Single {
+	case s.Single:
 		fmt.Fprintf(&b, "%d option(s)\n", len(visible))
-	} else {
+	default:
 		fmt.Fprintf(&b, "%d selected of %d\n", s.CountSelected(), len(s.Items))
 	}
-	action := "toggle"
-	if s.Single {
-		action = "select"
+	if s.Controls != "" {
+		fmt.Fprintf(&b, "%s\n\n", s.Controls)
+	} else {
+		action := "toggle"
+		if s.Single {
+			action = "select"
+		}
+		fmt.Fprintf(&b, "↑/↓ move · space %s · enter confirm · esc cancel\n\n", action)
 	}
-	fmt.Fprintf(&b, "↑/↓ move · space %s · enter confirm · esc cancel\n\n", action)
 	if len(visible) == 0 {
 		b.WriteString("  (no match)\n")
 		_, _ = io.WriteString(w, strings.ReplaceAll(b.String(), "\n", "\r\n"))

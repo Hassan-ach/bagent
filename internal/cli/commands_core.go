@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/bagi/bagent/internal/app"
 	"github.com/bagi/bagent/internal/detect"
 	"github.com/bagi/bagent/internal/domain"
 	"github.com/bagi/bagent/internal/profile"
@@ -162,17 +163,6 @@ func newInitCommand() *cobra.Command {
 			if len(ids) == 0 {
 				return fmt.Errorf("no resources selected")
 			}
-			installed, err := loadInstalled(a)
-			if err != nil {
-				return err
-			}
-			plan, err := a.Resolver.Resolve(cmd.Context(), ids, installed, a.Catalog)
-			if err != nil {
-				return err
-			}
-			if err := planText(cmd, a, plan); err != nil {
-				return err
-			}
 			harnesses := stringSliceFlag(cmd, "harness")
 			if len(harnessChoice) > 0 {
 				harnesses = harnessChoice
@@ -192,41 +182,7 @@ func newInitCommand() *cobra.Command {
 			for _, id := range ids {
 				cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
 			}
-			if !boolFlag(cmd, "yes") {
-				if tuiMode {
-					in := cmd.InOrStdin().(*os.File)
-					action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
-						{ID: "write", Label: "Write the files"},
-						{ID: "preview", Label: "Preview only (nothing written)"},
-						{ID: "cancel", Label: "Cancel"},
-					})
-					if err != nil {
-						if errors.Is(err, tui.ErrAborted) {
-							return nil
-						}
-						return err
-					}
-					switch action {
-					case "cancel":
-						return nil
-					case "preview":
-						out(cmd, "Preview only. Nothing was written.\n")
-						return nil
-					}
-				} else {
-					out(cmd, "Preview only. Re-run with --yes to apply.\n")
-					return nil
-				}
-			}
-			result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
-			if err != nil {
-				return err
-			}
-			out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
-			if containsString(harnesses, "agentsmd") || containsString(harnesses, "generic") {
-				out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
-			}
-			return nil
+			return previewAndApply(cmd, a, ids, cfg, tuiMode, boolFlag(cmd, "yes"))
 		},
 	}
 	cmd.Flags().StringSliceP("resource", "r", nil, "resource ID to install (repeatable)")
@@ -244,6 +200,57 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
 	cmd.Flags().String("baseline", "", "baseline file (default: <catalog>/baseline.yaml)")
 	return cmd
+}
+
+// previewAndApply resolves ids, previews the plan, asks what to do when
+// interactive, then installs. It is shared by add and interactive search.
+func previewAndApply(cmd *cobra.Command, a *app.App, ids []string, cfg domain.ProjectConfig, useTUI, assumeYes bool) error {
+	installed, err := loadInstalled(a)
+	if err != nil {
+		return err
+	}
+	plan, err := a.Resolver.Resolve(cmd.Context(), ids, installed, a.Catalog)
+	if err != nil {
+		return err
+	}
+	if err := planText(cmd, a, plan); err != nil {
+		return err
+	}
+	if !assumeYes {
+		if useTUI {
+			in := cmd.InOrStdin().(*os.File)
+			action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
+				{ID: "write", Label: "Write the files"},
+				{ID: "preview", Label: "Preview only (nothing written)"},
+				{ID: "cancel", Label: "Cancel"},
+			})
+			if err != nil {
+				if errors.Is(err, tui.ErrAborted) {
+					return nil
+				}
+				return err
+			}
+			switch action {
+			case "cancel":
+				return nil
+			case "preview":
+				out(cmd, "Preview only. Nothing was written.\n")
+				return nil
+			}
+		} else {
+			out(cmd, "Preview only. Re-run with --yes to apply.\n")
+			return nil
+		}
+	}
+	result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
+	if err != nil {
+		return err
+	}
+	out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
+	if containsString(cfg.Harnesses, "agentsmd") || containsString(cfg.Harnesses, "generic") {
+		out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
+	}
+	return nil
 }
 
 // namedItems builds selector items, checking those in selected.
@@ -544,15 +551,21 @@ func filterResources(resources []domain.Resource, q string) []domain.Resource {
 
 func newSearchCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "search <query>",
+		Use:   "search [query]",
 		Short: "Fuzzy-search the catalog",
-		Args:  cobra.ExactArgs(1),
+		Long: "With a query, prints ranked matches. Without a query in a terminal,\n" +
+			"opens a live search bar: type to filter, scroll to browse, and pick a\n" +
+			"resource to install.",
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := currentApp(cmd)
 			if err != nil {
 				return err
 			}
-			q := domain.Query{Text: args[0], Limit: 20}
+			q := domain.Query{Limit: 20}
+			if len(args) > 0 {
+				q.Text = args[0]
+			}
 			if typ := stringFlag(cmd, "type"); typ != "" {
 				parsed, err := domain.ParseResourceType(typ)
 				if err != nil {
@@ -562,6 +575,17 @@ func newSearchCommand() *cobra.Command {
 			}
 			q.Category = stringFlag(cmd, "category")
 			q.Tag = stringFlag(cmd, "tag")
+
+			if q.Text == "" {
+				if boolFlag(cmd, "json") {
+					return fmt.Errorf("search --json needs a query")
+				}
+				if !interactiveTTY(cmd) {
+					return fmt.Errorf("search needs a query when not attached to a terminal")
+				}
+				return interactiveSearch(cmd, a, q)
+			}
+
 			results, err := a.Catalog.Search(cmd.Context(), q)
 			if err != nil {
 				return err
@@ -589,6 +613,65 @@ func newSearchCommand() *cobra.Command {
 	cmd.Flags().String("category", "", "filter by category")
 	cmd.Flags().String("tag", "", "filter by tag")
 	return cmd
+}
+
+// interactiveSearch opens a live-filtering list of catalog resources and then
+// routes the chosen resource through the install/preview/cancel flow.
+func interactiveSearch(cmd *cobra.Command, a *app.App, q domain.Query) error {
+	filter := domain.ListFilter{Category: q.Category, Tag: q.Tag}
+	if len(q.Types) > 0 {
+		filter.Type = q.Types[0]
+	}
+	resources, err := a.Catalog.List(cmd.Context(), filter)
+	if err != nil {
+		return err
+	}
+	if len(resources) == 0 {
+		out(cmd, "Catalog is empty.\n")
+		return nil
+	}
+	installed := map[string]bool{}
+	if entries, err := loadInstalled(a); err == nil {
+		for _, e := range entries {
+			installed[e.ID] = true
+		}
+	}
+	sel := tui.NewSingle("Search catalog", catalogItems(resources, installed))
+	sel.Prompt = "search> "
+	sel.Controls = "type to filter · ↑/↓ scroll · enter select · esc cancel"
+	id, err := tui.RunSingle(cmd.InOrStdin().(*os.File), cmd.OutOrStdout(), sel)
+	if err != nil {
+		if errors.Is(err, tui.ErrAborted) {
+			return nil
+		}
+		return err
+	}
+	harnesses := []string{"opencode", "agentsmd"}
+	a.SetHarnesses(harnesses)
+	cfg := domain.ProjectConfig{
+		Version: 1, Project: baseName(a.Root), Harnesses: harnesses,
+		Conflict:  domain.ConflictFail,
+		Resources: []domain.SelectedResource{{ID: id, Direct: true}},
+	}
+	return previewAndApply(cmd, a, []string{id}, cfg, true, false)
+}
+
+// catalogItems converts catalog resources into selectable, searchable rows.
+func catalogItems(resources []domain.Resource, installed map[string]bool) []tui.Item {
+	items := make([]tui.Item, 0, len(resources))
+	for _, r := range resources {
+		m := r.Manifest
+		label := fmt.Sprintf("%-28s %-8s %s", m.ID, m.Type, m.Category)
+		if installed[m.ID] {
+			label += "  (installed)"
+		}
+		items = append(items, tui.Item{
+			ID:     m.ID,
+			Label:  label,
+			Search: strings.Join([]string{m.Name, m.Description, m.Category, string(m.Type), strings.Join(m.Tags, " ")}, " "),
+		})
+	}
+	return items
 }
 
 func resourcesToRows(resources []domain.Resource) []map[string]interface{} {

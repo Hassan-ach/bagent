@@ -17,7 +17,12 @@ func MultiSelect(in *os.File, out io.Writer, title string, items []Item) ([]stri
 
 // SingleSelect runs a single-choice list and returns the chosen ID.
 func SingleSelect(in *os.File, out io.Writer, title string, items []Item) (string, error) {
-	s := NewSingle(title, items)
+	return RunSingle(in, out, NewSingle(title, items))
+}
+
+// RunSingle runs a prepared single-choice selector and returns the chosen ID.
+// Callers use it to customise Prompt, Controls, or Height before drawing.
+func RunSingle(in *os.File, out io.Writer, s *Selector) (string, error) {
 	if err := runSelector(in, out, s); err != nil {
 		return "", err
 	}

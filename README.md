@@ -104,7 +104,7 @@ Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 |---|---|
 | `init` | Pick languages/strategies (interactive or flags), add the baseline, install |
 | `browse` | List catalog resources, grouped by category (`--search`, `--type`, `--category`) |
-| `search` | Fuzzy search with type/category/tag filters |
+| `search` | Fuzzy search with type/category/tag filters; run with no query in a terminal for a live search bar that installs the pick |
 | `add` / `remove` | Install or remove resources; dependents block removal |
 | `list` | Show installed resources and versions (`--search`, `--type`, `--category`) |
 | `update` | Preview and apply catalog version changes |

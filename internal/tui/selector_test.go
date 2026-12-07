@@ -159,6 +159,31 @@ func TestRenderFilterAndEmpty(t *testing.T) {
 	}
 }
 
+func TestSearchMetadataAndPrompt(t *testing.T) {
+	s := NewSingle("Search", []Item{
+		{ID: "alpha", Label: "alpha", Search: "Alpha Skill does zebra things"},
+		{ID: "beta", Label: "beta"},
+	})
+	s.Prompt = "search> "
+	s.Controls = "type to filter"
+	for _, k := range []string{"z", "e"} {
+		s.HandleKey(k)
+	}
+	visible := s.Visible()
+	if len(visible) != 1 || visible[0] != 0 {
+		t.Fatalf("visible = %v, want [0]", visible)
+	}
+	var buf bytes.Buffer
+	s.Render(&buf)
+	frame := StripANSI(buf.String())
+	if !strings.Contains(frame, "search> ze") || !strings.Contains(frame, "(1 match)") {
+		t.Fatalf("prompt frame:\n%s", frame)
+	}
+	if !strings.Contains(frame, "type to filter") {
+		t.Fatalf("custom controls missing:\n%s", frame)
+	}
+}
+
 func TestRenderUsesCarriageReturns(t *testing.T) {
 	s := New("Pick", items(3))
 	var buf bytes.Buffer

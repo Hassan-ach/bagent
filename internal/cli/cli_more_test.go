@@ -211,6 +211,30 @@ func TestSearchFiltersJSONAndNoMatches(t *testing.T) {
 	}
 }
 
+func TestCatalogItemsIncludeSearchMetadata(t *testing.T) {
+	res := []domain.Resource{{
+		Manifest: domain.Manifest{
+			ID: "alpha", Name: "Alpha Skill", Description: "does zebra things",
+			Category: "general", Type: domain.TypeSkill, Tags: []string{"go"},
+		},
+	}}
+	items := catalogItems(res, map[string]bool{"alpha": true})
+	if len(items) != 1 {
+		t.Fatalf("items = %d, want 1", len(items))
+	}
+	if items[0].ID != "alpha" {
+		t.Errorf("id = %q", items[0].ID)
+	}
+	if !strings.Contains(items[0].Label, "alpha") || !strings.Contains(items[0].Label, "installed") {
+		t.Errorf("label = %q", items[0].Label)
+	}
+	for _, want := range []string{"Alpha Skill", "zebra", "go"} {
+		if !strings.Contains(items[0].Search, want) {
+			t.Errorf("search metadata missing %q: %q", want, items[0].Search)
+		}
+	}
+}
+
 func TestListFiltersJSONAndEmpty(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
