@@ -421,19 +421,20 @@ func newListCommand() *cobra.Command {
 			}
 			rows := []map[string]interface{}{}
 			for _, e := range installed {
-				r, err := a.Catalog.Get(cmd.Context(), e.ID)
-				if err != nil {
+				rType, rCategory := "-", "-"
+				if r, err := a.Catalog.Get(cmd.Context(), e.ID); err == nil {
+					rType = string(r.Manifest.Type)
+					rCategory = r.Manifest.Category
+				}
+				if typ := stringFlag(cmd, "type"); typ != "" && rType != "-" && rType != strings.TrimSuffix(typ, "s") {
 					continue
 				}
-				if typ := stringFlag(cmd, "type"); typ != "" && string(r.Manifest.Type) != strings.TrimSuffix(typ, "s") {
-					continue
-				}
-				if cat := stringFlag(cmd, "category"); cat != "" && r.Manifest.Category != cat {
+				if cat := stringFlag(cmd, "category"); cat != "" && rCategory != "-" && rCategory != cat {
 					continue
 				}
 				rows = append(rows, map[string]interface{}{
-					"id": e.ID, "version": e.Version, "type": string(r.Manifest.Type),
-					"category": r.Manifest.Category, "direct": e.Direct,
+					"id": e.ID, "version": e.Version, "type": rType,
+					"category": rCategory, "direct": e.Direct,
 				})
 			}
 			if q := stringFlag(cmd, "search"); q != "" {
@@ -453,8 +454,15 @@ func newListCommand() *cobra.Command {
 				out(cmd, "No resources installed.\n")
 				return nil
 			}
+			unknown := 0
 			for _, row := range rows {
+				if row["type"] == "-" {
+					unknown++
+				}
 				out(cmd, "%-28s %-9s %-8s %s\n", row["id"], row["version"], row["type"], row["category"])
+			}
+			if unknown > 0 {
+				out(cmd, "Note: %d resource(s) missing catalog metadata; pass --catalog to show type/category.\n", unknown)
 			}
 			return nil
 		},

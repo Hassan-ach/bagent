@@ -9,8 +9,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/bagi/bagent/internal/app"
+	"github.com/bagi/bagent/internal/config"
 	"github.com/bagi/bagent/internal/domain"
 	"github.com/bagi/bagent/internal/manifest"
 	"github.com/spf13/cobra"
@@ -34,15 +36,28 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 		SilenceErrors: true,
 		Version:       Version,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			// config commands manage config itself and must not depend on catalog resolution.
+			if isConfigCommand(cmd) {
+				return nil
+			}
 			dir, _ := cmd.Flags().GetString("dir")
-			cat, _ := cmd.Flags().GetString("catalog")
 			if dir == "" {
 				dir = "."
 			}
-			if cat == "" {
-				cat = filepath.Join(dir, "catalog")
+			cfgPath, _ := cmd.Flags().GetString("config")
+			if cfgPath == "" {
+				cfgPath = config.Path()
 			}
-			a, err := app.New(dir, cat, adapters...)
+			userCfg, err := config.LoadPath(cfgPath)
+			if err != nil {
+				return err
+			}
+			cat, _ := cmd.Flags().GetString("catalog")
+			resolvedCat, err := resolveCatalog(dir, cat, userCfg)
+			if err != nil {
+				return err
+			}
+			a, err := app.New(dir, resolvedCat, adapters...)
 			if err != nil {
 				return err
 			}
@@ -50,15 +65,16 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			return nil
 		},
 	}
-	root.PersistentFlags().String("dir", ".", "project root directory")
-	root.PersistentFlags().String("catalog", "", "catalog directory (defaults to <dir>/catalog)")
+	root.PersistentFlags().String("dir", ".", "project root directory (defaults to current directory)")
+	root.PersistentFlags().String("catalog", "", "catalog source path or configured name (default: config catalog, then <dir>/catalog)")
+	root.PersistentFlags().String("config", "", "config file path (default: $BAGENT_CONFIG or user config dir)")
 	root.PersistentFlags().String("profiles-dir", "profiles", "profiles directory")
 	root.PersistentFlags().Bool("json", false, "emit machine-readable JSON where supported")
 	root.AddCommand(
 		newInitCommand(), newBrowseCommand(), newSearchCommand(), newAddCommand(),
 		newRemoveCommand(), newListCommand(), newUpdateCommand(), newSyncCommand(),
 		newDoctorCommand(), newProfileCommand(), newExportCommand(), newImportCommand(),
-		newSeedCommand(), newValidateCommand(),
+		newSeedCommand(), newValidateCommand(), newConfigCommand(),
 	)
 	return root
 }
@@ -107,6 +123,44 @@ func loadConfig(a *app.App) (domain.ProjectConfig, error) {
 
 func loadInstalled(a *app.App) ([]domain.InstalledEntry, error) {
 	return manifest.LoadInstalled(filepath.Join(a.Root, agentsDir, manifest.InstalledFile))
+}
+
+// resolveCatalog picks the catalog source. Precedence:
+//  1. --catalog flag (explicit path)
+//  2. BAGENT_CATALOG env / config.catalog
+//  3. <dir>/catalog (project-local default)
+func resolveCatalog(projectDir, flag string, cfg config.Config) (string, error) {
+	flag = strings.TrimSpace(flag)
+	if flag != "" {
+		return configExpandPath(flag), nil
+	}
+	if p, ok, err := cfg.ResolveCatalogPath(); err != nil {
+		return "", err
+	} else if ok {
+		return p, nil
+	}
+	return filepath.Join(projectDir, "catalog"), nil
+}
+
+func isConfigCommand(cmd *cobra.Command) bool {
+	for c := cmd; c != nil; c = c.Parent() {
+		if c.Name() == "config" {
+			return true
+		}
+	}
+	return false
+}
+
+func configExpandPath(p string) string {
+	if p == "~" {
+		home, _ := os.UserHomeDir()
+		return home
+	}
+	if strings.HasPrefix(p, "~/") {
+		home, _ := os.UserHomeDir()
+		return filepath.Join(home, p[2:])
+	}
+	return p
 }
 
 func selectedIDs(cfg domain.ProjectConfig) []string {

@@ -12,8 +12,18 @@
 
 ```bash
 make build
-./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init
+
+# one-time: point bagent at your catalog (stored in user config)
+./bin/bagent config set-catalog ~/bagent/catalog
+
+# then from any project
+cd ./my-project
+bagent init
 ```
+
+`bagent` reads config from `$BAGENT_CONFIG` or the user config dir
+(`~/.config/bagent/config.yaml` on Linux). Catalog precedence is:
+`--catalog` flag > `BAGENT_CATALOG` / configured default > `<dir>/catalog`.
 
 In a terminal `init` opens an interactive selector: arrow keys scroll, space
 checks/unchecks, typing filters the list, enter confirms and esc cancels.

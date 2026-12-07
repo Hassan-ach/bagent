@@ -1,0 +1,123 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/bagi/bagent/internal/adapters/agentsmd"
+	"github.com/bagi/bagent/internal/config"
+	"github.com/bagi/bagent/internal/domain"
+)
+
+func TestConfigShowMissing(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	out, err := runCLIWithConfig(t, dir, cfgPath, "config", "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "catalog: (not set; defaults to <dir>/catalog)") {
+		t.Fatalf("out:\n%s", out)
+	}
+}
+
+func TestConfigSetLocalCatalogAndShow(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	catDir := filepath.Join(dir, "mycatalog")
+	out, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", catDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "Saved catalog config") {
+		t.Fatalf("out:\n%s", out)
+	}
+	out, err = runCLIWithConfig(t, dir, cfgPath, "config", "show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "catalog.kind: local") || !strings.Contains(out, catDir) {
+		t.Fatalf("out:\n%s", out)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Catalog.Path != catDir || cfg.Catalog.Kind != config.KindLocal {
+		t.Fatalf("cfg: %+v", cfg)
+	}
+}
+
+func TestConfigSetGitHubCatalogReserved(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	out, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", "github:acme/catalog@main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "not resolved yet") {
+		t.Fatalf("out:\n%s", out)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Catalog.Kind != config.KindGitHub || cfg.Catalog.Repo != "acme/catalog" || cfg.Catalog.Ref != "main" {
+		t.Fatalf("cfg: %+v", cfg)
+	}
+}
+
+func TestConfigCatalogUsedByDefault(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
+	// Point config at the catalog and run list/init from a project dir that has no catalog.
+	project := t.TempDir()
+	if _, err := runCLIWithConfig(t, project, cfgPath, "config", "set-catalog", filepath.Join(dir, "catalog")); err != nil {
+		t.Fatal(err)
+	}
+	// init uses the configured catalog without --catalog
+	if out, err := runCLIWithConfig(t, project, cfgPath, "init", "--resource", "skill-a", "--harness", "opencode", "--yes", "--no-detect"); err != nil {
+		t.Fatalf("init: %v\n%s", err, out)
+	}
+	out, err := runCLIWithConfig(t, project, cfgPath, "list")
+	if err != nil {
+		t.Fatalf("list: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "skill-a") || !strings.Contains(out, "skill") {
+		t.Fatalf("list should resolve type via configured catalog:\n%s", out)
+	}
+}
+
+func TestCatalogFlagOverridesConfig(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	// Configure a broken catalog path.
+	if err := config.Save(cfgPath, config.Config{Version: 1, Catalog: config.CatalogSource{Kind: config.KindLocal, Path: filepath.Join(dir, "missing")}}); err != nil {
+		t.Fatal(err)
+	}
+	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
+	// Explicit --catalog should win.
+	project := t.TempDir()
+	out, err := runCLIWithConfig(t, project, cfgPath, "--catalog", filepath.Join(dir, "catalog"), "init", "--resource", "skill-a", "--harness", "opencode", "--yes", "--no-detect")
+	if err != nil {
+		t.Fatalf("init with --catalog override: %v\n%s", err, out)
+	}
+}
+
+func runCLIWithConfig(t *testing.T, dir, cfgPath string, args ...string) (string, error) {
+	t.Helper()
+	// ensure config dir exists for save
+	_ = os.MkdirAll(filepath.Dir(cfgPath), 0o755)
+	full := append([]string{"--dir", dir, "--config", cfgPath}, args...)
+	var stdout, stderr stringsBuilder
+	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
+	return stdout.String() + stderr.String(), err
+}
+
+type stringsBuilder struct{ b strings.Builder }
+
+func (s *stringsBuilder) Write(p []byte) (int, error) { return s.b.Write(p) }
+func (s *stringsBuilder) String() string              { return s.b.String() }

@@ -269,13 +269,17 @@ func TestListFiltersJSONAndEmpty(t *testing.T) {
 		}
 	}
 
-	// A selected resource that vanished from the catalog is skipped.
+	// A selected resource that vanished from the catalog is still listed (id/version
+	// come from the install manifest); type/category are unknown without the catalog.
 	if err := os.RemoveAll(filepath.Join(dir, "catalog", "testing")); err != nil {
 		t.Fatal(err)
 	}
 	out, err = runCLIAt(t, dir, "list")
-	if err != nil || !strings.Contains(out, "alpha") || strings.Contains(out, "beta") {
+	if err != nil || !strings.Contains(out, "alpha") || !strings.Contains(out, "beta") {
 		t.Fatalf("list after catalog removal: %q, %v", out, err)
+	}
+	if !strings.Contains(out, "-        -") {
+		t.Fatalf("missing-catalog row should show unknown type/category:\n%s", out)
 	}
 }
 
@@ -702,5 +706,45 @@ func TestCatalogLoadError(t *testing.T) {
 	_, err := runCLIAt(t, dir, "browse")
 	if err == nil || !strings.Contains(err.Error(), "load resource") {
 		t.Fatalf("browse with broken catalog: %v", err)
+	}
+}
+
+func TestListFiltersAndJSON(t *testing.T) {
+	dir := t.TempDir()
+	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
+	writeCatalogResource(t, dir, "go", "agent-a", domain.TypeAgent)
+	if _, err := runCLIAt(t, dir, "init", "--resource", "skill-a", "--resource", "agent-a", "--yes", "--no-detect"); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runCLIAt(t, dir, "list", "--type", "skill")
+	if err != nil || !strings.Contains(out, "skill-a") || strings.Contains(out, "agent-a") {
+		t.Fatalf("list type: %v\n%s", err, out)
+	}
+	out, err = runCLIAt(t, dir, "list", "--category", "go", "--json")
+	if err != nil || !strings.Contains(out, `"id": "agent-a"`) {
+		t.Fatalf("list json: %v\n%s", err, out)
+	}
+
+	// list works from the project even when the catalog is not at <dir>/catalog
+	noCatalog := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(noCatalog, ".agents"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, ".agents", "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(noCatalog, ".agents", "manifest.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, noCatalog, "list")
+	if err != nil {
+		t.Fatalf("list without catalog: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "skill-a") || !strings.Contains(out, "agent-a") {
+		t.Fatalf("list without catalog should show installed resources:\n%s", out)
+	}
+	if strings.Contains(out, "No resources installed") {
+		t.Fatalf("list without catalog reported empty:\n%s", out)
 	}
 }
