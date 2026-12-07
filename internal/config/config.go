@@ -69,11 +69,6 @@ func Path() string {
 	return filepath.Join(dir, "bagent", DefaultName)
 }
 
-// Load reads the config file. A missing file returns Default().
-func Load() (Config, error) {
-	return LoadPath(Path())
-}
-
 // LoadPath reads a config file. A missing file returns Default().
 func LoadPath(path string) (Config, error) {
 	data, err := os.ReadFile(path)

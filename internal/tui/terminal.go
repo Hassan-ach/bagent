@@ -8,11 +8,6 @@ import (
 	"golang.org/x/term"
 )
 
-// IsTerminal reports whether f is an interactive terminal.
-func IsTerminal(f *os.File) bool {
-	return f != nil && term.IsTerminal(int(f.Fd()))
-}
-
 // MultiSelect runs a checkbox list on a real terminal and returns the checked
 // IDs. Users scroll with arrows, toggle with space, filter by typing, confirm
 // with enter and cancel with q or ctrl-c.

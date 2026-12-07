@@ -205,14 +205,6 @@ func Curated() []Spec {
 	}
 }
 
-// sourceFile is the companion provenance file written next to each manifest.
-type sourceFile struct {
-	Catalog  string `yaml:"catalog"`
-	Path     string `yaml:"path"`
-	URL      string `yaml:"url"`
-	Revision string `yaml:"revision"`
-}
-
 type trackedState struct {
 	Files []string `json:"files"`
 }
