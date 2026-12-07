@@ -1,0 +1,86 @@
+# Development
+
+Guide for building, testing, and extending bagent locally.
+
+## Prerequisites
+
+- Go **1.23+**
+- Make (optional convenience)
+
+## Build
+
+```bash
+make build    # bin/bagent, bin/bgt
+```
+
+Direct:
+
+```bash
+go build -o bin/bagent ./cmd/bagent
+go build -o bin/bgt ./cmd/bgt
+```
+
+`make alias-check` verifies both binaries report the same `--version`.
+
+## Test matrix
+
+| Target | Command | Notes |
+|--------|---------|-------|
+| Unit + integration | `make test` | `go test -race ./...` |
+| Coverage gate | `make cover` | Fails below **80%** total |
+| Lint | `make lint` | gofmt, go vet, retired CLI name guard |
+| E2E | `make e2e` | Builds binaries, runs `tests/e2e` against seeded catalog |
+
+```mermaid
+flowchart LR
+  PR[Change] --> L[make lint]
+  L --> T[make test]
+  T --> C[make cover]
+  C --> E[make e2e]
+```
+
+## Project layout (source)
+
+```text
+cmd/bagent/          main
+cmd/bgt/             alias main
+internal/            libraries (see architecture.md)
+catalog/             large seeded resource tree
+schemas/             JSON Schema
+tests/e2e/           CLI black-box tests
+profiles/            optional; default is catalog/profiles
+```
+
+## Working on the catalog
+
+- Edit or add `manifest.yaml` + files under `catalog/`
+- Run `bagent validate` on the tree
+- Prefer small focused resources; declare `dependencies` explicitly
+- For bulk imports from an existing agent config, use `bagent seed` (see [Catalog](catalog.md))
+
+## Working on adapters
+
+See [Harness adapters](adapters.md). After code changes:
+
+1. Add or extend e2e test in `tests/e2e`
+2. Run `make e2e` with harness flag coverage if possible
+
+## Working on CLI
+
+Commands split across `internal/cli/commands_core.go`, `commands_extra.go`, `apply.go`, `picker.go`, `config_cmd.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`).
+
+## Debugging tips
+
+- `bagent init --yes` with a temp `--dir` for quick iteration
+- `bagent doctor --json` after manual file edits
+- Resolver cycles: error includes offending ID
+- Use `BAGENT_CONFIG` pointing at a test config file in `/tmp`
+
+## Commit conventions
+
+Follow existing history: short imperative subject (`docs:`, `refactor(cli):`, `chore:`). No special tooling required.
+
+## Related reading
+
+- [Architecture overview](architecture.md)
+- [Installation pipeline](installation.md)

@@ -1,214 +1,135 @@
 # bagent
 
-**Universal Agent Toolkit** — define coding-agent capabilities once, select them per project, and render them for any harness.
+**Universal Agent Toolkit** — define coding-agent capabilities once in a catalog, pick what each project needs, and render them for Claude Code, Cursor, OpenCode, Codex, Gemini, or a portable “generic” layout.
 
-- Primary command: `bagent`
-- Short alias: `bgt` (same binary behavior)
-- Language: Go
-- Canonical output: `<project>/.agents/`
-- Catalog: category-organized canonical resources with YAML manifests
+| | |
+|---|---|
+| **CLI** | `bagent` (alias `bgt`) |
+| **Language** | Go 1.23+ |
+| **Canonical install root** | `<project>/.agents/` |
+| **Entrypoint for agents** | `<project>/AGENTS.md` |
+| **Full documentation** | [`docs/`](docs/README.md) — architecture, data model, adapters, Mermaid diagrams |
 
-## Quick start
+## Install
 
 ```bash
-make build
+git clone <this-repo>
+cd bagent
+make build          # produces bin/bagent and bin/bgt
+```
 
-# one-time: point bagent at your catalog (stored in user config)
-./bin/bagent config set-catalog ~/bagent/catalog
+Optional: put `bin/` on your `PATH`, or call `./bin/bagent` directly.
 
-# then from any project
-cd ./my-project
+Point bagent at your catalog once (stored in user config):
+
+```bash
+bagent config set-catalog /path/to/bagent/catalog
+```
+
+From any project directory:
+
+```bash
+cd ~/my-project
 bagent init
 ```
 
-`bagent` reads config from `$BAGENT_CONFIG` or the user config dir
-(`~/.config/bagent/config.yaml` on Linux). Catalog precedence is:
-`--catalog` flag > `BAGENT_CATALOG` / configured default > `<dir>/catalog`.
+## What you need to know
 
-In a terminal `init` opens an interactive selector: arrow keys scroll, space
-checks/unchecks, typing filters the list, enter confirms and esc cancels.
+**Catalog** — A directory tree of reusable resources (skills, agents, commands, rules, workflows, automations). Each resource has a `manifest.yaml` and content files. This repo ships a large seeded `catalog/`.
 
-```
-Languages you are working with
-12 selected of 12
+**Project state** — After `init` (or `add` / `remove` / `sync`), bagent writes:
 
-↑/↓ move · space toggle · enter confirm · esc cancel
-> [x] go
-  [x] rust
-  ...
+- **Desired state** — `.agents/config.yaml` (languages, strategies, harnesses, selected resource IDs)
+- **Canonical copies** — `.agents/skills/`, `.agents/agents/`, etc. (harness-neutral Markdown and shared files)
+- **Lockfile** — `.agents/bagent.lock.json` (exact versions and SHA-256 per managed file)
+- **Harness-specific files** — e.g. `.cursor/`, `opencode.json`, `.mcp.json`, produced by adapters (one-way render from canonical resources)
 
-Strategies you follow
-...
-Baseline: uncheck anything you do not want
-...
-Harnesses to render
-...
+**Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`, or `generic` for many clients at once). Only **automations** (MCP servers, hooks) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere.
 
-What do you want to do?
-> [•] Write the files
-  [•] Preview only (nothing written)
-  [•] Cancel
-```
+**Baseline & facets** — `catalog/baseline.yaml` lists resources included on every `init` unless you skip them (`--no-baseline` or uncheck in the UI). `catalog/facets.yaml` maps language and strategy names to catalog IDs for the init picker.
 
-AGENTS.md is always generated as the entrypoint unless `--no-agents-md` is
-passed; `--no-tui` falls back to the typed prompt, and `--yes` skips the final
-write/preview question.
+## Configuration
 
-Then it resolves dependencies, shows the plan, and (with confirmation) installs
-everything. The general baseline (git, commit, review, security, PR/GitHub,
-verification plus always-on engineering rules, planning and debugging agents)
-is included by default from `catalog/baseline.yaml`; the language/strategy
-mapping lives in `catalog/facets.yaml`. Both are plain YAML you can edit.
+**User config** (catalog default):
 
-The typed fallback (`--no-tui`, or piped input with `--interactive`) keeps the
-same capabilities: numbered multi-select, baseline review by search and toggle,
-`all` to clear the search, empty line to finish.
+| Source | Location |
+|---|---|
+| Env | `BAGENT_CONFIG` → path to YAML |
+| Default | `~/.config/bagent/config.yaml` (Linux) |
 
-The result is a stable per-project setup:
+Commands: `bagent config show`, `bagent config set-catalog <path>`.
 
-```
-AGENTS.md                 entrypoint: routing table, not a content dump
-.agents/skills/...        every selected capability, canonical
-.agents/agents/...
-.agents/config.yaml       languages, strategies, resources, harnesses
-.agents/bagent.lock.json  exact versions + SHA-256 per file
-.opencode/...             native config for the chosen harness
-```
+**Catalog resolution** (first match wins):
 
-Non-interactive equivalents:
+1. `--catalog <dir>`
+2. `BAGENT_CATALOG` or user config `catalog.path`
+3. `<project>/catalog` if present
+
+**Global flags** (most commands): `--dir` (project root, default `.`), `--config`, `--json`, `--profiles-dir`.
+
+**Preview vs apply** — `init`, `add`, `remove`, `update`, and `sync` show a plan first. Pass `--yes` to write without the final confirmation. `doctor` and `list` are read-only.
+
+## Quick start: `init`
+
+**Interactive (default in a TTY)** — Pick languages and strategies, review baseline resources, choose harnesses, then preview or write. Arrow keys, space to toggle, type to filter, Enter to confirm, Esc to cancel.
+
+**Flags** — Non-interactive examples:
 
 ```bash
-./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
-  --language go --strategy tdd --harness opencode --yes
-./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
-  --language go --exclude security-review --exclude common-performance --yes
-./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
-  --profile go-backend --harness opencode --yes
-./bin/bagent --dir ./my-project --catalog ~/bagent/catalog init \
-  --resource golang-patterns --harness generic --yes
-./bin/bagent list --dir ./my-project
-./bin/bagent doctor --dir ./my-project
+bagent init --language go --strategy tdd --harness opencode --yes
+
+bagent init --profile go-backend --harness cursor --yes
+
+bagent init --resource golang-patterns --harness generic --yes
+
+bagent init --language go --exclude security-review --yes
+
+bagent init --no-tui --yes          # numbered prompts instead of TUI
+bagent init --no-agents-md --yes    # skip AGENTS.md generation
 ```
 
-`--harness generic` writes AGENTS.md plus the formats understood by most
-harnesses (`.mcp.json`, Cursor and Gemini MCP files, Claude/Cursor/Gemini hook
-files).
+`--harness generic` writes MCP and hook shapes into the common locations most clients read (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, etc.).
 
-Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
-`init` prints a plan and writes nothing unless `--yes` is passed; `add`, `remove`,
-`update`, and `sync` follow the same preview-then-apply rule.
+## Day-to-day commands
 
-## Commands
-
-| Command | Purpose |
+| Command | What it does |
 |---|---|
-| `init` | Pick languages/strategies (interactive or flags), add the baseline, install |
-| `browse` | List catalog resources, grouped by category (`--search`, `--type`, `--category`); `--search` (or `--search <query>`) in a terminal opens the live picker and installs the pick |
-| `search` | Fuzzy search with type/category/tag filters; run with no query in a terminal for a live search bar that installs the pick |
-| `add` / `remove` | Install or remove resources; with no ID in a terminal opens the live picker (`--search` seeds it). Explicit IDs keep preview/`--yes` behavior; dependents block removal |
-| `list` | Show installed resources and versions (`--search`, `--type`, `--category`); `--search` in a terminal opens the live picker and can remove the pick |
-| `update` | Preview and apply catalog version changes |
-| `sync` | Reconcile desired config with the lockfile after clone |
-| `doctor` | Report missing resources, missing/modified managed files, missing adapters |
-| `profile list\|show\|compose` | Inspect and combine predefined profiles (`list --search` in a terminal opens the picker to show or install a profile) |
-| `import` / `export` | Import third-party resources; export project state |
-| `seed` | Bulk-import whole config trees into the catalog, classified by category |
-| `validate` | Validate one manifest or the whole catalog |
+| `init` | First-time setup: facets + baseline → install |
+| `browse` | List catalog by category; live picker in a TTY (`--search`) |
+| `search` | Fuzzy find resources; empty query opens live search → install pick |
+| `add` / `remove` | Change installed set; picker without ID in a TTY; removal blocked if others depend on a resource |
+| `list` | Installed resources; `--search` can open picker to remove |
+| `update` | Apply newer catalog versions to the lockfile |
+| `sync` | Reconcile disk with config after clone or manual edits |
+| `doctor` | Missing resources, changed managed files, missing adapters |
+| `profile list\|show\|compose` | Predefined bundles under `profiles/` |
+| `import` / `export` | Bring in third-party resources or dump project state |
+| `seed` | Bulk-import external config trees into the catalog (maintainers) |
+| `validate` | Check one manifest or the whole catalog |
 
-## Layout
+## Output layout (typical project)
 
 ```text
-cmd/bagent, cmd/bgt      two thin mains sharing cli.Run
-internal/domain          pure canonical model (no I/O, no harness knowledge)
-internal/{manifest,validation,semver,hash,fsx}
-internal/catalog         filesystem and in-memory catalogs
-internal/catalog/bulk    bulk importer that classifies and copies whole config trees
-internal/resolver        transitive dependencies, cycles, version conflicts
-internal/installer       atomic writes, hash tracking, conflict policy
-internal/adapters/*      agentsmd, opencode, claude, codex, cursor, gemini
-internal/{detect,profile,lifecycle,importer,app,cli,bootstrap}
-catalog/                 canonical resources, one directory each
-profiles/                predefined composable profiles
-schemas/                 JSON Schemas for manifests, config and lockfile
+AGENTS.md                      # Routing table for agents (from agentsmd adapter)
+.agents/
+  config.yaml                  # Desired resources, harnesses, facets
+  bagent.lock.json             # Pinned versions + hashes
+  manifest.json                # Per-file install metadata
+  skills/ ... agents/ ...      # Canonical resource trees
+.cursor/  .claude/  opencode.json  ...   # Harness outputs (depend on --harness)
 ```
 
-Resource types: `skill`, `agent`, `command`, `rule`, `workflow`, `automation`
-(MCP server definitions, hooks and plugin runtime code).
+## How it works (short)
 
-Only automations declare harness compatibility. Skills, agents, commands, rules
-and workflows are plain Markdown and are readable by any harness.
+`init` / `add` / `sync` build an **install plan** (dependencies + versions), optionally preview it, then **apply**: copy canonical files into `.agents/`, run **harness adapters**, refresh the lockfile. Details, layer diagrams, and adapter behavior live in [`docs/`](docs/README.md).
 
-## Harness-specific automations
+## Safety defaults
 
-Automations are stored once, canonically, as their original JSON/TS files. On
-install they are reformatted for the chosen harness:
+- Managed files are tracked in `.agents/manifest.json` and `.agents/bagent.lock.json`.
+- Default policy is **fail** on conflicts with user-edited or unknown files.
+- Writes use temp file + rename.
+- Adapters never modify catalog sources.
 
-| Harness | MCP servers | Hooks |
-|---|---|---|
-| `generic` | `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | Claude, Cursor and Gemini hook files |
-| `claude` | `.mcp.json` (`type` set for remote) | `.claude/settings.json` |
-| `cursor` | `.cursor/mcp.json` | `.cursor/hooks.json` |
-| `gemini` | `.gemini/settings.json` | `.gemini/settings.json` |
-| `codex` | `.codex/config.toml` (`[mcp_servers.*]`) | `.codex/hooks.json` |
-| `opencode` | `opencode.json` (`mcp`) | `.opencode/hooks/README.md` (hooks need a plugin) |
+## Contributing
 
-`generic` writes the `mcpServers` shape understood by most clients (Claude Code,
-Cursor, VS Code, Copilot, Kiro) into every common location. JSON outputs are
-deep-merged, so one `settings.json` can hold both `mcpServers` and `hooks`.
-
-Model-specific instructions are stripped on import: lines pinned to a model are
-removed so the catalog never requires a model you may not have.
-
-A canonical resource is `catalog/<category>/<sub>/<type>s/<id>/` containing
-`manifest.yaml`, its harness-free body, and optional supporting files. Bulk-import
-provenance is tracked in `catalog/.bulk-manifest.json`.
-
-## Safety
-
-- Every managed file is SHA-256 hashed in `.agents/manifest.json` and
-  `.agents/bagent.lock.json`.
-- Writing over a modified or unmanaged file fails closed. `conflict_policy` in
-  `config.yaml` can opt into `skip`, `backup`, or `force` explicitly.
-- Writes are staged through a temporary file and renamed atomically.
-- Adapters render one-way from canonical resources; they never edit canonical files.
-- Capabilities are declared per harness. Unsupported features fail in strict mode
-  and degrade explicitly otherwise.
-
-## Seed sources
-
-The catalog was bulk-imported from the local configuration trees:
-
-- `/home/bagi/.config/opencode/` (ECC install: 331 skills, 73 agents, 109 commands, 2 rules)
-- `/home/bagi/.pi/agent/` (user-authored: 10 skills, 9 agents, 4 commands, 1 rule, 1 workflow)
-- `/home/bagi/.agents/` (cross-harness community skills: 7)
-
-Credentials, runtime state, lockfiles and dependency directories are excluded.
-Each import is tracked in `catalog/.bulk-manifest.json`, so re-running only
-overwrites files it wrote itself. Regenerate a source with:
-
-```bash
-bagent seed --source opencode=/home/bagi/.config/opencode --yes
-bagent seed --source pi=/home/bagi/.pi/agent --yes
-bagent seed --source agents=/home/bagi/.agents --yes
-```
-
-Use `--only skills|agents|commands|rules|workflows` for smaller batches and
-drop `--yes` for a dry run. IDs are globally unique: a collision is renamed with
-a type suffix (for example `tdd-workflow-command`) and reported.
-
-## Testing
-
-```bash
-make test     # go test -race ./...
-make cover    # fail below 80% total coverage
-make lint     # gofmt + go vet + retired-name guard
-make e2e      # build both binaries and exercise them against the seeded catalog
-make alias-check
-```
-
-## Roadmap status
-
-All six roadmap phases are implemented: foundation, core CLI, harness adapters,
-profiles and detection, lifecycle management, and ecosystem import/export +
-resource validation. The MVP success criterion (run `init`, select capabilities,
-get a reproducible `.agents/` configuration) is covered by `tests/e2e`.
+See [`docs/development.md`](docs/development.md) for `make test`, `make e2e`, and extension notes.

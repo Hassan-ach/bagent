@@ -1,0 +1,109 @@
+# Installation pipeline
+
+Installing or changing resources is always **plan → confirm → apply**. The same path serves `init`, `add`, `remove`, `update`, and `sync`.
+
+## End-to-end flow
+
+```mermaid
+sequenceDiagram
+  participant CLI
+  participant RES as resolver
+  participant CAT as catalog
+  participant INS as installer
+  participant ADP as adapters
+
+  CLI->>CAT: Get resources for selected IDs
+  CLI->>RES: Resolve(ids, installed, catalog)
+  RES->>CAT: transitive Get + semver checks
+  RES-->>CLI: InstallPlan
+  CLI->>INS: Preview(plan) optional
+  CLI->>INS: Apply(plan, ProjectConfig)
+  loop each action
+    INS->>INS: install / remove canonical files
+  end
+  INS->>ADP: renderAdapters
+  ADP-->>INS: managed OutputFiles
+  INS->>INS: write harness files, update lock
+```
+
+## Resolver
+
+`internal/resolver.Resolve`:
+
+1. DFS visit each requested ID.
+2. On revisiting with state `visiting` → `ErrCycle`.
+3. For each dependency: load manifest, check semver constraint, recurse **dependencies before dependents**.
+4. Emit `PlanAction` by comparing catalog version to installed entry.
+
+Transitive IDs accumulate **reasons** (`direct:foo`, `transitive:parent:child`).
+
+## Installer apply phases
+
+`Installer.Apply` (`internal/installer/installer.go`):
+
+### 1. Execute plan actions
+
+- **add / upgrade / downgrade** — copy each file in `manifest.files` to `.agents/<plural>/<id>/...`
+- **remove** — delete managed paths (respect conflict policy)
+- **keep** — no file writes
+
+Each write goes through `checkWrite` against known hashes from the lockfile.
+
+### 2. Render adapters
+
+`renderAdapters` builds the full installed resource list, then for each configured harness name:
+
+| Harness name | Adapter behavior |
+|--------------|------------------|
+| `generic` | Uses `agentsmd` batch render + automation `generic` outputs |
+| `agentsmd` | Batch `RenderAll` → `AGENTS.md` |
+| Others | Per-resource `Render` where type supported |
+| All | `automation.Render(resource, harness)` for `automation` types |
+
+Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
+
+### 3. Persist state
+
+- Update `.agents/config.yaml` (`syncConfig` aligns resources with installed map)
+- Write `.agents/manifest.json` (installed index)
+- Rebuild `.agents/bagent.lock.json` with fresh file hashes
+
+## Atomic I/O
+
+`internal/fsx.WriteFile` writes to a temp file in the target directory, then renames — reduces torn writes on crash.
+
+## Direct vs transitive metadata
+
+When syncing config, the installer marks which selections are still **direct** user choices vs pulled in only as dependencies. This feeds `list` and safe removal.
+
+## Removal guard
+
+`Resolver.CanRemove` walks **dependents** in project config. If another selected resource lists the ID in `dependencies`, `remove` fails unless you remove the dependent first.
+
+```mermaid
+flowchart TD
+  R[remove X] --> C{dependents in config?}
+  C -->|yes| E[error: list dependents]
+  C -->|no| P[plan ActionRemove]
+  P --> A[Apply]
+```
+
+## Preview
+
+`Installer.Preview` formats actions for humans; no disk changes. CLI prints preview when user chooses “Preview only” or omits `--yes`.
+
+## Init-specific selection
+
+Before resolve, `init` uses `setup` to combine:
+
+1. Facet expansion (languages/strategies)
+2. Baseline IDs (unless disabled)
+3. Explicit `--resource`, `--profile`, `--exclude` flags
+
+Then `normalizeProjectConfig` sets default harness (`opencode` if empty) and appends `agentsmd` when generating `AGENTS.md`.
+
+## Related reading
+
+- [Lifecycle](lifecycle.md) — update/sync/doctor
+- [Harness adapters](adapters.md)
+- [Data model](data-model.md)

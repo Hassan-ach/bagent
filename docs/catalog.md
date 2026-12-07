@@ -1,0 +1,125 @@
+# Catalog
+
+The catalog is a directory tree of **canonical resources**. bagent loads it at startup (for most commands) by walking every `manifest.yaml` under the catalog root.
+
+## Directory layout
+
+Resources are grouped by **category** (language, engineering, contexts, etc.), then by type:
+
+```text
+catalog/
+  baseline.yaml          # default resource IDs for every init
+  facets.yaml            # language/strategy → resource ID lists
+  profiles/              # optional profile YAML (or use --profiles-dir)
+  <category>/
+    .../
+      skills/<id>/
+        manifest.yaml
+        SKILL.md
+      agents/<id>/
+      commands/<id>/
+      rules/<id>/
+      workflows/<id>/
+      automations/<id>/
+```
+
+Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog.
+
+```mermaid
+flowchart TD
+  ROOT[catalog root] --> W[WalkDir]
+  W --> M{manifest.yaml?}
+  M -->|yes| LR[manifest.LoadResource]
+  LR --> MAP[resources map by id]
+  M -->|no| W
+```
+
+## Facets (`facets.yaml`)
+
+Facets drive the **init** language/strategy picker (`internal/setup`).
+
+```yaml
+languages:
+  go: [golang-patterns, golang-testing, ...]
+  rust: [rust-patterns, ...]
+strategies:
+  tdd: [...]
+  security-first: [...]
+```
+
+Selecting a facet name expands to a set of catalog IDs. Multiple facets union their lists (deduped). Facets do not replace the baseline unless you opt out.
+
+## Baseline (`baseline.yaml`)
+
+Lists resources that **init includes by default** (engineering hygiene, common rules, core agents). Users can:
+
+- Uncheck entries in interactive baseline review
+- Pass `init --no-baseline`
+- Edit `baseline.yaml` in your catalog fork
+
+If the file is missing, baseline is empty (not an error).
+
+## Search & browse
+
+`FSCatalog.Search` scores resources against query text (ID, name, description, tags). CLI commands:
+
+- `browse` — category-grouped listing; TTY live picker with `--search`
+- `search` — fuzzy find; empty query opens incremental search UI
+
+Filtering: `--type`, `--category`, tags via query conventions in search package.
+
+## Validation
+
+`bagent validate`:
+
+- Single resource directory — manifest + files integrity
+- Whole catalog — duplicate IDs, schema rules, broken references
+
+JSON Schemas under [`schemas/`](../schemas/) are the contract for manifests, project config, and lockfile.
+
+## Seeding (`bagent seed`)
+
+Maintainers bulk-import external agent config trees into the catalog (`internal/catalog/bulk`). Behavior:
+
+- Classifies files into resource types and categories
+- Strips model-specific instruction lines so the catalog stays model-agnostic
+- Records provenance in `catalog/.bulk-manifest.json` so re-runs only overwrite files the importer created
+- Renames on ID collision (e.g. suffix `-command`)
+
+```mermaid
+flowchart LR
+  SRC[External config tree] --> BULK[bulk importer]
+  BULK --> CAT[catalog/.../manifest.yaml]
+  BULK --> MAN[.bulk-manifest.json]
+```
+
+Example:
+
+```bash
+bagent seed --source opencode=/path/to/opencode --only skills --yes
+```
+
+Omit `--yes` for a dry-run plan.
+
+## Profiles
+
+YAML files (default `catalog/profiles/*.yaml`) define named bundles:
+
+```yaml
+id: go-backend
+name: Go backend
+resources: [golang-patterns, ...]
+extends: [other-profile-id]   # optional composition
+```
+
+`profile compose` resolves `extends` into a flat ID list before install.
+
+## Checksums
+
+`Catalog.Checksum(ctx, id)` exposes content checksums used in lockfiles and upgrade detection. Origin checksums are computed when resources are loaded from disk.
+
+## Related reading
+
+- [Data model](data-model.md)
+- [CLI & UX](cli.md) — `browse`, `search`, `seed`
+- [Development](development.md)
