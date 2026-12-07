@@ -62,6 +62,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			a.AgentsOnly = userCfg.Install.AgentsOnly
 			cmd.SetContext(context.WithValue(cmd.Context(), appKey{}, a))
 			return nil
 		},

@@ -62,6 +62,8 @@ type App struct {
 	Installer  *installer.Installer
 	Lifecycle  *lifecycle.Manager
 	Harnesses  []string
+	// AgentsOnly limits install rendering to .agents/ + AGENTS.md.
+	AgentsOnly bool
 }
 
 // New wires an App for root using the catalog at catalogDir.

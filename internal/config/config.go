@@ -45,10 +45,18 @@ type CatalogSource struct {
 	URL  string `yaml:"url,omitempty" json:"url,omitempty"`
 }
 
+// InstallConfig controls how project installs are rendered.
+type InstallConfig struct {
+	// AgentsOnly renders only the canonical .agents/ tree and AGENTS.md,
+	// skipping harness projections such as .opencode/ or .claude/.
+	AgentsOnly bool `yaml:"agents_only,omitempty" json:"agents_only,omitempty"`
+}
+
 // Config is the user-level bagent configuration.
 type Config struct {
 	Version int           `yaml:"version" json:"version"`
 	Catalog CatalogSource `yaml:"catalog,omitempty" json:"catalog,omitempty"`
+	Install InstallConfig `yaml:"install,omitempty" json:"install,omitempty"`
 }
 
 // Default returns an empty config (no default catalog configured).

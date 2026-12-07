@@ -1,12 +1,16 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
+	"github.com/Hassan-ach/bagent/internal/adapters/opencode"
+	"github.com/Hassan-ach/bagent/internal/config"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fetch"
 )
@@ -214,6 +218,60 @@ func TestFetchCommandProjectInstallWithExistingResources(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(projectDir, "catalog")); !os.IsNotExist(err) {
 		t.Fatalf("project catalog should not be created: %v", err)
+	}
+}
+
+func TestFetchCommandAgentsOnlySetting(t *testing.T) {
+	repo := newFetchGitRepo(t)
+	for _, tt := range []struct {
+		name         string
+		agentsOnly   bool
+		wantOpencode bool
+	}{
+		{"default renders harness projections", false, true},
+		{"agents only skips harness projections", true, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			projectDir, catalogDir := t.TempDir(), t.TempDir()
+			if err := os.MkdirAll(filepath.Join(projectDir, ".agents"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			projectCfg := "version: 1\nproject: test\nresources: []\nharnesses: [opencode, agentsmd]\nconflict_policy: fail\n"
+			if err := os.WriteFile(filepath.Join(projectDir, ".agents", "config.yaml"), []byte(projectCfg), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfgPath := filepath.Join(t.TempDir(), "config.yaml")
+			if tt.agentsOnly {
+				if err := config.Save(cfgPath, config.Config{Version: 1, Install: config.InstallConfig{AgentsOnly: true}}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var stdout, stderr bytes.Buffer
+			err := Run([]string{
+				"--dir", projectDir, "--catalog", catalogDir, "--config", cfgPath,
+				"fetch", "file://" + repo, "--yes", "--to", "project",
+			}, &stdout, &stderr, stubAdapter{}, agentsmd.New(), opencode.New())
+			if err != nil {
+				t.Fatalf("fetch: %v\n%s%s", err, stdout.String(), stderr.String())
+			}
+			if _, err := os.Stat(filepath.Join(projectDir, ".agents", "skills", "foo", "SKILL.md")); err != nil {
+				t.Fatalf("skill not installed: %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(projectDir, "AGENTS.md")); err != nil {
+				t.Fatalf("AGENTS.md missing: %v", err)
+			}
+			_, statErr := os.Stat(filepath.Join(projectDir, ".opencode"))
+			if tt.wantOpencode && statErr != nil {
+				t.Fatalf("expected an .opencode projection: %v", statErr)
+			}
+			if !tt.wantOpencode && !os.IsNotExist(statErr) {
+				t.Fatalf("unexpected .opencode projection: %v", statErr)
+			}
+			saved, err := os.ReadFile(filepath.Join(projectDir, ".agents", "config.yaml"))
+			if err != nil || !strings.Contains(string(saved), "opencode") {
+				t.Fatalf("project harnesses were overwritten: %q, %v", saved, err)
+			}
+		})
 	}
 }
 

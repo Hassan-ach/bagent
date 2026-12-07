@@ -107,6 +107,26 @@ func TestCatalogFlagOverridesConfig(t *testing.T) {
 	}
 }
 
+func TestConfigSetAgentsOnly(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	out, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-agents-only", "true")
+	if err != nil || !strings.Contains(out, "install.agents_only=true") {
+		t.Fatalf("set: %q, %v", out, err)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil || !cfg.Install.AgentsOnly {
+		t.Fatalf("cfg: %+v, %v", cfg, err)
+	}
+	out, err = runCLIWithConfig(t, dir, cfgPath, "config", "show")
+	if err != nil || !strings.Contains(out, "install.agents_only: true") {
+		t.Fatalf("show: %q, %v", out, err)
+	}
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-agents-only", "maybe"); err == nil {
+		t.Fatal("expected an error for an invalid boolean")
+	}
+}
+
 func runCLIWithConfig(t *testing.T, dir, cfgPath string, args ...string) (string, error) {
 	t.Helper()
 	// ensure config dir exists for save

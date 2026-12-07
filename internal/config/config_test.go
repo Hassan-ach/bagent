@@ -31,6 +31,20 @@ func TestSaveLoadLocalCatalog(t *testing.T) {
 	}
 }
 
+func TestSaveLoadInstallConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := Save(path, Config{Version: 1, Install: InstallConfig{AgentsOnly: true}}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Install.AgentsOnly {
+		t.Fatalf("agents_only not loaded: %+v", got)
+	}
+}
+
 func TestResolveCatalogPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

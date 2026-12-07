@@ -57,7 +57,7 @@ bagent init
 | Env | `BAGENT_CONFIG` → path to YAML |
 | Default | `~/.config/bagent/config.yaml` (Linux) |
 
-Commands: `bagent config show`, `bagent config set-catalog <path>`.
+Commands: `bagent config show`, `bagent config set-catalog <path>`, `bagent config set-agents-only <true|false>`.
 
 **Catalog resolution** (first match wins):
 

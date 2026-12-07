@@ -374,7 +374,11 @@ func installFetched(cmd *cobra.Command, a *app.App, extraCatalogDir string, ids 
 		return err
 	}
 	projectApp.SetHarnesses(a.Harnesses)
-	return addResourcesAndApply(cmd, projectApp, ids, false, true)
+	var render []string
+	if a.AgentsOnly {
+		render = []string{"agentsmd"}
+	}
+	return addResourcesAndApplyWithHarnesses(cmd, projectApp, ids, render, false, true)
 }
 
 // chooseCategory lets the user pick or create a catalog category.

@@ -109,6 +109,12 @@ func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
 
 // previewAndApply resolves cfg.Resources, previews, confirms, then installs.
 func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, useTUI, assumeYes, shortResult bool) error {
+	return previewAndApplyWithHarnesses(cmd, a, cfg, nil, useTUI, assumeYes, shortResult)
+}
+
+// previewAndApplyWithHarnesses is previewAndApply with an explicit adapter list
+// for rendering. The persisted project config keeps its own harness list.
+func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, renderHarnesses []string, useTUI, assumeYes, shortResult bool) error {
 	installed, err := loadInstalled(a)
 	if err != nil {
 		return err
@@ -124,7 +130,11 @@ func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, u
 	if err != nil || !apply {
 		return err
 	}
-	a.SetHarnesses(cfg.Harnesses)
+	if len(renderHarnesses) > 0 {
+		a.SetHarnesses(renderHarnesses)
+	} else {
+		a.SetHarnesses(cfg.Harnesses)
+	}
 	result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
 	if err != nil {
 		return err
@@ -142,6 +152,12 @@ func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, u
 
 // addResourcesAndApply merges newIDs into the project config and installs.
 func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTUIConfirm, assumeYes bool) error {
+	return addResourcesAndApplyWithHarnesses(cmd, a, newIDs, nil, useTUIConfirm, assumeYes)
+}
+
+// addResourcesAndApplyWithHarnesses is addResourcesAndApply with an explicit
+// adapter list for rendering; the saved config keeps its harnesses.
+func addResourcesAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, newIDs, renderHarnesses []string, useTUIConfirm, assumeYes bool) error {
 	cfg, err := loadConfig(a)
 	if err != nil {
 		return err
@@ -151,7 +167,7 @@ func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTU
 		cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
 	}
 	cfg.Resources = dedupeSelected(cfg.Resources)
-	return previewAndApply(cmd, a, cfg, useTUIConfirm, assumeYes, true)
+	return previewAndApplyWithHarnesses(cmd, a, cfg, renderHarnesses, useTUIConfirm, assumeYes, true)
 }
 
 // runLifecycleApply previews an existing plan and applies it when confirmed.

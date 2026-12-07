@@ -100,6 +100,7 @@ Independent of catalog resolution (`isConfigCommand` skips `PersistentPreRunE` a
 
 - `config show` — effective path and catalog source
 - `config set-catalog <path>` — persist local catalog default
+- `config set-agents-only <true|false>` — render only `.agents/` + `AGENTS.md` on project installs
 
 Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
 
@@ -116,7 +117,7 @@ Flow:
 3. Checkbox selector: choose what to import.
 4. Destination selector: Project, Catalog, Preview only, or Cancel.
 
-Project destination installs the chosen resources directly into `.agents/` (and the configured harness outputs, regenerating `AGENTS.md`); it never creates a project catalog and requires an initialized workspace (`.agents/config.yaml`). Catalog destination adds them to the shared catalog after you pick an existing category or create a new one.
+Project destination installs the chosen resources directly into `.agents/` (and the configured harness outputs, regenerating `AGENTS.md`); it never creates a project catalog and requires an initialized workspace (`.agents/config.yaml`). Set `bagent config set-agents-only true` to render only `.agents/` + `AGENTS.md` and skip harness projections. Catalog destination adds them to the shared catalog after you pick an existing category or create a new one.
 
 Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--category` (non-interactive catalog category, default `general`), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 

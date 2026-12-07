@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/config"
@@ -15,6 +16,7 @@ func newConfigCommand() *cobra.Command {
 	}
 	cmd.AddCommand(newConfigShowCommand())
 	cmd.AddCommand(newConfigSetCatalogCommand())
+	cmd.AddCommand(newConfigSetAgentsOnlyCommand())
 	return cmd
 }
 
@@ -37,9 +39,11 @@ func newConfigShowCommand() *cobra.Command {
 					"catalog_resolved": resolved,
 					"catalog_error":    errString(resolveErr),
 					"catalog_set":      hasResolved,
+					"agents_only":      cfg.Install.AgentsOnly,
 				})
 			}
 			out(cmd, "config: %s\n", cfgPath)
+			out(cmd, "install.agents_only: %t\n", cfg.Install.AgentsOnly)
 			if cfg.Catalog.Kind == "" && cfg.Catalog.Path == "" && cfg.Catalog.Repo == "" && cfg.Catalog.URL == "" {
 				out(cmd, "catalog: (not set; defaults to <dir>/catalog)\n")
 			} else {
@@ -105,6 +109,36 @@ func newConfigSetCatalogCommand() *cobra.Command {
 		},
 	}
 	return cmd
+}
+
+func newConfigSetAgentsOnlyCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "set-agents-only <true|false>",
+		Short: "Render only .agents/ and AGENTS.md for project installs",
+		Long: "When true, project-level installs write the canonical .agents/ tree and\n" +
+			"regenerate AGENTS.md, skipping harness projections such as .opencode/\n" +
+			"or .claude/. When false (the default) every configured harness adapter\n" +
+			"is rendered too.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			value, err := strconv.ParseBool(strings.TrimSpace(args[0]))
+			if err != nil {
+				return fmt.Errorf("invalid value %q: use true or false", args[0])
+			}
+			cfgPath := configPathFlag(cmd)
+			cfg, err := config.LoadPath(cfgPath)
+			if err != nil {
+				return err
+			}
+			cfg.Version = config.Version
+			cfg.Install.AgentsOnly = value
+			if err := config.Save(cfgPath, cfg); err != nil {
+				return err
+			}
+			out(cmd, "Saved install.agents_only=%t to %s\n", value, cfgPath)
+			return nil
+		},
+	}
 }
 
 func parseCatalogSource(raw string) (config.CatalogSource, error) {
