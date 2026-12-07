@@ -437,10 +437,10 @@ func TestInitWithProfile(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
 	writeCatalogResource(t, dir, "general", "beta", domain.TypeSkill)
-	profiles := filepath.Join(dir, "profiles")
+	profiles := filepath.Join(dir, "catalog", "profiles")
 	writeProfile(t, profiles, "base", "Base", "base profile", []string{"alpha", "beta"}, nil)
 
-	out, err := runCLIAt(t, dir, "init", "--profile", "base", "--profiles-dir", profiles, "--harness", "stub", "--yes", "--no-detect")
+	out, err := runCLIAt(t, dir, "init", "--profile", "base", "--harness", "stub", "--yes", "--no-detect")
 	if err != nil {
 		t.Fatalf("init --profile: %q, %v", out, err)
 	}
@@ -451,7 +451,7 @@ func TestInitWithProfile(t *testing.T) {
 
 	other := t.TempDir()
 	writeCatalogResource(t, other, "general", "alpha", domain.TypeSkill)
-	_, err = runCLIAt(t, other, "init", "--profile", "nope", "--profiles-dir", profiles, "--no-detect")
+	_, err = runCLIAt(t, other, "init", "--profile", "nope", "--no-detect")
 	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("unknown profile should fail: %v", err)
 	}
@@ -594,11 +594,11 @@ func TestDoctorHealthyAndBroken(t *testing.T) {
 
 func TestProfileCommands(t *testing.T) {
 	dir := t.TempDir()
-	profiles := filepath.Join(dir, "profiles")
+	profiles := filepath.Join(dir, "catalog", "profiles")
 	writeProfile(t, profiles, "base", "Base", "base profile", []string{"alpha", "beta"}, nil)
 	writeProfile(t, profiles, "extra", "Extra", "extra profile", []string{"beta", "gamma"}, []string{"base"})
 
-	out, err := runCLIAt(t, dir, "profile", "list", "--profiles-dir", profiles)
+	out, err := runCLIAt(t, dir, "profile", "list", "--no-tui")
 	if err != nil {
 		t.Fatalf("profile list: %q, %v", out, err)
 	}
@@ -608,12 +608,12 @@ func TestProfileCommands(t *testing.T) {
 		}
 	}
 
-	out, err = runCLIAt(t, dir, "profile", "show", "base", "--profiles-dir", profiles)
+	out, err = runCLIAt(t, dir, "profile", "show", "base")
 	if err != nil || !strings.Contains(out, "Base: base profile") || !strings.Contains(out, "alpha") {
 		t.Fatalf("profile show: %q, %v", out, err)
 	}
 
-	out, err = runCLIAt(t, dir, "profile", "compose", "extra", "--profiles-dir", profiles)
+	out, err = runCLIAt(t, dir, "profile", "compose", "extra")
 	if err != nil {
 		t.Fatalf("profile compose: %q, %v", out, err)
 	}
@@ -627,15 +627,15 @@ func TestProfileCommands(t *testing.T) {
 	}
 
 	// Explicitly selected profiles are still deduped against earlier ones.
-	out, err = runCLIAt(t, dir, "profile", "compose", "extra", "base", "--profiles-dir", profiles)
+	out, err = runCLIAt(t, dir, "profile", "compose", "extra", "base")
 	if err != nil || strings.Count(out, "beta") != 1 {
 		t.Fatalf("profile compose extra base: %q, %v", out, err)
 	}
 
-	if _, err := runCLIAt(t, dir, "profile", "show", "nope", "--profiles-dir", profiles); err == nil || !strings.Contains(err.Error(), "profile nope") {
+	if _, err := runCLIAt(t, dir, "profile", "show", "nope"); err == nil || !strings.Contains(err.Error(), "profile nope") {
 		t.Fatalf("profile show unknown: %v", err)
 	}
-	if _, err := runCLIAt(t, dir, "profile", "compose", "nope", "--profiles-dir", profiles); err == nil {
+	if _, err := runCLIAt(t, dir, "profile", "compose", "nope"); err == nil {
 		t.Fatal("profile compose unknown should fail")
 	}
 	if _, err := runCLIAt(t, dir, "profile", "list", "--profiles-dir", filepath.Join(dir, "missing")); err == nil {

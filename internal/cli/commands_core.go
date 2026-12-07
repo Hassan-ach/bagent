@@ -101,7 +101,7 @@ func newInitCommand() *cobra.Command {
 				}
 			}
 			if len(profiles) > 0 {
-				pmap, err := profile.Load(stringFlag(cmd, "profiles-dir"))
+				pmap, err := loadProfiles(cmd)
 				if err != nil {
 					return err
 				}

@@ -90,8 +90,15 @@ func TestLoadEmptyDir(t *testing.T) {
 
 func TestLoadMissingDir(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "missing")
-	if _, err := Load(dir); err == nil {
-		t.Fatal("Load() error = nil, want an error for a missing directory")
+	got, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("Load() = %v, want empty map for missing directory", got)
+	}
+	if _, err := LoadRequired(dir); err == nil {
+		t.Fatal("LoadRequired() error = nil, want an error for a missing directory")
 	} else if !strings.Contains(err.Error(), dir) {
 		t.Errorf("error %q does not include the directory path", err)
 	}
@@ -351,7 +358,7 @@ func TestComposeDoesNotMutateInput(t *testing.T) {
 }
 
 func TestBundledProfiles(t *testing.T) {
-	profiles, err := Load("../../profiles")
+	profiles, err := Load("../../catalog/profiles")
 	if err != nil {
 		t.Fatalf("Load(../../profiles) error = %v", err)
 	}

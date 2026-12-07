@@ -128,7 +128,7 @@ func newProfileCommand() *cobra.Command {
 		Use:   "list",
 		Short: "List available profiles",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			pmap, err := profile.Load(stringFlag(cmd, "profiles-dir"))
+			pmap, err := loadProfiles(cmd)
 			if err != nil {
 				return err
 			}
@@ -137,9 +137,10 @@ func newProfileCommand() *cobra.Command {
 				ids = append(ids, id)
 			}
 			sortStrings(ids)
-			q, searchOn := searchFlag(cmd)
-			if searchOn && pickerEnabled(cmd) {
+			q := profileListQuery(cmd)
+			if pickerEnabled(cmd) {
 				if len(ids) == 0 {
+					out(cmd, "No profiles found.\n")
 					return nil
 				}
 				id, ok, err := runPicker(cmd, "Profiles", pickerPrompt, pickerControls,
@@ -172,7 +173,7 @@ func newProfileCommand() *cobra.Command {
 		Short: "Show the resources in a profile",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			pmap, err := profile.Load(stringFlag(cmd, "profiles-dir"))
+			pmap, err := loadProfiles(cmd)
 			if err != nil {
 				return err
 			}
@@ -192,7 +193,7 @@ func newProfileCommand() *cobra.Command {
 		Short: "Compose profiles into a deduplicated resource list",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			pmap, err := profile.Load(stringFlag(cmd, "profiles-dir"))
+			pmap, err := loadProfiles(cmd)
 			if err != nil {
 				return err
 			}
@@ -206,8 +207,7 @@ func newProfileCommand() *cobra.Command {
 			return nil
 		},
 	}
-	list.Flags().String("search", "", "filter profiles by id or description; omit value to open the interactive picker")
-	list.Flags().Lookup("search").NoOptDefVal = " "
+	list.Flags().String("search", "", "filter profiles by id or description, or seed the interactive picker")
 	list.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
 	cmd.AddCommand(list, show, compose)
 	return cmd

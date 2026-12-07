@@ -199,7 +199,7 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 	writeCatalogResource(t, dir, "languages/go", "beta", domain.TypeSkill)
 	writeCatalogResource(t, dir, "testing", "gamma", domain.TypeAgent)
 
-	out, err := runCLIAt(t, dir, "browse", "--search", "beta")
+	out, err := runCLIAt(t, dir, "browse", "--search=beta")
 	if err != nil {
 		t.Fatalf("browse: %q, %v", out, err)
 	}
@@ -207,7 +207,7 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 		t.Errorf("browse search = %q", out)
 	}
 
-	out, err = runCLIAt(t, dir, "browse", "--search", "language")
+	out, err = runCLIAt(t, dir, "browse", "--search=language")
 	if err != nil || !strings.Contains(out, "beta") || strings.Contains(out, "alpha") {
 		t.Errorf("browse search by category = %q, %v", out, err)
 	}
@@ -215,12 +215,15 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 	if _, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "gamma", "--harness", "stub", "--yes", "--no-detect"); err != nil {
 		t.Fatal(err)
 	}
-	out, err = runCLIAt(t, dir, "list", "--search", "gamma")
+	out, err = runCLIAt(t, dir, "list", "--search=gamma")
 	if err != nil || !strings.Contains(out, "gamma") || strings.Contains(out, "alpha") {
 		t.Errorf("list search = %q, %v", out, err)
 	}
 
-	profiles := t.TempDir()
+	profiles := filepath.Join(dir, "catalog", "profiles")
+	if err := os.MkdirAll(profiles, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range []string{
 		"id: go-backend\nname: Go\nresources: [alpha]\n",
 		"id: rust-backend\nname: Rust\nresources: [beta]\n",
@@ -230,7 +233,7 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	out, err = runCLIAt(t, dir, "profile", "list", "--profiles-dir", profiles, "--search", "rust")
+	out, err = runCLIAt(t, dir, "profile", "list", "--no-tui", "--search", "rust")
 	if err != nil || !strings.Contains(out, "rust-backend") || strings.Contains(out, "go-backend") {
 		t.Errorf("profile list search = %q, %v", out, err)
 	}

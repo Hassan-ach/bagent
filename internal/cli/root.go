@@ -69,7 +69,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root.PersistentFlags().String("dir", ".", "project root directory (defaults to current directory)")
 	root.PersistentFlags().String("catalog", "", "catalog source path or configured name (default: config catalog, then <dir>/catalog)")
 	root.PersistentFlags().String("config", "", "config file path (default: $BAGENT_CONFIG or user config dir)")
-	root.PersistentFlags().String("profiles-dir", "profiles", "profiles directory")
+	root.PersistentFlags().String("profiles-dir", "", "profiles directory (default: <catalog>/profiles)")
 	root.PersistentFlags().Bool("json", false, "emit machine-readable JSON where supported")
 	root.AddCommand(
 		newInitCommand(), newBrowseCommand(), newSearchCommand(), newAddCommand(),
@@ -142,6 +142,16 @@ func resolveCatalog(projectDir, flag string, cfg config.Config) (string, error) 
 		return p, nil
 	}
 	return filepath.Join(projectDir, "catalog"), nil
+}
+
+// resolveProfilesDir returns the directory of profile YAML files. An explicit
+// --profiles-dir wins; otherwise profiles live under the catalog root.
+func resolveProfilesDir(cmd *cobra.Command, catalogDir string) (string, bool) {
+	f := cmd.Flags().Lookup("profiles-dir")
+	if f != nil && f.Changed {
+		return configExpandPath(strings.TrimSpace(stringFlag(cmd, "profiles-dir"))), true
+	}
+	return filepath.Join(catalogDir, "profiles"), false
 }
 
 func isConfigCommand(cmd *cobra.Command) bool {

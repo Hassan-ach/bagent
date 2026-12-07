@@ -24,10 +24,25 @@ type Profile struct {
 	Extends     []string `yaml:"extends,omitempty"`
 }
 
-// Load reads every *.yaml file in dir and indexes the profiles by ID. Files
-// are read in name order so duplicate IDs resolve deterministically.
+// Load reads every *.yaml file in dir. A missing dir yields an empty map.
 func Load(dir string) (map[string]Profile, error) {
+	return loadDir(dir, false)
+}
+
+// LoadRequired reads every *.yaml file in dir and reports a missing directory
+// as an error. Use when the path was given explicitly.
+func LoadRequired(dir string) (map[string]Profile, error) {
+	return loadDir(dir, true)
+}
+
+func loadDir(dir string, requireDir bool) (map[string]Profile, error) {
 	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		if requireDir {
+			return nil, fmt.Errorf("load profiles from %q: %w", dir, err)
+		}
+		return map[string]Profile{}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("load profiles from %q: %w", dir, err)
 	}

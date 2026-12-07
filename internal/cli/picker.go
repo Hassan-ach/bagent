@@ -18,6 +18,18 @@ const (
 	pickerControls = "type to filter · ↑/↓ scroll · enter select · esc cancel"
 )
 
+// profileListQuery returns the table-filter or picker seed query for profile list.
+func profileListQuery(cmd *cobra.Command) string {
+	q, searchOn := searchFlag(cmd)
+	if searchOn {
+		return q
+	}
+	if !pickerEnabled(cmd) {
+		return strings.TrimSpace(stringFlag(cmd, "search"))
+	}
+	return ""
+}
+
 // searchFlag reports whether --search was provided and returns its query.
 // The flag is configured with NoOptDefVal so `--search` (no value) opens the
 // picker with an empty seed instead of failing to parse.
@@ -119,6 +131,19 @@ func profileItems(pmap map[string]profile.Profile, ids []string) []tui.Item {
 	return items
 }
 
+// loadProfiles reads profile definitions from the resolved profiles directory.
+func loadProfiles(cmd *cobra.Command) (map[string]profile.Profile, error) {
+	a, err := currentApp(cmd)
+	if err != nil {
+		return nil, err
+	}
+	dir, explicit := resolveProfilesDir(cmd, a.CatalogDir)
+	if explicit {
+		return profile.LoadRequired(dir)
+	}
+	return profile.Load(dir)
+}
+
 // installResources merges the pick into the project config and routes it
 // through the shared resolve -> preview -> confirm -> apply flow.
 func installResources(cmd *cobra.Command, a *app.App, ids []string) error {
@@ -183,6 +208,7 @@ func showProfile(cmd *cobra.Command, pmap map[string]profile.Profile, id string)
 }
 
 // pickProfileAction shows the Show / Install / Cancel menu for one profile.
+// Install reuses installResources and the shared previewAndApply flow.
 func pickProfileAction(cmd *cobra.Command, pmap map[string]profile.Profile, id string) error {
 	action, ok, err := runPicker(cmd, "Profile "+id, "", "", "", []tui.Item{
 		{ID: "show", Label: "Show resources"},
