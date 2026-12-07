@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fetch"
 )
 
@@ -137,8 +138,101 @@ func TestFetchCommandProjectInstall(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(projectDir, ".agents", "agents", "reviewer", "reviewer.md")); err != nil {
 		t.Fatalf("agent was not installed: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(projectDir, "catalog")); err != nil {
-		t.Fatalf("project catalog missing: %v", err)
+	if _, err := os.Stat(filepath.Join(projectDir, "catalog")); !os.IsNotExist(err) {
+		t.Fatalf("project catalog should not be created: %v", err)
+	}
+	agentsMD, err := os.ReadFile(filepath.Join(projectDir, "AGENTS.md"))
+	if err != nil || !strings.Contains(string(agentsMD), "foo") {
+		t.Fatalf("AGENTS.md was not regenerated: %q, %v", agentsMD, err)
+	}
+}
+
+func TestFetchCommandCatalogCategory(t *testing.T) {
+	repo := newFetchGitRepo(t)
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	out, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--yes", "--category", "custom-cat")
+	if err != nil {
+		t.Fatalf("fetch: %q, %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(catalogDir, "custom-cat")); err != nil {
+		t.Fatalf("category directory missing: %v", err)
+	}
+	var outside []string
+	_ = filepath.WalkDir(catalogDir, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && d.Name() == "manifest.yaml" {
+			rel, _ := filepath.Rel(catalogDir, p)
+			if !strings.HasPrefix(filepath.ToSlash(rel), "custom-cat/") {
+				outside = append(outside, rel)
+			}
+		}
+		return nil
+	})
+	if len(outside) > 0 {
+		t.Fatalf("resources outside the chosen category: %v", outside)
+	}
+}
+
+func writeCatalogResourceAt(t *testing.T, catalogDir, id string, typ domain.ResourceType) {
+	t.Helper()
+	dir := filepath.Join(catalogDir, "general", typ.Plural(), id)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := "SKILL.md"
+	data := "id: " + id + "\nname: " + id + "\nversion: 0.1.0\ntype: " + string(typ) +
+		"\ncategory: general\ndescription: test " + id + "\nfiles:\n  - " + body + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "manifest.yaml"), []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, body), []byte("# "+id+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestFetchCommandProjectInstallWithExistingResources reproduces the bug where
+// adapter rendering could not resolve already-installed resources.
+func TestFetchCommandProjectInstallWithExistingResources(t *testing.T) {
+	repo := newFetchGitRepo(t)
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	writeCatalogResourceAt(t, catalogDir, "existing", domain.TypeSkill)
+	out, err := runCLI(t, projectDir, "init", "--resource", "existing", "--harness", "stub", "--yes", "--no-detect", "--catalog", catalogDir)
+	if err != nil {
+		t.Fatalf("init: %q, %v", out, err)
+	}
+	out, err = runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--yes", "--to", "project")
+	if err != nil {
+		t.Fatalf("fetch: %q, %v", out, err)
+	}
+	for _, rel := range []string{
+		".agents/skills/existing/SKILL.md",
+		".agents/skills/foo/SKILL.md",
+		"AGENTS.md",
+	} {
+		if _, err := os.Stat(filepath.Join(projectDir, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(projectDir, "catalog")); !os.IsNotExist(err) {
+		t.Fatalf("project catalog should not be created: %v", err)
+	}
+}
+
+func TestValidateCategory(t *testing.T) {
+	for raw, want := range map[string]string{
+		"general":       "general",
+		" rules/vue ":   "rules/vue",
+		"a//b/":         "a/b",
+		"./engineering": "engineering",
+	} {
+		got, err := validateCategory(raw)
+		if err != nil || got != want {
+			t.Errorf("validateCategory(%q) = %q, %v; want %q", raw, got, err, want)
+		}
+	}
+	for _, raw := range []string{"", "/abs", "../escape", "a/../../b", "."} {
+		if _, err := validateCategory(raw); err == nil {
+			t.Errorf("validateCategory(%q) expected an error", raw)
+		}
 	}
 }
 

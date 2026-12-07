@@ -162,23 +162,6 @@ func TestImportErrors(t *testing.T) {
 	}
 }
 
-func TestCatalogIDsByURL(t *testing.T) {
-	_, opts := importFixture(t)
-	if _, err := Import(opts); err != nil {
-		t.Fatal(err)
-	}
-	ids := CatalogIDsByURL(opts.CatalogDir, opts.Source.Raw)
-	if len(ids) == 0 {
-		t.Fatal("no ids matched the source url")
-	}
-	if got := CatalogIDsByURL(opts.CatalogDir, "https://elsewhere"); len(got) != 0 {
-		t.Fatalf("ids = %v", got)
-	}
-	if got := CatalogIDsByURL("", "x"); got != nil {
-		t.Fatalf("ids = %v", got)
-	}
-}
-
 func sortedKeys(m map[string]string) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {

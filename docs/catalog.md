@@ -92,8 +92,8 @@ bagent fetch https://github.com/owner/repo --yes --to catalog
 
 The repository is shallow-cloned into `<tmp>/bagent/repos` (reused on later runs, cleared on reboot; `--refresh` re-fetches) and scanned for `manifest.yaml` resources and conventional agent trees (`skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/`, `scripts/`, including harness directories such as `.claude/`). Root `AGENTS.md` files are not imported because they are project-specific entrypoints. A checkbox selector picks the findings; a second selector chooses where they are persisted:
 
-- **Project** — `<project>/catalog`, then installed into `.agents/`; requires an initialized workspace.
-- **Catalog** — the resolved shared catalog.
+- **Project** — installed directly into `<project>/.agents/` plus the harness outputs; `AGENTS.md` is regenerated. No project catalog is created, and the workspace must already be initialized.
+- **Catalog** — the resolved shared catalog. You pick an existing category or create a new one first.
 - **Preview only** / **Cancel**.
 
 Imported resources record provenance in `source.yaml` (`catalog`, `path`, `url`, `revision`).
@@ -104,7 +104,7 @@ flowchart LR
   CL --> SC[scan findings]
   SC --> SEL[checkbox selector]
   SEL --> DEST{destination}
-  DEST -->|project| PC[(project catalog + .agents)]
+  DEST -->|project| PC[(.agents + harness outputs)]
   DEST -->|catalog| CAT[(shared catalog)]
 ```
 

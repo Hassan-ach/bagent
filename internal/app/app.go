@@ -70,6 +70,17 @@ func New(root, catalogDir string, adapters ...domain.Adapter) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	a, err := NewWithCatalog(root, c, adapters...)
+	if err != nil {
+		return nil, err
+	}
+	a.CatalogDir = catalogDir
+	return a, nil
+}
+
+// NewWithCatalog wires an App around an explicit catalog source. Commands
+// that only install resources do not need a catalog directory on disk.
+func NewWithCatalog(root string, c domain.Catalog, adapters ...domain.Adapter) (*App, error) {
 	reg, err := NewRegistry(adapters...)
 	if err != nil {
 		return nil, err
@@ -78,7 +89,7 @@ func New(root, catalogDir string, adapters ...domain.Adapter) (*App, error) {
 	life := lifecycle.New(c, inst, root)
 	life.SetAdapters(reg.Names())
 	return &App{
-		Root: root, Catalog: c, CatalogDir: catalogDir, Registry: reg,
+		Root: root, Catalog: c, Registry: reg,
 		Resolver: resolver.New(), Installer: inst, Lifecycle: life,
 		Harnesses: reg.Names(),
 	}, nil

@@ -45,6 +45,7 @@ type Options struct {
 	OutputDir string
 	Only      map[domain.ResourceType]bool // nil imports every type
 	Paths     []string                     // limit to top-level source directories
+	Category  string                       // optional category override for every resource
 	DryRun    bool
 }
 
@@ -114,6 +115,13 @@ func Run(opts Options) (Report, error) {
 		entries = append(entries, found...)
 	}
 	assignIDs(entries, &report, index, tracked, signatures)
+	if opts.Category != "" {
+		for i := range entries {
+			if entries[i].duplicateOf == "" {
+				entries[i].category = opts.Category
+			}
+		}
+	}
 	for i := range entries {
 		e := &entries[i]
 		report.ByType[string(e.typ)]++

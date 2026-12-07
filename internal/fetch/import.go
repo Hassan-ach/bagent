@@ -39,6 +39,7 @@ type ImportOptions struct {
 	Revision   string
 	Findings   []Finding
 	CatalogDir string
+	Category   string // optional category override for every imported resource
 	DryRun     bool
 }
 
@@ -183,6 +184,7 @@ func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) er
 			URL: opts.Source.Raw, Revision: opts.Revision,
 		}},
 		OutputDir: opts.CatalogDir,
+		Category:  opts.Category,
 		DryRun:    opts.DryRun,
 	})
 	if err != nil {
@@ -207,7 +209,10 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) 
 	if r.Manifest.ID == "" {
 		return fmt.Errorf("resource has no id")
 	}
-	category := r.Manifest.Category
+	category := opts.Category
+	if category == "" {
+		category = r.Manifest.Category
+	}
 	if category == "" {
 		category = "general"
 	}
@@ -326,29 +331,6 @@ func (r ImportReport) WrittenIDs() []string {
 	for _, item := range r.Written {
 		ids = append(ids, item.ID)
 	}
-	sort.Strings(ids)
-	return ids
-}
-
-// CatalogIDsByURL returns catalog resource IDs whose provenance URL matches.
-func CatalogIDsByURL(catalogDir, rawURL string) []string {
-	if catalogDir == "" || rawURL == "" {
-		return nil
-	}
-	var ids []string
-	_ = filepath.WalkDir(catalogDir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Name() != manifest.ManifestFile {
-			return err
-		}
-		r, err := manifest.LoadResource(filepath.Dir(p))
-		if err != nil {
-			return nil
-		}
-		if r.Origin.URL == rawURL {
-			ids = append(ids, r.Manifest.ID)
-		}
-		return nil
-	})
 	sort.Strings(ids)
 	return ids
 }

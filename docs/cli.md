@@ -116,9 +116,9 @@ Flow:
 3. Checkbox selector: choose what to import.
 4. Destination selector: Project, Catalog, Preview only, or Cancel.
 
-Project destination writes to `<project>/catalog` and installs the chosen resources into `.agents/`; it requires an initialized workspace (`.agents/config.yaml`). Catalog destination only adds them to the shared catalog.
+Project destination installs the chosen resources directly into `.agents/` (and the configured harness outputs, regenerating `AGENTS.md`); it never creates a project catalog and requires an initialized workspace (`.agents/config.yaml`). Catalog destination adds them to the shared catalog after you pick an existing category or create a new one.
 
-Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
+Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--category` (non-interactive catalog category, default `general`), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 
 ## JSON output
 

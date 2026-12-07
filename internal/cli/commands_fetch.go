@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fetch"
 	"github.com/Hassan-ach/bagent/internal/tui"
@@ -33,6 +34,7 @@ func newFetchCommand() *cobra.Command {
 	cmd.Flags().String("ref", "", "branch, tag or commit to clone (default: repository default branch)")
 	cmd.Flags().Bool("refresh", false, "discard the cached clone and fetch the repository again")
 	cmd.Flags().String("to", "catalog", "destination when running non-interactively: catalog or project")
+	cmd.Flags().String("category", "", "catalog category when running non-interactively (default: general)")
 	cmd.Flags().Bool("yes", false, "apply without prompting (selects every finding)")
 	cmd.Flags().Bool("no-tui", false, "use numbered prompts instead of the TUI")
 	return cmd
@@ -95,36 +97,80 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	}
 
 	dryRun := dest == "preview"
-	catalogDir := a.CatalogDir
-	if dest == "project" {
+	installCatalog := ""
+	var report fetch.ImportReport
+	switch dest {
+	case "project":
 		if !isBagentWorkspace(a.Root) {
 			return fmt.Errorf("%s is not a bagent workspace (missing .agents/config.yaml); run `bagent init` first", a.Root)
 		}
-		catalogDir = filepath.Join(a.Root, "catalog")
+		tmp, err := os.MkdirTemp("", "bagent-project-*")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(tmp)
+		installCatalog = tmp
+		report, err = fetch.Import(fetch.ImportOptions{
+			Root: clone.Dir, Source: clone.Source, Revision: clone.Revision,
+			Findings: selected, CatalogDir: tmp,
+		})
+		if err != nil {
+			return err
+		}
+	case "catalog":
+		category, err := chooseCategory(cmd, a)
+		if err != nil {
+			return err
+		}
+		if category == "" {
+			out(cmd, "Cancelled.\n")
+			return nil
+		}
+		report, err = fetch.Import(fetch.ImportOptions{
+			Root: clone.Dir, Source: clone.Source, Revision: clone.Revision,
+			Findings: selected, CatalogDir: a.CatalogDir, Category: category,
+		})
+		if err != nil {
+			return err
+		}
+	default: // preview
+		tmp, err := os.MkdirTemp("", "bagent-preview-*")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(tmp)
+		report, err = fetch.Import(fetch.ImportOptions{
+			Root: clone.Dir, Source: clone.Source, Revision: clone.Revision,
+			Findings: selected, CatalogDir: tmp, DryRun: true,
+		})
+		if err != nil {
+			return err
+		}
 	}
-	report, err := fetch.Import(fetch.ImportOptions{
-		Root:       clone.Dir,
-		Source:     clone.Source,
-		Revision:   clone.Revision,
-		Findings:   selected,
-		CatalogDir: catalogDir,
-		DryRun:     dryRun,
-	})
-	if err != nil {
-		return err
-	}
+
 	if jsonMode {
-		return printJSON(cmd, fetchApplyResult(clone, catalogDir, dryRun, report))
+		if installCatalog != "" && len(report.WrittenIDs()) > 0 {
+			orig := cmd.OutOrStdout()
+			cmd.SetOut(io.Discard)
+			err := installFetched(cmd, a, installCatalog, report.WrittenIDs())
+			cmd.SetOut(orig)
+			if err != nil {
+				return err
+			}
+		}
+		destShown := a.CatalogDir
+		if installCatalog != "" {
+			destShown = filepath.Join(a.Root, agentsDir)
+		}
+		return printJSON(cmd, fetchApplyResult(clone, destShown, dryRun, report))
 	}
-	printFetchReport(cmd, clone, catalogDir, dryRun, report)
-	if dest == "project" && !dryRun {
-		ids := report.WrittenIDs()
-		if len(ids) == 0 {
-			ids = fetch.CatalogIDsByURL(catalogDir, clone.Source.Raw)
-		}
-		if len(ids) > 0 {
-			return installFetched(cmd, a, catalogDir, ids)
-		}
+	shownDir := a.CatalogDir
+	if installCatalog != "" {
+		shownDir = filepath.Join(a.Root, agentsDir)
+	}
+	printFetchReport(cmd, clone, shownDir, dryRun, report)
+	if installCatalog != "" && len(report.WrittenIDs()) > 0 {
+		return installFetched(cmd, a, installCatalog, report.WrittenIDs())
 	}
 	return nil
 }
@@ -171,7 +217,7 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 }
 
 func destinationItems(a *app.App) []tui.Item {
-	project := fmt.Sprintf("Project - import into %s and install into .agents/", filepath.Join(a.Root, "catalog"))
+	project := "Project - install into .agents/ and regenerate AGENTS.md"
 	if !isBagentWorkspace(a.Root) {
 		project += "  (requires bagent init)"
 	}
@@ -306,8 +352,15 @@ func revisionDisplay(rev string) string {
 	return rev
 }
 
-// installFetched adds the fetched ids to the project using its local catalog.
-func installFetched(cmd *cobra.Command, a *app.App, catalogDir string, ids []string) error {
+// installFetched installs fetched ids into the project. The extra catalog holds
+// the new resources; the project's resolved catalog still provides everything
+// already installed, so adapter rendering can resolve every resource.
+func installFetched(cmd *cobra.Command, a *app.App, extraCatalogDir string, ids []string) error {
+	extra, err := catalog.NewFS(extraCatalogDir)
+	if err != nil {
+		return err
+	}
+	merged := catalog.NewMulti("project", extra, a.Catalog)
 	adapters := make([]domain.Adapter, 0, len(a.Harnesses))
 	for _, name := range a.Harnesses {
 		ad, err := a.Registry.Get(name)
@@ -316,12 +369,62 @@ func installFetched(cmd *cobra.Command, a *app.App, catalogDir string, ids []str
 		}
 		adapters = append(adapters, ad)
 	}
-	projectApp, err := app.New(a.Root, catalogDir, adapters...)
+	projectApp, err := app.NewWithCatalog(a.Root, merged, adapters...)
 	if err != nil {
 		return err
 	}
 	projectApp.SetHarnesses(a.Harnesses)
 	return addResourcesAndApply(cmd, projectApp, ids, false, true)
+}
+
+// chooseCategory lets the user pick or create a catalog category.
+func chooseCategory(cmd *cobra.Command, a *app.App) (string, error) {
+	if !interactiveTTY(cmd) || boolFlag(cmd, "no-tui") || boolFlag(cmd, "json") {
+		raw := strings.TrimSpace(stringFlag(cmd, "category"))
+		if raw == "" {
+			return "general", nil
+		}
+		return validateCategory(raw)
+	}
+	categories, err := a.Catalog.Categories(cmd.Context())
+	if err != nil {
+		return "", err
+	}
+	items := make([]tui.Item, 0, len(categories)+1)
+	for _, c := range categories {
+		items = append(items, tui.Item{ID: "cat:" + c.Path, Label: c.Path, Search: c.Path})
+	}
+	items = append(items, tui.Item{ID: "new", Label: "Create new category…"})
+	chosen, ok, err := runPicker(cmd, "Category for imported resources", "", "", "", items)
+	if err != nil || !ok {
+		return "", err
+	}
+	if chosen != "new" {
+		return strings.TrimPrefix(chosen, "cat:"), nil
+	}
+	out(cmd, "New category name: ")
+	reader := bufio.NewReader(cmd.InOrStdin())
+	line, err := reader.ReadString('\n')
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	return validateCategory(line)
+}
+
+// validateCategory rejects absolute or escaping category paths.
+func validateCategory(raw string) (string, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", fmt.Errorf("category name is required")
+	}
+	if filepath.IsAbs(s) {
+		return "", fmt.Errorf("category must be relative: %q", raw)
+	}
+	clean := filepath.ToSlash(filepath.Clean(s))
+	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
+		return "", fmt.Errorf("invalid category %q", raw)
+	}
+	return strings.Trim(clean, "/"), nil
 }
 
 type fetchListJSON struct {
