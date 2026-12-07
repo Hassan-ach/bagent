@@ -3,7 +3,7 @@ package domain
 import "context"
 
 // Catalog is a source of canonical resources. Implementations include the
-// filesystem catalog, a composite of catalogs, and an in-memory test double.
+// filesystem catalog and an in-memory test double.
 type Catalog interface {
 	Name() string
 	Get(ctx context.Context, id string) (Resource, error)

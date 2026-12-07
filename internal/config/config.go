@@ -132,7 +132,7 @@ func (c Config) Validate() error {
 // It returns an error for catalog kinds that are not locally resolvable yet.
 func (c Config) ResolveCatalogPath() (string, bool, error) {
 	if v := strings.TrimSpace(os.Getenv(envCatalog)); v != "" {
-		return expandHome(v), true, nil
+		return ExpandHome(v), true, nil
 	}
 	src := c.Catalog
 	if src.Kind == "" && src.Path == "" && src.Repo == "" && src.URL == "" {
@@ -148,7 +148,7 @@ func (c Config) ResolveCatalogPath() (string, bool, error) {
 		if p == "" {
 			return "", false, fmt.Errorf("catalog.path is required for a local catalog")
 		}
-		return expandHome(p), true, nil
+		return ExpandHome(p), true, nil
 	case KindGitHub, KindGit:
 		return "", false, fmt.Errorf("catalog kind %q is configured but not supported yet (repo=%s url=%s); use a local catalog path for now", kind, src.Repo, src.URL)
 	default:
@@ -156,7 +156,8 @@ func (c Config) ResolveCatalogPath() (string, bool, error) {
 	}
 }
 
-func expandHome(p string) string {
+// ExpandHome expands a leading ~ or ~/ in a path.
+func ExpandHome(p string) string {
 	if p == "~" {
 		home, _ := os.UserHomeDir()
 		return home

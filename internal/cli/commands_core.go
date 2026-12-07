@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -167,12 +166,7 @@ func newInitCommand() *cobra.Command {
 			if len(harnessChoice) > 0 {
 				harnesses = harnessChoice
 			}
-			if len(harnesses) == 0 {
-				harnesses = []string{"opencode"}
-			}
-			if !boolFlag(cmd, "no-agents-md") && !containsString(harnesses, "generic") && !containsString(harnesses, "agentsmd") {
-				harnesses = append(harnesses, "agentsmd")
-			}
+			harnesses = ensureHarnessDefaults(harnesses, !boolFlag(cmd, "no-agents-md"))
 			a.SetHarnesses(harnesses)
 			cfg := domain.ProjectConfig{
 				Version: 1, Project: baseName(a.Root), Harnesses: harnesses,
@@ -182,7 +176,7 @@ func newInitCommand() *cobra.Command {
 			for _, id := range ids {
 				cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
 			}
-			return previewAndApply(cmd, a, ids, cfg, tuiMode, boolFlag(cmd, "yes"))
+			return previewAndApply(cmd, a, cfg, tuiMode, boolFlag(cmd, "yes"), false)
 		},
 	}
 	cmd.Flags().StringSliceP("resource", "r", nil, "resource ID to install (repeatable)")
@@ -202,57 +196,6 @@ func newInitCommand() *cobra.Command {
 	return cmd
 }
 
-// previewAndApply resolves ids, previews the plan, asks what to do when
-// interactive, then installs. It is shared by add and interactive search.
-func previewAndApply(cmd *cobra.Command, a *app.App, ids []string, cfg domain.ProjectConfig, useTUI, assumeYes bool) error {
-	installed, err := loadInstalled(a)
-	if err != nil {
-		return err
-	}
-	plan, err := a.Resolver.Resolve(cmd.Context(), ids, installed, a.Catalog)
-	if err != nil {
-		return err
-	}
-	if err := planText(cmd, a, plan); err != nil {
-		return err
-	}
-	if !assumeYes {
-		if useTUI {
-			in := cmd.InOrStdin().(*os.File)
-			action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
-				{ID: "write", Label: "Write the files"},
-				{ID: "preview", Label: "Preview only (nothing written)"},
-				{ID: "cancel", Label: "Cancel"},
-			})
-			if err != nil {
-				if errors.Is(err, tui.ErrAborted) {
-					return nil
-				}
-				return err
-			}
-			switch action {
-			case "cancel":
-				return nil
-			case "preview":
-				out(cmd, "Preview only. Nothing was written.\n")
-				return nil
-			}
-		} else {
-			out(cmd, "Preview only. Re-run with --yes to apply.\n")
-			return nil
-		}
-	}
-	result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
-	if err != nil {
-		return err
-	}
-	out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
-	if containsString(cfg.Harnesses, "agentsmd") || containsString(cfg.Harnesses, "generic") {
-		out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
-	}
-	return nil
-}
-
 // namedItems builds selector items, checking those in selected.
 func namedItems(names []string, selected []string) []tui.Item {
 	items := make([]tui.Item, 0, len(names))
@@ -260,15 +203,6 @@ func namedItems(names []string, selected []string) []tui.Item {
 		items = append(items, tui.Item{ID: name, Label: name, Selected: containsString(selected, name)})
 	}
 	return items
-}
-
-func containsString(list []string, want string) bool {
-	for _, v := range list {
-		if v == want {
-			return true
-		}
-	}
-	return false
 }
 
 // resolveSetupFile checks the flag, then the catalog directory, then the cwd.
@@ -318,7 +252,7 @@ func newAddCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fromPicker := false
+			useTUIConfirm := false
 			if len(ids) == 0 {
 				if !pickerEnabled(cmd) {
 					return fmt.Errorf("requires at least 1 resource ID (or run in a terminal to pick interactively)")
@@ -346,61 +280,9 @@ func newAddCommand() *cobra.Command {
 					return nil
 				}
 				ids = []string{id}
-				fromPicker = true
+				useTUIConfirm = interactiveTTY(cmd)
 			}
-			cfg, err := loadConfig(a)
-			if err != nil {
-				return err
-			}
-			installed, err := loadInstalled(a)
-			if err != nil {
-				return err
-			}
-			all := appendUnique(selectedIDs(cfg), ids...)
-			plan, err := a.Resolver.Resolve(cmd.Context(), all, installed, a.Catalog)
-			if err != nil {
-				return err
-			}
-			if err := planText(cmd, a, plan); err != nil {
-				return err
-			}
-			if !boolFlag(cmd, "yes") {
-				if fromPicker && interactiveTTY(cmd) {
-					in := cmd.InOrStdin().(*os.File)
-					action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
-						{ID: "write", Label: "Write the files"},
-						{ID: "preview", Label: "Preview only (nothing written)"},
-						{ID: "cancel", Label: "Cancel"},
-					})
-					if err != nil {
-						if errors.Is(err, tui.ErrAborted) {
-							return nil
-						}
-						return err
-					}
-					switch action {
-					case "cancel":
-						return nil
-					case "preview":
-						out(cmd, "Preview only. Nothing was written.\n")
-						return nil
-					}
-				} else {
-					out(cmd, "Preview only. Re-run with --yes to apply.\n")
-					return nil
-				}
-			}
-			for _, id := range ids {
-				cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
-			}
-			cfg.Resources = dedupeSelected(cfg.Resources)
-			a.SetHarnesses(cfg.Harnesses)
-			result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
-			if err != nil {
-				return err
-			}
-			out(cmd, "Installed %d resource(s)\n", len(result.Installed))
-			return nil
+			return addResourcesAndApply(cmd, a, ids, useTUIConfirm, boolFlag(cmd, "yes"))
 		},
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
@@ -432,20 +314,11 @@ func newRemoveCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if len(installed) == 0 {
+				rows := installedRows(cmd.Context(), a, cmd, installed)
+				if len(rows) == 0 {
 					out(cmd, "No resources installed.\n")
 					return nil
 				}
-				rows := make([]map[string]interface{}, 0, len(installed))
-				for _, e := range installed {
-					row := map[string]interface{}{"id": e.ID, "version": e.Version, "type": "-", "category": "-"}
-					if r, err := a.Catalog.Get(cmd.Context(), e.ID); err == nil {
-						row["type"] = string(r.Manifest.Type)
-						row["category"] = r.Manifest.Category
-					}
-					rows = append(rows, row)
-				}
-				sort.Slice(rows, func(i, j int) bool { return rows[i]["id"].(string) < rows[j]["id"].(string) })
 				q, _ := searchFlag(cmd)
 				id, ok, err := runPicker(cmd, "Remove resource", pickerPrompt, pickerControls, q, installedItems(rows))
 				if err != nil {
@@ -460,9 +333,9 @@ func newRemoveCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if !boolFlag(cmd, "yes") {
-				out(cmd, "Preview only. Re-run with --yes to apply.\n")
-				return nil
+			apply, err := confirmApply(cmd, false, boolFlag(cmd, "yes"))
+			if err != nil || !apply {
+				return err
 			}
 			return applyRemoval(cmd, a, cfg, ids, plan)
 		},
@@ -530,25 +403,7 @@ func newListCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows := []map[string]interface{}{}
-			for _, e := range installed {
-				rType, rCategory := "-", "-"
-				if r, err := a.Catalog.Get(cmd.Context(), e.ID); err == nil {
-					rType = string(r.Manifest.Type)
-					rCategory = r.Manifest.Category
-				}
-				if typ := stringFlag(cmd, "type"); typ != "" && rType != "-" && rType != strings.TrimSuffix(typ, "s") {
-					continue
-				}
-				if cat := stringFlag(cmd, "category"); cat != "" && rCategory != "-" && rCategory != cat {
-					continue
-				}
-				rows = append(rows, map[string]interface{}{
-					"id": e.ID, "version": e.Version, "type": rType,
-					"category": rCategory, "direct": e.Direct,
-				})
-			}
-			sort.Slice(rows, func(i, j int) bool { return rows[i]["id"].(string) < rows[j]["id"].(string) })
+			rows := installedRows(cmd.Context(), a, cmd, installed)
 			q, searchOn := searchFlag(cmd)
 			if searchOn && pickerEnabled(cmd) {
 				if len(rows) == 0 {
@@ -566,13 +421,13 @@ func newListCommand() *cobra.Command {
 				return removePicked(cmd, a, id)
 			}
 			if q != "" {
-				kept := rows[:0]
+				filtered := rows[:0]
 				for _, row := range rows {
-					if search.Match(q, fmt.Sprint(row["id"]), fmt.Sprint(row["type"]), fmt.Sprint(row["category"])) {
-						kept = append(kept, row)
+					if search.Match(q, row.ID, row.Type, row.Category) {
+						filtered = append(filtered, row)
 					}
 				}
-				rows = kept
+				rows = filtered
 			}
 			if boolFlag(cmd, "json") {
 				return printJSON(cmd, rows)
@@ -583,10 +438,10 @@ func newListCommand() *cobra.Command {
 			}
 			unknown := 0
 			for _, row := range rows {
-				if row["type"] == "-" {
+				if row.Type == "-" {
 					unknown++
 				}
-				out(cmd, "%-28s %-9s %-8s %s\n", row["id"], row["version"], row["type"], row["category"])
+				out(cmd, "%-28s %-9s %-8s %s\n", row.ID, row.Version, row.Type, row.Category)
 			}
 			if unknown > 0 {
 				out(cmd, "Note: %d resource(s) missing catalog metadata; pass --catalog to show type/category.\n", unknown)

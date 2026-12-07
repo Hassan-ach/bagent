@@ -134,7 +134,7 @@ func loadInstalled(a *app.App) ([]domain.InstalledEntry, error) {
 func resolveCatalog(projectDir, flag string, cfg config.Config) (string, error) {
 	flag = strings.TrimSpace(flag)
 	if flag != "" {
-		return configExpandPath(flag), nil
+		return config.ExpandHome(flag), nil
 	}
 	if p, ok, err := cfg.ResolveCatalogPath(); err != nil {
 		return "", err
@@ -149,7 +149,7 @@ func resolveCatalog(projectDir, flag string, cfg config.Config) (string, error) 
 func resolveProfilesDir(cmd *cobra.Command, catalogDir string) (string, bool) {
 	f := cmd.Flags().Lookup("profiles-dir")
 	if f != nil && f.Changed {
-		return configExpandPath(strings.TrimSpace(stringFlag(cmd, "profiles-dir"))), true
+		return config.ExpandHome(strings.TrimSpace(stringFlag(cmd, "profiles-dir"))), true
 	}
 	return filepath.Join(catalogDir, "profiles"), false
 }
@@ -161,18 +161,6 @@ func isConfigCommand(cmd *cobra.Command) bool {
 		}
 	}
 	return false
-}
-
-func configExpandPath(p string) string {
-	if p == "~" {
-		home, _ := os.UserHomeDir()
-		return home
-	}
-	if strings.HasPrefix(p, "~/") {
-		home, _ := os.UserHomeDir()
-		return filepath.Join(home, p[2:])
-	}
-	return p
 }
 
 func selectedIDs(cfg domain.ProjectConfig) []string {

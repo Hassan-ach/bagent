@@ -108,36 +108,6 @@ func TestFSCatalog(t *testing.T) {
 	}
 }
 
-func TestCompositeAndMemory(t *testing.T) {
-	ctx := context.Background()
-	m1 := NewMemory(resource("a", "0.1.0"))
-	m2 := NewMemory(resource("b", "0.2.0"), resource("a", "0.9.0"))
-	c := Composite("composite", m1, m2)
-	if _, err := c.Get(ctx, "b"); err != nil {
-		t.Fatal(err)
-	}
-	list, err := c.List(ctx, domain.ListFilter{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 2 {
-		t.Fatalf("expected dedupe to 2 resources, got %d", len(list))
-	}
-	res, err := c.Search(ctx, domain.Query{Text: "b", Limit: 1})
-	if err != nil || len(res) != 1 {
-		t.Fatalf("search: %v, %v", res, err)
-	}
-	if _, err := c.Categories(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.Checksum(ctx, "a"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.Get(ctx, "missing"); err == nil {
-		t.Fatal("expected not found")
-	}
-}
-
 func resource(id, version string) domain.Resource {
 	return domain.Resource{
 		Manifest: domain.Manifest{

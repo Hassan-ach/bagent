@@ -121,9 +121,8 @@ Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 cmd/bagent, cmd/bgt      two thin mains sharing cli.Run
 internal/domain          pure canonical model (no I/O, no harness knowledge)
 internal/{manifest,validation,semver,hash,fsx}
-internal/catalog         filesystem, in-memory and composite catalogs
+internal/catalog         filesystem and in-memory catalogs
 internal/catalog/bulk    bulk importer that classifies and copies whole config trees
-internal/catalog/seed    curated starter importer
 internal/resolver        transitive dependencies, cycles, version conflicts
 internal/installer       atomic writes, hash tracking, conflict policy
 internal/adapters/*      agentsmd, opencode, claude, codex, cursor, gemini

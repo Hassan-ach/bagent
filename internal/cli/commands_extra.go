@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/bagi/bagent/internal/catalog/bulk"
@@ -24,28 +25,11 @@ func newUpdateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cfg, err := loadConfig(a)
-			if err != nil {
-				return err
-			}
 			plan, err := a.Lifecycle.UpdatePlan(cmd.Context(), ids)
 			if err != nil {
 				return err
 			}
-			if err := planText(cmd, a, plan); err != nil {
-				return err
-			}
-			if !boolFlag(cmd, "yes") {
-				out(cmd, "Preview only. Re-run with --yes to apply.\n")
-				return nil
-			}
-			a.SetHarnesses(cfg.Harnesses)
-			result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
-			if err != nil {
-				return err
-			}
-			out(cmd, "Updated %d resource(s)\n", len(result.Installed))
-			return nil
+			return runLifecycleApply(cmd, a, plan, boolFlag(cmd, "yes"), "Updated %d resource(s)\n")
 		},
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
@@ -61,28 +45,11 @@ func newSyncCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cfg, err := loadConfig(a)
-			if err != nil {
-				return err
-			}
 			plan, err := a.Lifecycle.SyncPlan(cmd.Context())
 			if err != nil {
 				return err
 			}
-			if err := planText(cmd, a, plan); err != nil {
-				return err
-			}
-			if !boolFlag(cmd, "yes") {
-				out(cmd, "Preview only. Re-run with --yes to apply.\n")
-				return nil
-			}
-			a.SetHarnesses(cfg.Harnesses)
-			result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
-			if err != nil {
-				return err
-			}
-			out(cmd, "Synchronized %d resource(s)\n", len(result.Installed))
-			return nil
+			return runLifecycleApply(cmd, a, plan, boolFlag(cmd, "yes"), "Synchronized %d resource(s)\n")
 		},
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
@@ -136,7 +103,7 @@ func newProfileCommand() *cobra.Command {
 			for id := range pmap {
 				ids = append(ids, id)
 			}
-			sortStrings(ids)
+			sort.Strings(ids)
 			q := profileListQuery(cmd)
 			if pickerEnabled(cmd) {
 				if len(ids) == 0 {
@@ -350,7 +317,7 @@ func printReport(cmd *cobra.Command, report bulk.Report, applied bool) {
 		for k := range report.Renamed {
 			keys = append(keys, k)
 		}
-		sortStrings(keys)
+		sort.Strings(keys)
 		out(cmd, "Renamed on id collision:\n")
 		for _, k := range keys {
 			out(cmd, "  %s -> %s\n", k, report.Renamed[k])
@@ -372,7 +339,7 @@ func sortedKeys[V any](m map[string]V) []string {
 	for k := range m {
 		keys = append(keys, k)
 	}
-	sortStrings(keys)
+	sort.Strings(keys)
 	return keys
 }
 
@@ -409,12 +376,4 @@ func newValidateCommand() *cobra.Command {
 		},
 	}
 	return cmd
-}
-
-func sortStrings(values []string) {
-	for i := 1; i < len(values); i++ {
-		for j := i; j > 0 && values[j] < values[j-1]; j-- {
-			values[j], values[j-1] = values[j-1], values[j]
-		}
-	}
 }

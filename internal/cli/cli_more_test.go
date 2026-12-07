@@ -237,9 +237,7 @@ func TestCatalogItemsIncludeSearchMetadata(t *testing.T) {
 }
 
 func TestInstalledItemsSearchMetadata(t *testing.T) {
-	rows := []map[string]interface{}{
-		{"id": "alpha", "version": "1.2.0", "type": "skill", "category": "general"},
-	}
+	rows := []installedRow{{ID: "alpha", Version: "1.2.0", Type: "skill", Category: "general"}}
 	items := installedItems(rows)
 	if len(items) != 1 || items[0].ID != "alpha" {
 		t.Fatalf("items = %v", items)

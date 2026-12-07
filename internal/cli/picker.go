@@ -97,20 +97,15 @@ func resourceSearch(m domain.Manifest) string {
 	}, " ")
 }
 
-// installedItems converts the rows built by `list` into picker rows, keeping
-// the same id/version/type/category display and match fields.
-func installedItems(rows []map[string]interface{}) []tui.Item {
+// installedItems converts installed rows into picker rows.
+func installedItems(rows []installedRow) []tui.Item {
 	items := make([]tui.Item, 0, len(rows))
 	for _, row := range rows {
-		id := fmt.Sprint(row["id"])
-		version := fmt.Sprint(row["version"])
-		typ := fmt.Sprint(row["type"])
-		category := fmt.Sprint(row["category"])
-		label := fmt.Sprintf("%-28s %-9s %-8s %s", id, version, typ, category)
+		label := fmt.Sprintf("%-28s %-9s %-8s %s", row.ID, row.Version, row.Type, row.Category)
 		items = append(items, tui.Item{
-			ID:     id,
+			ID:     row.ID,
 			Label:  label,
-			Search: strings.Join([]string{id, typ, category, version}, " "),
+			Search: strings.Join([]string{row.ID, row.Type, row.Category, row.Version}, " "),
 		})
 	}
 	return items
@@ -147,31 +142,7 @@ func loadProfiles(cmd *cobra.Command) (map[string]profile.Profile, error) {
 // installResources merges the pick into the project config and routes it
 // through the shared resolve -> preview -> confirm -> apply flow.
 func installResources(cmd *cobra.Command, a *app.App, ids []string) error {
-	cfg, err := loadConfig(a)
-	if err != nil {
-		return err
-	}
-	cfg.Version = 1
-	if cfg.Project == "" {
-		cfg.Project = baseName(a.Root)
-	}
-	if cfg.Conflict == "" {
-		cfg.Conflict = domain.ConflictFail
-	}
-	harnesses := cfg.Harnesses
-	if len(harnesses) == 0 {
-		harnesses = []string{"opencode"}
-	}
-	if !containsString(harnesses, "agentsmd") && !containsString(harnesses, "generic") {
-		harnesses = append(harnesses, "agentsmd")
-	}
-	cfg.Harnesses = harnesses
-	a.SetHarnesses(harnesses)
-	for _, id := range ids {
-		cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
-	}
-	cfg.Resources = dedupeSelected(cfg.Resources)
-	return previewAndApply(cmd, a, ids, cfg, interactiveTTY(cmd), false)
+	return addResourcesAndApply(cmd, a, ids, interactiveTTY(cmd), false)
 }
 
 // removePicked previews, confirms, and applies removal of one installed

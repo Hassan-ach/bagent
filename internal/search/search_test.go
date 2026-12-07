@@ -29,18 +29,6 @@ func TestMatch(t *testing.T) {
 	}
 }
 
-func TestScore(t *testing.T) {
-	exact := Score("planner", "planner", "plans work")
-	prefix := Score("plan", "planner", "plans work")
-	substring := Score("work", "planner", "plans work")
-	if !(exact > prefix && prefix > substring) {
-		t.Fatalf("scores should rank exact > prefix > substring: %d %d %d", exact, prefix, substring)
-	}
-	if Score("", "planner") != 0 {
-		t.Fatal("empty query should score 0")
-	}
-}
-
 func TestFilterStrings(t *testing.T) {
 	items := []string{"golang-patterns", "golang-testing", "rust-patterns"}
 	got := FilterStrings(items, "golang")

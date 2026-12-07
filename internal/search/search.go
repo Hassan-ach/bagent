@@ -16,31 +16,6 @@ func Match(query string, fields ...string) bool {
 	return true
 }
 
-// Score ranks a match: exact id equality first, then prefix, then substring of
-// each token. It is only meaningful when Match is true.
-func Score(query string, fields ...string) int {
-	joined := strings.ToLower(strings.Join(fields, " "))
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
-		return 0
-	}
-	score := 0
-	for _, token := range strings.Fields(q) {
-		switch {
-		case strings.HasPrefix(joined, token):
-			score += 3
-		case strings.Contains(joined, " "+token):
-			score += 2
-		default:
-			score++
-		}
-	}
-	if q == strings.ToLower(strings.TrimSpace(fields[0])) {
-		score += 5
-	}
-	return score
-}
-
 // FilterStrings keeps the items matching query against themselves.
 func FilterStrings(items []string, query string) []string {
 	if query == "" {

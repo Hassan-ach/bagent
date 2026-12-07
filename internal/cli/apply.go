@@ -1,0 +1,186 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"os"
+	"sort"
+	"strings"
+
+	"github.com/bagi/bagent/internal/app"
+	"github.com/bagi/bagent/internal/domain"
+	"github.com/bagi/bagent/internal/tui"
+	"github.com/spf13/cobra"
+)
+
+// installedRow is one installed resource row for list/remove pickers.
+type installedRow struct {
+	ID       string `json:"id"`
+	Version  string `json:"version"`
+	Type     string `json:"type"`
+	Category string `json:"category"`
+	Direct   bool   `json:"direct"`
+}
+
+// installedRows builds sorted install rows, optionally filtered by type/category flags.
+func installedRows(ctx context.Context, a *app.App, cmd *cobra.Command, entries []domain.InstalledEntry) []installedRow {
+	typeFilter := stringFlag(cmd, "type")
+	categoryFilter := stringFlag(cmd, "category")
+	typeWant := strings.TrimSuffix(typeFilter, "s")
+
+	rows := make([]installedRow, 0, len(entries))
+	for _, e := range entries {
+		rType, rCategory := "-", "-"
+		if r, err := a.Catalog.Get(ctx, e.ID); err == nil {
+			rType = string(r.Manifest.Type)
+			rCategory = r.Manifest.Category
+		}
+		if typeFilter != "" && rType != "-" && rType != typeWant {
+			continue
+		}
+		if categoryFilter != "" && rCategory != "-" && rCategory != categoryFilter {
+			continue
+		}
+		rows = append(rows, installedRow{
+			ID: e.ID, Version: e.Version, Type: rType,
+			Category: rCategory, Direct: e.Direct,
+		})
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
+	return rows
+}
+
+// ensureHarnessDefaults fills empty harnesses and optionally appends agentsmd.
+func ensureHarnessDefaults(harnesses []string, withAgentsMD bool) []string {
+	if len(harnesses) == 0 {
+		harnesses = []string{"opencode"}
+	}
+	if withAgentsMD && !containsString(harnesses, "generic") && !containsString(harnesses, "agentsmd") {
+		harnesses = append(harnesses, "agentsmd")
+	}
+	return harnesses
+}
+
+// normalizeProjectConfig fills missing version, project name, conflict, and harness defaults.
+func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD bool) {
+	if cfg.Version == 0 {
+		cfg.Version = 1
+	}
+	if cfg.Project == "" {
+		cfg.Project = baseName(a.Root)
+	}
+	if cfg.Conflict == "" {
+		cfg.Conflict = domain.ConflictFail
+	}
+	cfg.Harnesses = ensureHarnessDefaults(cfg.Harnesses, withAgentsMD)
+	a.SetHarnesses(cfg.Harnesses)
+}
+
+// confirmApply reports whether to run the install. false with nil error means preview or cancel.
+func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
+	if assumeYes {
+		return true, nil
+	}
+	if useTUI {
+		in := cmd.InOrStdin().(*os.File)
+		action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
+			{ID: "write", Label: "Write the files"},
+			{ID: "preview", Label: "Preview only (nothing written)"},
+			{ID: "cancel", Label: "Cancel"},
+		})
+		if err != nil {
+			if errors.Is(err, tui.ErrAborted) {
+				return false, nil
+			}
+			return false, err
+		}
+		switch action {
+		case "cancel":
+			return false, nil
+		case "preview":
+			out(cmd, "Preview only. Nothing was written.\n")
+			return false, nil
+		}
+		return true, nil
+	}
+	out(cmd, "Preview only. Re-run with --yes to apply.\n")
+	return false, nil
+}
+
+// previewAndApply resolves cfg.Resources, previews, confirms, then installs.
+func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, useTUI, assumeYes, shortResult bool) error {
+	installed, err := loadInstalled(a)
+	if err != nil {
+		return err
+	}
+	plan, err := a.Resolver.Resolve(cmd.Context(), selectedIDs(cfg), installed, a.Catalog)
+	if err != nil {
+		return err
+	}
+	if err := planText(cmd, a, plan); err != nil {
+		return err
+	}
+	apply, err := confirmApply(cmd, useTUI, assumeYes)
+	if err != nil || !apply {
+		return err
+	}
+	a.SetHarnesses(cfg.Harnesses)
+	result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
+	if err != nil {
+		return err
+	}
+	if shortResult {
+		out(cmd, "Installed %d resource(s)\n", len(result.Installed))
+	} else {
+		out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
+		if containsString(cfg.Harnesses, "agentsmd") || containsString(cfg.Harnesses, "generic") {
+			out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
+		}
+	}
+	return nil
+}
+
+// addResourcesAndApply merges newIDs into the project config and installs.
+func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTUIConfirm, assumeYes bool) error {
+	cfg, err := loadConfig(a)
+	if err != nil {
+		return err
+	}
+	normalizeProjectConfig(a, &cfg, true)
+	for _, id := range newIDs {
+		cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
+	}
+	cfg.Resources = dedupeSelected(cfg.Resources)
+	return previewAndApply(cmd, a, cfg, useTUIConfirm, assumeYes, true)
+}
+
+// runLifecycleApply previews an existing plan and applies it when confirmed.
+func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, assumeYes bool, appliedFmt string) error {
+	cfg, err := loadConfig(a)
+	if err != nil {
+		return err
+	}
+	if err := planText(cmd, a, plan); err != nil {
+		return err
+	}
+	apply, err := confirmApply(cmd, false, assumeYes)
+	if err != nil || !apply {
+		return err
+	}
+	a.SetHarnesses(cfg.Harnesses)
+	result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
+	if err != nil {
+		return err
+	}
+	out(cmd, appliedFmt, len(result.Installed))
+	return nil
+}
+
+func containsString(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
