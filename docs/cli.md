@@ -30,6 +30,7 @@ mindmap
     doctor
     profile
     import
+    fetch
     export
     seed
     validate
@@ -101,6 +102,23 @@ Independent of catalog resolution (`isConfigCommand` skips `PersistentPreRunE` a
 - `config set-catalog <path>` — persist local catalog default
 
 Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
+
+## `fetch` (remote resources)
+
+`bagent fetch <url>` clones a repository into a temporary directory, scans it, and lets you pick what to import.
+
+Supported links: GitHub/GitLab repository, tree and blob URLs, `git@host:owner/repo.git`, `ssh://`, and `file://` for local testing.
+
+Flow:
+
+1. Shallow clone (`--ref` pins a branch, tag or commit).
+2. Scan for `manifest.yaml` resources plus conventional `skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/` and `scripts/` trees (also under `.claude/`, `.cursor/`, `.opencode/`, and the other harness config directories).
+3. Checkbox selector: choose what to import.
+4. Destination selector: Project, Catalog, Preview only, or Cancel.
+
+Project destination writes to `<project>/catalog` and installs the chosen resources into `.agents/`; it requires an initialized workspace (`.agents/config.yaml`). Catalog destination only adds them to the shared catalog.
+
+Flags: `--ref`, `--to catalog|project` (non-interactive default), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 
 ## JSON output
 

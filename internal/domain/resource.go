@@ -67,9 +67,12 @@ type Content struct {
 }
 
 // Origin records where a resource was sourced from and its content checksum.
+// URL and Revision are set for resources fetched from a remote source.
 type Origin struct {
 	Catalog  string `yaml:"catalog" json:"catalog"`
 	Path     string `yaml:"path" json:"path"`
+	URL      string `yaml:"url,omitempty" json:"url,omitempty"`
+	Revision string `yaml:"revision,omitempty" json:"revision,omitempty"`
 	Checksum string `yaml:"checksum" json:"checksum"`
 }
 

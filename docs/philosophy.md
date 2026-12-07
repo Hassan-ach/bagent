@@ -51,7 +51,7 @@ The **agentsmd** adapter generates `AGENTS.md` as a **routing table**: categorie
 
 ## Non-goals (current scope)
 
-- **Remote catalogs** — `config.CatalogSource` reserves `github` / `git` / `url` kinds; only `local` paths are resolved today.
+- **Remote catalogs** — `config.CatalogSource` reserves `github` / `git` / `url` kinds; only `local` paths are resolved today. Remote resources can be imported explicitly with `bagent fetch` (see [Catalog](catalog.md)).
 - **Bidirectional sync** — Harness-native edits are not imported back into canonical resources automatically (use `import` / `seed` deliberately).
 - **Runtime execution** — bagent installs configuration; it does not run agents or MCP servers.
 

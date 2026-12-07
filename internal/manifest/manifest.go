@@ -62,6 +62,8 @@ func LoadResource(dir string) (domain.Resource, error) {
 		if err := yaml.Unmarshal(src, &doc); err == nil {
 			r.Origin.Catalog = doc.Catalog
 			r.Origin.Path = doc.Path
+			r.Origin.URL = doc.URL
+			r.Origin.Revision = doc.Revision
 		}
 	}
 	sum, err := hash.Dir(dir)
@@ -87,7 +89,7 @@ func SaveResource(dir string, r domain.Resource) error {
 		}
 	}
 	if r.Origin.Catalog != "" {
-		src, err := yaml.Marshal(sourceDoc{Catalog: r.Origin.Catalog, Path: r.Origin.Path, URL: "", Revision: ""})
+		src, err := yaml.Marshal(sourceDoc{Catalog: r.Origin.Catalog, Path: r.Origin.Path, URL: r.Origin.URL, Revision: r.Origin.Revision})
 		if err != nil {
 			return err
 		}

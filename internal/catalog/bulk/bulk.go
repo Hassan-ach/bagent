@@ -33,8 +33,10 @@ const (
 
 // Source is one configuration tree to import.
 type Source struct {
-	Name string
-	Root string
+	Name     string
+	Root     string
+	URL      string // optional remote provenance
+	Revision string // optional remote revision
 }
 
 // Options configures a bulk import.
@@ -69,6 +71,8 @@ type entry struct {
 	tags        []string
 	bodyName    string // primary markdown file, relative to path for dirs
 	keepName    bool   // preserve the source file name (non-markdown payloads)
+	url         string // remote provenance
+	revision    string // remote revision
 	sanitized   int    // model-specific lines removed from markdown payloads
 	duplicateOf string // id of an already-identical catalog resource
 	categoryFix string // explicit category instead of classification
@@ -527,6 +531,8 @@ func newEntry(src Source, path string, isDir bool, typ domain.ResourceType, rawI
 	e := entry{
 		sourceName: src.Name, root: src.Root, path: path, isDir: isDir,
 		typ: typ, rawID: rawID, bodyName: body,
+		url:         src.URL,
+		revision:    src.Revision,
 		description: metaString(meta, "description"),
 		name:        metaString(meta, "name"),
 		tags:        metaStrings(meta, "tags"),
@@ -755,10 +761,17 @@ func writeEntry(outputDir string, e *entry, tracked trackedFile) ([]string, stri
 	if err := fsx.WriteFile(resourceDir, manifestName, manifestData, 0o644); err != nil {
 		return nil, "", err
 	}
-	sourceData, err := yaml.Marshal(map[string]string{
+	sourceFields := map[string]string{
 		"catalog": e.sourceName,
 		"path":    filepath.ToSlash(relTo(e.root, e.path)),
-	})
+	}
+	if e.url != "" {
+		sourceFields["url"] = e.url
+	}
+	if e.revision != "" {
+		sourceFields["revision"] = e.revision
+	}
+	sourceData, err := yaml.Marshal(sourceFields)
 	if err != nil {
 		return nil, "", err
 	}

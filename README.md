@@ -104,6 +104,7 @@ bagent init --no-agents-md --yes    # skip AGENTS.md generation
 | `doctor` | Missing resources, changed managed files, missing adapters |
 | `profile list\|show\|compose` | Predefined bundles under `profiles/` |
 | `import` / `export` | Bring in third-party resources or dump project state |
+| `fetch` | Clone a repo and pick resources to import into the catalog or project |
 | `seed` | Bulk-import external config trees into the catalog (maintainers) |
 | `validate` | Check one manifest or the whole catalog |
 

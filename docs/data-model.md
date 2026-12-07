@@ -29,7 +29,9 @@ classDiagram
     files map
   }
   class Origin {
-    catalog path checksum
+    catalog path
+    url revision
+    checksum
   }
   Resource --> Manifest
   Resource --> Content

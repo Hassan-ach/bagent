@@ -79,6 +79,35 @@ Filtering: `--type`, `--category`, tags via query conventions in search package.
 
 JSON Schemas under [`schemas/`](../schemas/) are the contract for manifests, project config, and lockfile.
 
+## Remote sources (`bagent fetch`)
+
+`fetch` clones a repository and imports the resources you pick:
+
+```bash
+bagent fetch https://github.com/owner/repo
+bagent fetch https://github.com/owner/repo/tree/main/skills --ref main
+bagent fetch git@github.com:owner/repo.git
+bagent fetch https://github.com/owner/repo --yes --to catalog
+```
+
+The repository is shallow-cloned into a temporary directory and scanned for `manifest.yaml` resources and conventional agent trees (`skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/`, `scripts/`, including harness directories such as `.claude/`). A checkbox selector picks the findings; a second selector chooses where they are persisted:
+
+- **Project** — `<project>/catalog`, then installed into `.agents/`; requires an initialized workspace.
+- **Catalog** — the resolved shared catalog.
+- **Preview only** / **Cancel**.
+
+Imported resources record provenance in `source.yaml` (`catalog`, `path`, `url`, `revision`).
+
+```mermaid
+flowchart LR
+  URL[GitHub / GitLab / git link] --> CL[shallow clone to /tmp]
+  CL --> SC[scan findings]
+  SC --> SEL[checkbox selector]
+  SEL --> DEST{destination}
+  DEST -->|project| PC[(project catalog + .agents)]
+  DEST -->|catalog| CAT[(shared catalog)]
+```
+
 ## Seeding (`bagent seed`)
 
 Maintainers bulk-import external agent config trees into the catalog (`internal/catalog/bulk`). Behavior:
