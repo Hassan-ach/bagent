@@ -48,10 +48,14 @@ func newGitRepo(t *testing.T) string {
 func TestClone(t *testing.T) {
 	repo := newGitRepo(t)
 	head := runGit(t, repo, "rev-parse", "HEAD")
+	cache := t.TempDir()
 
-	res, err := Clone(context.Background(), "file://"+repo, CloneOptions{})
+	res, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache})
 	if err != nil {
 		t.Fatalf("Clone: %v", err)
+	}
+	if res.Cached {
+		t.Fatal("first clone should not reuse the cache")
 	}
 	if res.Revision != head {
 		t.Fatalf("revision = %q, want %q", res.Revision, head)
@@ -59,32 +63,58 @@ func TestClone(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(res.Dir, "SKILL.md")); err != nil {
 		t.Fatalf("cloned file missing: %v", err)
 	}
-	dir := res.Dir
-	res.Cleanup()
-	if _, err := os.Stat(dir); !os.IsNotExist(err) {
-		t.Fatalf("cleanup left %s: %v", dir, err)
+
+	// A second run for the same link and ref reuses the clone.
+	again, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache})
+	if err != nil {
+		t.Fatalf("Clone again: %v", err)
+	}
+	if !again.Cached || again.Dir != res.Dir || again.Revision != head {
+		t.Fatalf("second clone = %+v, want cached %s", again, res.Dir)
 	}
 
+	// --refresh replaces the cached clone.
+	refreshed, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache, Refresh: true})
+	if err != nil {
+		t.Fatalf("Clone refresh: %v", err)
+	}
+	if refreshed.Cached || refreshed.Dir != res.Dir {
+		t.Fatalf("refreshed clone = %+v", refreshed)
+	}
+
+	// A different ref gets its own cache entry.
 	runGit(t, repo, "branch", "feature")
-	res2, err := Clone(context.Background(), "file://"+repo, CloneOptions{Ref: "feature"})
+	feature, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache, Ref: "feature"})
 	if err != nil {
 		t.Fatalf("Clone ref: %v", err)
 	}
-	defer res2.Cleanup()
-	if res2.Revision != head {
-		t.Fatalf("revision = %q, want %q", res2.Revision, head)
+	if feature.Cached || feature.Dir == res.Dir || feature.Revision != head {
+		t.Fatalf("feature clone = %+v", feature)
+	}
+
+	// A corrupted cache entry is rebuilt.
+	if err := os.RemoveAll(filepath.Join(res.Dir, ".git")); err != nil {
+		t.Fatal(err)
+	}
+	rebuilt, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache})
+	if err != nil {
+		t.Fatalf("Clone rebuild: %v", err)
+	}
+	if rebuilt.Cached {
+		t.Fatal("corrupted cache should be rebuilt, not reused")
 	}
 }
 
 func TestCloneErrors(t *testing.T) {
 	repo := newGitRepo(t)
-	if _, err := Clone(context.Background(), "file://"+repo, CloneOptions{GitBinary: "/nonexistent/git"}); err == nil || !strings.Contains(err.Error(), "git is required") {
+	cache := t.TempDir()
+	if _, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache, GitBinary: "/nonexistent/git"}); err == nil || !strings.Contains(err.Error(), "git is required") {
 		t.Fatalf("missing git error = %v", err)
 	}
-	if _, err := Clone(context.Background(), "file://"+repo, CloneOptions{Ref: "does-not-exist"}); err == nil {
+	if _, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache, Ref: "does-not-exist"}); err == nil {
 		t.Fatal("expected an error for an unknown ref")
 	}
-	if _, err := Clone(context.Background(), "https://example.com/plain/file.md", CloneOptions{}); err == nil {
+	if _, err := Clone(context.Background(), "https://example.com/plain/file.md", CloneOptions{CacheDir: cache}); err == nil {
 		t.Fatal("expected an error for an unsupported link")
 	}
 }

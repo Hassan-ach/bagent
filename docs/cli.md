@@ -111,14 +111,14 @@ Supported links: GitHub/GitLab repository, tree and blob URLs, `git@host:owner/r
 
 Flow:
 
-1. Shallow clone (`--ref` pins a branch, tag or commit).
+1. Shallow clone (`--ref` pins a branch, tag or commit). Clones are cached under `<tmp>/bagent/repos` (cleared on reboot) and reused on later runs; `--refresh` re-fetches.
 2. Scan for `manifest.yaml` resources plus conventional `skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/` and `scripts/` trees (also under `.claude/`, `.cursor/`, `.opencode/`, and the other harness config directories).
 3. Checkbox selector: choose what to import.
 4. Destination selector: Project, Catalog, Preview only, or Cancel.
 
 Project destination writes to `<project>/catalog` and installs the chosen resources into `.agents/`; it requires an initialized workspace (`.agents/config.yaml`). Catalog destination only adds them to the shared catalog.
 
-Flags: `--ref`, `--to catalog|project` (non-interactive default), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
+Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 
 ## JSON output
 

@@ -120,8 +120,8 @@ func classifyFile(root, rel string) (Finding, bool) {
 	if strings.EqualFold(base, "SKILL.md") {
 		return skillFinding(root, rel), true
 	}
-	if rel == "AGENTS.md" || rel == "CLAUDE.md" {
-		f := fileFinding(rel, "rule", domain.TypeRule, "rules")
+	if rel == "CLAUDE.md" {
+		f := fileFinding(rel, "rule", domain.TypeRule, "general")
 		f.ID = "repo-" + f.ID
 		return f, true
 	}

@@ -43,6 +43,7 @@ func newFetchGitRepo(t *testing.T) string {
 	write("skills/foo/SKILL.md", "---\nname: foo\ndescription: Foo skill\n---\n# foo\n")
 	write("agents/reviewer.md", "---\nname: reviewer\ndescription: Reviewer agent\n---\n# reviewer\n")
 	write("scripts/build.sh", "#!/bin/sh\necho build\n")
+	write("AGENTS.md", "# repo agents\n")
 	run("add", ".")
 	run("commit", "-q", "-m", "init")
 	return dir
@@ -78,6 +79,33 @@ func TestFetchCommandJSONListsFindings(t *testing.T) {
 	}
 	if !strings.Contains(out, `"findings"`) || !strings.Contains(out, `"kind": "skill"`) {
 		t.Fatalf("json output = %q", out)
+	}
+	if strings.Contains(out, "repo-agents") || strings.Contains(out, "AGENTS.md") {
+		t.Fatalf("AGENTS.md should not be a finding: %q", out)
+	}
+}
+
+func TestFetchCommandReusesCloneCache(t *testing.T) {
+	repo := newFetchGitRepo(t)
+	t.Setenv("TMPDIR", t.TempDir())
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	first, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--json")
+	if err != nil {
+		t.Fatalf("first fetch: %q, %v", first, err)
+	}
+	second, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--json")
+	if err != nil {
+		t.Fatalf("second fetch: %q, %v", second, err)
+	}
+	if !strings.Contains(second, `"cached": true`) {
+		t.Fatalf("second fetch did not reuse the clone cache: %q", second)
+	}
+	third, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--json", "--refresh")
+	if err != nil {
+		t.Fatalf("refresh fetch: %q, %v", third, err)
+	}
+	if !strings.Contains(third, `"cached": false`) {
+		t.Fatalf("--refresh did not re-clone: %q", third)
 	}
 }
 

@@ -31,6 +31,7 @@ func newFetchCommand() *cobra.Command {
 		RunE: runFetch,
 	}
 	cmd.Flags().String("ref", "", "branch, tag or commit to clone (default: repository default branch)")
+	cmd.Flags().Bool("refresh", false, "discard the cached clone and fetch the repository again")
 	cmd.Flags().String("to", "catalog", "destination when running non-interactively: catalog or project")
 	cmd.Flags().Bool("yes", false, "apply without prompting (selects every finding)")
 	cmd.Flags().Bool("no-tui", false, "use numbered prompts instead of the TUI")
@@ -47,11 +48,13 @@ func runFetch(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("invalid --to %q: use catalog or project", to)
 	}
 
-	clone, err := fetch.Clone(cmd.Context(), args[0], fetch.CloneOptions{Ref: stringFlag(cmd, "ref")})
+	clone, err := fetch.Clone(cmd.Context(), args[0], fetch.CloneOptions{
+		Ref:     stringFlag(cmd, "ref"),
+		Refresh: boolFlag(cmd, "refresh"),
+	})
 	if err != nil {
 		return err
 	}
-	defer clone.Cleanup()
 
 	findings, err := fetch.Scan(clone.Dir)
 	if err != nil {
@@ -135,10 +138,9 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 	items := make([]tui.Item, 0, len(findings))
 	for _, f := range findings {
 		items = append(items, tui.Item{
-			ID:       f.Path,
-			Label:    fmt.Sprintf("%-9s %-30s %s", f.Kind, f.ID, f.Path),
-			Search:   strings.Join([]string{f.Kind, f.ID, f.Path, f.Name, f.Desc, string(f.Type), f.Category}, " "),
-			Selected: true,
+			ID:     f.Path,
+			Label:  fmt.Sprintf("%-9s %-30s %s", f.Kind, f.ID, f.Path),
+			Search: strings.Join([]string{f.Kind, f.ID, f.Path, f.Name, f.Desc, string(f.Type), f.Category}, " "),
 		})
 	}
 	chosen, err := tui.MultiSelect(in, cmd.OutOrStdout(), "Select resources to import", items)
@@ -277,7 +279,11 @@ func printFetchReport(cmd *cobra.Command, clone fetch.CloneResult, catalogDir st
 	if dryRun {
 		verb = "Would import"
 	}
-	out(cmd, "fetched %s @ %s\n", clone.Source.Name(), revisionDisplay(clone.Revision))
+	cached := ""
+	if clone.Cached {
+		cached = " (cached)"
+	}
+	out(cmd, "fetched %s @ %s%s\n", clone.Source.Name(), revisionDisplay(clone.Revision), cached)
 	out(cmd, "%s %d resource(s) into %s\n", verb, len(report.Written), catalogDir)
 	for _, typ := range sortedKeys(report.ByType) {
 		out(cmd, "  type %-10s %d\n", typ, report.ByType[typ])
@@ -321,21 +327,23 @@ func installFetched(cmd *cobra.Command, a *app.App, catalogDir string, ids []str
 type fetchListJSON struct {
 	Source   string          `json:"source"`
 	Revision string          `json:"revision"`
+	Cached   bool            `json:"cached"`
 	Findings []fetch.Finding `json:"findings"`
 }
 
 func fetchListResult(clone fetch.CloneResult, findings []fetch.Finding) fetchListJSON {
-	return fetchListJSON{Source: clone.Source.Name(), Revision: clone.Revision, Findings: findings}
+	return fetchListJSON{Source: clone.Source.Name(), Revision: clone.Revision, Cached: clone.Cached, Findings: findings}
 }
 
 type fetchApplyJSON struct {
 	Source   string             `json:"source"`
 	Revision string             `json:"revision"`
+	Cached   bool               `json:"cached"`
 	Catalog  string             `json:"catalog"`
 	DryRun   bool               `json:"dry_run"`
 	Import   fetch.ImportReport `json:"import"`
 }
 
 func fetchApplyResult(clone fetch.CloneResult, catalogDir string, dryRun bool, report fetch.ImportReport) fetchApplyJSON {
-	return fetchApplyJSON{Source: clone.Source.Name(), Revision: clone.Revision, Catalog: catalogDir, DryRun: dryRun, Import: report}
+	return fetchApplyJSON{Source: clone.Source.Name(), Revision: clone.Revision, Cached: clone.Cached, Catalog: catalogDir, DryRun: dryRun, Import: report}
 }

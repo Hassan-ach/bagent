@@ -63,7 +63,6 @@ func TestScan(t *testing.T) {
 		"workflows/flow.js":       {"workflow", "flow"},
 		"mcp-configs/server.json": {"mcp", "server"},
 		".mcp.json":               {"mcp", "mcp"},
-		"AGENTS.md":               {"rule", "repo-agents"},
 		"myres":                   {"manifest", "myres"},
 	}
 	for p, w := range want {
@@ -76,7 +75,7 @@ func TestScan(t *testing.T) {
 			t.Errorf("%s = kind %q id %q, want %q %q", p, f.Kind, f.ID, w.kind, w.id)
 		}
 	}
-	for _, noise := range []string{"src/hooks/useThing.ts", "packages/app/src/hooks/x.ts", "node_modules/skills/noise/SKILL.md", "skills/foo/asset.txt"} {
+	for _, noise := range []string{"src/hooks/useThing.ts", "packages/app/src/hooks/x.ts", "node_modules/skills/noise/SKILL.md", "skills/foo/asset.txt", "AGENTS.md"} {
 		if _, ok := byPath[noise]; ok {
 			t.Errorf("unexpected finding %s", noise)
 		}

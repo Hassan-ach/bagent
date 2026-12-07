@@ -90,7 +90,7 @@ bagent fetch git@github.com:owner/repo.git
 bagent fetch https://github.com/owner/repo --yes --to catalog
 ```
 
-The repository is shallow-cloned into a temporary directory and scanned for `manifest.yaml` resources and conventional agent trees (`skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/`, `scripts/`, including harness directories such as `.claude/`). A checkbox selector picks the findings; a second selector chooses where they are persisted:
+The repository is shallow-cloned into `<tmp>/bagent/repos` (reused on later runs, cleared on reboot; `--refresh` re-fetches) and scanned for `manifest.yaml` resources and conventional agent trees (`skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/`, `scripts/`, including harness directories such as `.claude/`). Root `AGENTS.md` files are not imported because they are project-specific entrypoints. A checkbox selector picks the findings; a second selector chooses where they are persisted:
 
 - **Project** — `<project>/catalog`, then installed into `.agents/`; requires an initialized workspace.
 - **Catalog** — the resolved shared catalog.
