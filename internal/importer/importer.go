@@ -10,32 +10,8 @@ import (
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
-	"gopkg.in/yaml.v3"
+	"github.com/Hassan-ach/bagent/internal/meta"
 )
-
-// splitFrontmatter separates YAML frontmatter from a Markdown body.
-func splitFrontmatter(data []byte) (map[string]interface{}, string, error) {
-	text := string(data)
-	if !strings.HasPrefix(text, "---\n") {
-		return map[string]interface{}{}, text, nil
-	}
-	rest := text[len("---\n"):]
-	idx := strings.Index(rest, "\n---")
-	if idx < 0 {
-		return nil, "", fmt.Errorf("unterminated frontmatter")
-	}
-	fm := rest[:idx]
-	body := rest[idx+len("\n---"):]
-	body = strings.TrimLeft(body, "\n")
-	var meta map[string]interface{}
-	if err := yaml.Unmarshal([]byte(fm), &meta); err != nil {
-		return nil, "", fmt.Errorf("parse frontmatter: %w", err)
-	}
-	if meta == nil {
-		meta = map[string]interface{}{}
-	}
-	return meta, body, nil
-}
 
 func str(m map[string]interface{}, key string) string {
 	if v, ok := m[key]; ok {
@@ -64,22 +40,10 @@ func strList(m map[string]interface{}, key string) []string {
 	return out
 }
 
-func humanize(id string) string {
-	id = strings.ReplaceAll(id, "golang", "Go")
-	words := strings.FieldsFunc(id, func(r rune) bool { return r == '-' || r == '_' })
-	for i, w := range words {
-		if w == "" {
-			continue
-		}
-		words[i] = strings.ToUpper(w[:1]) + w[1:]
-	}
-	return strings.Join(words, " ")
-}
-
 func base(r domain.Resource, id, category, description, body, file string, typ domain.ResourceType) domain.Resource {
 	return domain.Resource{
 		Manifest: domain.Manifest{
-			ID: id, Name: humanize(id), Version: "0.1.0", Type: typ,
+			ID: id, Name: meta.Humanize(id), Version: "0.1.0", Type: typ,
 			Category: category, Description: description, Tags: []string{string(typ)},
 			Files: []string{file},
 			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{
@@ -97,20 +61,20 @@ func FromSKILLMD(path, category string) (domain.Resource, error) {
 	if err != nil {
 		return domain.Resource{}, fmt.Errorf("read skill %s: %w", path, err)
 	}
-	meta, body, err := splitFrontmatter(data)
+	fields, body, err := meta.Split(data)
 	if err != nil {
 		return domain.Resource{}, err
 	}
-	id := str(meta, "name")
+	id := str(fields, "name")
 	if id == "" {
 		id = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
-	description := str(meta, "description")
+	description := str(fields, "description")
 	if description == "" {
 		description = "Imported skill " + id
 	}
 	r := base(domain.Resource{}, id, category, description, body, "SKILL.md", domain.TypeSkill)
-	r.Manifest.Tags = append(r.Manifest.Tags, strList(meta, "tags")...)
+	r.Manifest.Tags = append(r.Manifest.Tags, strList(fields, "tags")...)
 	return r, nil
 }
 
@@ -120,21 +84,21 @@ func FromAgentMD(path, category string) (domain.Resource, error) {
 	if err != nil {
 		return domain.Resource{}, fmt.Errorf("read agent %s: %w", path, err)
 	}
-	meta, body, err := splitFrontmatter(data)
+	fields, body, err := meta.Split(data)
 	if err != nil {
 		return domain.Resource{}, err
 	}
-	id := str(meta, "name")
+	id := str(fields, "name")
 	if id == "" {
 		id = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
-	description := str(meta, "description")
+	description := str(fields, "description")
 	if description == "" {
 		description = "Imported agent " + id
 	}
 	file := id + ".md"
 	r := base(domain.Resource{}, id, category, description, body, file, domain.TypeAgent)
-	r.Manifest.Requirements.Tools = strList(meta, "tools")
+	r.Manifest.Requirements.Tools = strList(fields, "tools")
 	return r, nil
 }
 
@@ -144,15 +108,15 @@ func FromCommandMD(path, category string) (domain.Resource, error) {
 	if err != nil {
 		return domain.Resource{}, fmt.Errorf("read command %s: %w", path, err)
 	}
-	meta, body, err := splitFrontmatter(data)
+	fields, body, err := meta.Split(data)
 	if err != nil {
 		return domain.Resource{}, err
 	}
-	id := str(meta, "name")
+	id := str(fields, "name")
 	if id == "" {
 		id = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
-	description := str(meta, "description")
+	description := str(fields, "description")
 	if description == "" {
 		description = "Imported command " + id
 	}

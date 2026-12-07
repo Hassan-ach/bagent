@@ -7,9 +7,19 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Hassan-ach/bagent/internal/adapters"
 	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
+
+// newInstaller builds an installer with a registry for tests.
+func newInstaller(c domain.Catalog, root string, list ...domain.Adapter) *Installer {
+	reg, err := adapters.NewRegistry(list...)
+	if err != nil {
+		panic(err)
+	}
+	return New(c, root, reg)
+}
 
 func testResource(id string) domain.Resource {
 	return domain.Resource{
@@ -51,7 +61,7 @@ func testConfig(root string, ids ...string) domain.ProjectConfig {
 func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	root := t.TempDir()
 	c := catalog.NewMemory(testResource("demo"))
-	i := New(c, root, stubAdapter{})
+	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
 	result, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
 	if err != nil {
@@ -81,7 +91,7 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
 	root := t.TempDir()
 	c := catalog.NewMemory(testResource("demo"))
-	i := New(c, root, stubAdapter{})
+	i := newInstaller(c, root, stubAdapter{})
 	cfg := testConfig(root, "demo")
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
 	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
@@ -100,7 +110,7 @@ func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
 func TestApplyIsIdempotent(t *testing.T) {
 	root := t.TempDir()
 	c := catalog.NewMemory(testResource("demo"))
-	i := New(c, root, stubAdapter{})
+	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
 	cfg := testConfig(root, "demo")
 	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
@@ -114,7 +124,7 @@ func TestApplyIsIdempotent(t *testing.T) {
 func TestPreviewHasNoWrites(t *testing.T) {
 	root := t.TempDir()
 	c := catalog.NewMemory(testResource("demo"))
-	i := New(c, root, stubAdapter{})
+	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
 	out, err := i.Preview(context.Background(), plan)
 	if err != nil {

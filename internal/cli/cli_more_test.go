@@ -18,6 +18,7 @@ import (
 // touch the repository catalog.
 func runCLIAt(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
+	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir, "--catalog", filepath.Join(dir, "catalog")}, args...)
 	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
@@ -532,6 +533,10 @@ func TestDoctorHealthyAndBroken(t *testing.T) {
 		if err != nil || !strings.Contains(out, "OK") {
 			t.Fatalf("doctor healthy: %q, %v", out, err)
 		}
+		out, err = runCLIAt(t, dir, "doctor", "--json")
+		if err != nil || strings.TrimSpace(out) != "[]" {
+			t.Fatalf("doctor --json healthy: %q, %v", out, err)
+		}
 	})
 
 	t.Run("missing resource", func(t *testing.T) {
@@ -549,6 +554,14 @@ func TestDoctorHealthyAndBroken(t *testing.T) {
 		}
 		if !strings.Contains(out, "missing-resource") {
 			t.Fatalf("doctor output missing issue: %q", out)
+		}
+		out, err = runCLIAt(t, dir, "doctor", "--json")
+		if err == nil {
+			t.Fatalf("doctor --json should still fail on issues: %q", out)
+		}
+		issues := decodeJSON[[]map[string]interface{}](t, out)
+		if len(issues) == 0 || issues[0]["kind"] != "missing-resource" {
+			t.Fatalf("doctor --json issues = %v", issues)
 		}
 	})
 

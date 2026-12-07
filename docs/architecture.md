@@ -87,7 +87,7 @@ flowchart TB
 | `Resolver` | `domain.Resolver` | Dependency expansion |
 | `Installer` | `*installer.Installer` | Writes `.agents/` + rendered files |
 | `Lifecycle` | `*lifecycle.Manager` | Update/sync/doctor plans |
-| `Registry` | `*Registry` | Name → `domain.Adapter` |
+| `Registry` | `*adapters.Registry` | Name → `domain.Adapter` (shared with the installer) |
 | `Harnesses` | `[]string` | Active harness names for render pass |
 
 `SetHarnesses` propagates to the installer before `Apply`.
@@ -128,20 +128,28 @@ sequenceDiagram
 | `internal/semver` | Version constraints on dependencies |
 | `internal/hash` | SHA-256 for managed files |
 | `internal/fsx` | Atomic writes, safe remove |
-| `internal/catalog` | Walk catalog tree; fuzzy search scoring |
+| `internal/catalog` | Walk catalog tree; token-matched search scoring; `Multi` overlays catalogs |
 | `internal/catalog/bulk` | `seed`: classify and copy external trees |
+| `internal/discovery` | Shared walk rules: skipped dirs, harness roots, conventional trees |
+| `internal/meta` | Shared frontmatter parsing and ID/display-name normalization |
 | `internal/resolver` | DFS with cycle detection; `CanRemove` dependents |
 | `internal/installer` | Plan apply, adapter render pass, lock refresh |
 | `internal/lifecycle` | `UpdatePlan`, `SyncPlan`, `Doctor` |
 | `internal/automation` | Parse automation resources → `Bundle` → harness files |
-| `internal/adapters/*` | Per-harness rendering (plus shared `agentsmd`) |
+| `internal/adapters` | Adapter registry plus per-harness rendering (including shared `agentsmd`) |
+| `internal/fetch` | Clone/scan remote repositories, orchestrate fetch, import findings |
 | `internal/setup` | Facets, baseline, interactive selection |
 | `internal/profile` | Load/compose YAML profiles |
-| `internal/search` | Shared fuzzy matching for CLI/TUI |
-| `internal/config` | User-level default catalog path |
+| `internal/search` | Shared token matching for CLI/TUI |
+| `internal/config` | User-level default catalog path and install settings |
 | `internal/importer` | `import` command plumbing |
 | `internal/detect` | Project detection helpers |
 | `tests/e2e` | Black-box CLI tests |
+
+`bagent fetch --to project` stages the imported resources in a temporary
+catalog and layers it over the project catalog with `catalog.Multi` (staged
+resources win on duplicate IDs), so adapters can resolve both new and
+already-installed resources in one render pass.
 
 ## Extension points
 

@@ -11,9 +11,11 @@ import (
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/catalog/bulk"
+	"github.com/Hassan-ach/bagent/internal/discovery"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/importer"
 	"github.com/Hassan-ach/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
 // Imported describes one resource written into the catalog.
@@ -217,7 +219,7 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) 
 		category = "general"
 	}
 	baseID := r.Manifest.ID
-	suffix := sanitizeID(opts.Source.Repo)
+	suffix := meta.NormalizeID(opts.Source.Repo)
 	if suffix == "" {
 		suffix = "remote"
 	}
@@ -275,7 +277,7 @@ func sameResource(dir string, r domain.Resource) bool {
 }
 
 func uniqueName(used map[string]map[string]bool, area, base string) string {
-	base = sanitizeID(base)
+	base = meta.NormalizeID(base)
 	if base == "" {
 		base = "resource"
 	}
@@ -301,6 +303,9 @@ func copyTree(src, dst string) error {
 		}
 		target := filepath.Join(dst, rel)
 		if d.IsDir() {
+			if p != src && discovery.SkipDir(d.Name()) {
+				return fs.SkipDir
+			}
 			return os.MkdirAll(target, 0o755)
 		}
 		if !d.Type().IsRegular() {

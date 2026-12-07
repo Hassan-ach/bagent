@@ -46,6 +46,8 @@ func run(t *testing.T, binary, project string, args ...string) (string, error) {
 	t.Helper()
 	full := append([]string{"--dir", project, "--catalog", catalog}, args...)
 	cmd := exec.Command(binary, full...)
+	// Keep the user's real config out of black-box runs.
+	cmd.Env = append(os.Environ(), "BAGENT_CONFIG="+filepath.Join(t.TempDir(), "config.yaml"))
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out

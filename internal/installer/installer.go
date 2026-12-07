@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Hassan-ach/bagent/internal/adapters"
 	"github.com/Hassan-ach/bagent/internal/automation"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
@@ -24,21 +25,19 @@ const agentsDir = ".agents"
 
 // Installer applies plans relative to one project root.
 type Installer struct {
-	catalog   domain.Catalog
-	root      string
-	adapters  map[string]domain.Adapter
-	harnesses []string
+	catalog    domain.Catalog
+	root       string
+	registry   *adapters.Registry
+	harnesses  []string
+	agentsOnly bool
 }
 
 var _ domain.Installer = (*Installer)(nil)
 
-// New creates an installer for root. Adapters are optional.
-func New(c domain.Catalog, root string, adapters ...domain.Adapter) *Installer {
-	m := make(map[string]domain.Adapter, len(adapters))
-	for _, a := range adapters {
-		m[a.Name()] = a
-	}
-	return &Installer{catalog: c, root: root, adapters: m}
+// New creates an installer for root using an adapter registry. The registry
+// is shared with the composition root instead of being rebuilt per installer.
+func New(c domain.Catalog, root string, reg *adapters.Registry) *Installer {
+	return &Installer{catalog: c, root: root, registry: reg}
 }
 
 // Preview renders a plan as human-readable text without writing anything.
@@ -251,14 +250,16 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 		producers[path][id] = true
 	}
 	for _, name := range unique(i.harnessNames()) {
-		adapter, registered := i.adapters[name]
+		adapter, err := i.registry.Get(name)
+		registered := err == nil
 		if !registered && name != "generic" {
 			result.Unmanaged = append(result.Unmanaged, "adapter "+name+" is not registered")
 			continue
 		}
 		// "generic" means the universal entrypoint plus majority formats.
 		if name == "generic" {
-			adapter, registered = i.adapters["agentsmd"], i.adapters["agentsmd"] != nil
+			adapter, err = i.registry.Get("agentsmd")
+			registered = err == nil
 		}
 		if registered {
 			if batch, ok := adapter.(domain.BatchAdapter); ok {
@@ -401,21 +402,23 @@ func deepMerge(a, b map[string]interface{}) map[string]interface{} {
 }
 
 // harnessNames returns the configured harnesses, defaulting to all registered
-// adapters when the CLI has not set an explicit list.
+// adapters when the CLI has not set an explicit list. Agents-only installs skip
+// harness projections and render just the AGENTS.md entrypoint.
 func (i *Installer) harnessNames() []string {
+	if i.agentsOnly {
+		return []string{"agentsmd"}
+	}
 	if len(i.harnesses) == 0 {
-		names := make([]string, 0, len(i.adapters))
-		for name := range i.adapters {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		return names
+		return i.registry.Names()
 	}
 	return i.harnesses
 }
 
 // SetHarnesses configures which adapters render during Apply.
 func (i *Installer) SetHarnesses(names []string) { i.harnesses = append([]string(nil), names...) }
+
+// SetAgentsOnly limits rendering to .agents/ and AGENTS.md.
+func (i *Installer) SetAgentsOnly(v bool) { i.agentsOnly = v }
 
 func checkWrite(root, rel string, data []byte, locked map[string]string, policy domain.ConflictPolicy) (*domain.Conflict, error) {
 	path, err := fsx.SafePath(root, rel)

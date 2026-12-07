@@ -67,7 +67,9 @@ See [Harness adapters](adapters.md). After code changes:
 
 ## Working on CLI
 
-Commands split across `internal/cli/commands_core.go`, `commands_extra.go`, `apply.go`, `picker.go`, `config_cmd.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`).
+Commands split across `internal/cli/cmd_init.go`, `cmd_catalog.go`, `cmd_installed.go`, `commands_extra.go`, `commands_fetch.go`, `apply.go`, `picker.go`, `config_cmd.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`); `commands_fetch.go` only wires flags and presentation around `fetch.RunCLI`.
+
+Shared parsing rules live in `internal/meta` (frontmatter, ID normalization) and shared tree-walking rules in `internal/discovery` (skipped directories, harness config roots, conventional layouts).
 
 ## Debugging tips
 

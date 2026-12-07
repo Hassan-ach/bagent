@@ -47,6 +47,10 @@ mindmap
 4. Unless `--yes`: TUI or prompt — write / preview / cancel
 5. `installer.Apply`
 
+`update` and `sync` reuse the plan preview but not the TUI three-way prompt: their
+final confirmation is `--yes`, or the non-interactive
+`Preview only. Re-run with --yes to apply.` message.
+
 ### Read-only
 
 `list`, `doctor`, `browse` (without install pick), `validate`, `config show`, `profile show`.
@@ -91,6 +95,7 @@ Notable flags:
 | `--harness` | Repeatable harness names |
 | `--no-baseline` | Skip baseline.yaml |
 | `--no-agents-md` | Skip agentsmd harness |
+| `--no-detect` | Skip project detection recommendations |
 | `--yes` | Skip final confirmation |
 | `--interactive` | Force prompts with piped stdin |
 
@@ -98,11 +103,42 @@ Notable flags:
 
 Independent of catalog resolution (`isConfigCommand` skips `PersistentPreRunE` app wiring):
 
-- `config show` — effective path and catalog source
-- `config set-catalog <path>` — persist local catalog default
-- `config set-agents-only <true|false>` — render only `.agents/` + `AGENTS.md` on project installs
+- `config show` — effective path, catalog source, and `install.agents_only`; honors `--json`
+- `config set-catalog <source>` — persist the default catalog source:
+  - `/path/to/catalog` (or `~/catalog`) — local directory
+  - `github:owner/repo[@ref]` — GitHub coordinates
+  - `git:https://host/repo.git[@ref]` — generic git URL
+- `config set-agents-only <true|false>` — project installs render only `.agents/` + `AGENTS.md`
+
+Only `local` catalog sources are resolved today. `github:` and `git:` sources are
+validated and stored, but commands fail with a "not supported yet" error until a
+remote resolver lands; the CLI prints that note when saving them.
+
+`install.agents_only` applies to every project apply (`init`, `add`, `remove`,
+`update`, `sync`, and `fetch --to project`): the canonical `.agents/` tree plus
+`AGENTS.md` are written, and harness projections (`.opencode/`, `.claude/`, …)
+are skipped.
 
 Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
+
+## `import` and `export`
+
+- `bagent import <path>...` reads third-party Markdown into the catalog.
+  `--type skill|agent|command` selects the parser (default `skill`), and
+  `--category` sets the target category (default `general`). Each input becomes
+  `<catalog>/<category>/<type-plural>/<id>/` with `manifest.yaml` and the
+  imported file.
+- `bagent export <dest>` copies project state into `<dest>`: `config.yaml`,
+  `manifest.json`, and `bagent.lock.json` when present. Missing state files are
+  skipped.
+
+## `profile`
+
+Profiles are YAML bundles under `<catalog>/profiles` (override with `--profiles-dir`):
+
+- `profile list` — table, or an interactive picker in a TTY (`--search` filters or seeds it, `--no-tui` forces the table)
+- `profile show <id>` — name, description, and resource IDs
+- `profile compose <id>...` — resolve `extends` into one deduplicated ID list
 
 ## `fetch` (remote resources)
 
@@ -121,9 +157,29 @@ Project destination installs the chosen resources directly into `.agents/` (and 
 
 Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--category` (non-interactive catalog category, default `general`), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 
+## Search behavior
+
+`browse --search`, `search`, `list --search`, `add`, and the TUI pickers all use
+the same token matcher (`internal/search`): every whitespace-separated query
+token must occur, case-insensitively, in at least one searchable field. Catalog
+search (`FSCatalog.Search`) ranks matches by field weight (exact ID > name >
+description > tags > category); browse and list filter without ranking. See
+[Catalog](catalog.md#search--browse).
+
 ## JSON output
 
-`--json` on supported commands emits structured maps (doctor issues, config show, list rows, etc.) for scripting.
+`--json` is a global flag, but only these commands emit JSON today:
+
+| Command | Output |
+|---------|--------|
+| `config show` | Effective config path, catalog source and resolution, `agents_only` |
+| `list` | Installed rows (`id`, `version`, `type`, `category`, `direct`) |
+| `browse` | Catalog rows (id, name, version, type, category, description, tags) |
+| `search <query>` | Ranked matches with `score`; requires a query |
+| `fetch` | Findings only, unless `--yes` applies them; then the import report |
+| `doctor` | Array of issues (`kind`, `id`, `path`, `message`); exit status stays non-zero when issues exist |
+
+Other commands ignore `--json` and print their normal text output.
 
 ## Binaries
 

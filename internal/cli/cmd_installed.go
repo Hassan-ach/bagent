@@ -1,0 +1,176 @@
+package cli
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/search"
+	"github.com/spf13/cobra"
+)
+
+func newRemoveCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "remove [id...]",
+		Short: "Remove resources that nothing else depends on (opens picker when no ID is given)",
+		Args:  cobra.ArbitraryArgs,
+		RunE: func(cmd *cobra.Command, ids []string) error {
+			a, err := currentApp(cmd)
+			if err != nil {
+				return err
+			}
+			cfg, err := loadConfig(a)
+			if err != nil {
+				return err
+			}
+			if len(ids) == 0 {
+				if !pickerEnabled(cmd) {
+					return fmt.Errorf("requires at least 1 resource ID (or run in a terminal to pick interactively)")
+				}
+				installed, err := loadInstalled(a)
+				if err != nil {
+					return err
+				}
+				rows := installedRows(cmd.Context(), a, cmd, installed)
+				if len(rows) == 0 {
+					out(cmd, "No resources installed.\n")
+					return nil
+				}
+				q, _ := searchFlag(cmd)
+				id, ok, err := runPicker(cmd, "Remove resource", pickerPrompt, pickerControls, q, installedItems(rows))
+				if err != nil {
+					return err
+				}
+				if !ok {
+					return nil
+				}
+				return removePicked(cmd, a, id)
+			}
+			plan, err := prepareRemoval(cmd, a, cfg, ids)
+			if err != nil {
+				return err
+			}
+			apply, err := confirmApply(cmd, false, boolFlag(cmd, "yes"))
+			if err != nil || !apply {
+				return err
+			}
+			return applyRemoval(cmd, a, cfg, ids, plan)
+		},
+	}
+	cmd.Flags().Bool("yes", false, "apply the previewed plan")
+	cmd.Flags().Bool("no-tui", false, "disable the interactive picker when no ID is given")
+	cmd.Flags().String("search", "", "seed the picker filter (omit value to just open picker)")
+	cmd.Flags().Lookup("search").NoOptDefVal = " "
+	return cmd
+}
+
+// prepareRemoval checks that nothing depends on ids and prints the remove plan.
+func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string) (domain.InstallPlan, error) {
+	for _, id := range ids {
+		deps, err := a.Resolver.CanRemove(cmd.Context(), id, cfg)
+		if err != nil {
+			return domain.InstallPlan{}, err
+		}
+		if len(deps) > 0 {
+			return domain.InstallPlan{}, fmt.Errorf("cannot remove %s: required by %s", id, strings.Join(deps, ", "))
+		}
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{}, Reasons: map[string][]string{}}
+	for _, id := range ids {
+		plan.Actions = append(plan.Actions, domain.PlanAction{Kind: domain.ActionRemove, ID: id, Because: "explicit removal"})
+	}
+	if err := planText(cmd, a, plan); err != nil {
+		return domain.InstallPlan{}, err
+	}
+	return plan, nil
+}
+
+// applyRemoval drops ids from the config and applies the removal plan.
+func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string, plan domain.InstallPlan) error {
+	remove := map[string]bool{}
+	for _, id := range ids {
+		remove[id] = true
+	}
+	kept := cfg.Resources[:0]
+	for _, sel := range cfg.Resources {
+		if !remove[sel.ID] {
+			kept = append(kept, sel)
+		}
+	}
+	cfg.Resources = kept
+	a.SetHarnesses(cfg.Harnesses)
+	result, err := a.Installer.Apply(cmd.Context(), plan, cfg)
+	if err != nil {
+		return err
+	}
+	out(cmd, "Removed %d resource(s); %d remain\n", len(ids), len(result.Installed))
+	return nil
+}
+
+func newListCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List installed resources",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			a, err := currentApp(cmd)
+			if err != nil {
+				return err
+			}
+			installed, err := loadInstalled(a)
+			if err != nil {
+				return err
+			}
+			rows := installedRows(cmd.Context(), a, cmd, installed)
+			q, searchOn := searchFlag(cmd)
+			if searchOn && pickerEnabled(cmd) {
+				if len(rows) == 0 {
+					out(cmd, "No resources installed.\n")
+					return nil
+				}
+				id, ok, err := runPicker(cmd, "Installed resources", pickerPrompt, pickerControls,
+					q, installedItems(rows))
+				if err != nil {
+					return err
+				}
+				if !ok {
+					return nil
+				}
+				return removePicked(cmd, a, id)
+			}
+			if q != "" {
+				filtered := rows[:0]
+				for _, row := range rows {
+					if search.Match(q, row.ID, row.Type, row.Category) {
+						filtered = append(filtered, row)
+					}
+				}
+				rows = filtered
+			}
+			if boolFlag(cmd, "json") {
+				return printJSON(cmd, rows)
+			}
+			if len(rows) == 0 {
+				out(cmd, "No resources installed.\n")
+				return nil
+			}
+			unknown := 0
+			for _, row := range rows {
+				if row.Type == "-" {
+					unknown++
+				}
+				out(cmd, "%-28s %-9s %-8s %s\n", row.ID, row.Version, row.Type, row.Category)
+			}
+			if unknown > 0 {
+				out(cmd, "Note: %d resource(s) missing catalog metadata; pass --catalog to show type/category.\n", unknown)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().String("type", "", "filter by resource type")
+	cmd.Flags().String("category", "", "filter by category")
+	cmd.Flags().String("search", "", "filter by text (id, type, category); omit value to open the interactive picker")
+	cmd.Flags().Lookup("search").NoOptDefVal = " "
+	cmd.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
+	return cmd
+}

@@ -242,8 +242,30 @@ func (f *fakeAdapter) Render(ctx context.Context, r domain.Resource, cfg domain.
 	return f.produce(r), nil
 }
 
+func mustRegistry(t *testing.T, list ...domain.Adapter) *Registry {
+	t.Helper()
+	r, err := NewRegistry(list...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestNewRegistry(t *testing.T) {
+	r := mustRegistry(t, &fakeAdapter{name: "a"}, &fakeAdapter{name: "b"})
+	if names := r.Names(); !reflect.DeepEqual(names, []string{"a", "b"}) {
+		t.Fatalf("Names() = %v", names)
+	}
+	if _, err := NewRegistry(&fakeAdapter{name: "a"}, &fakeAdapter{name: "a"}); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("duplicate error = %v, want ErrConflict", err)
+	}
+	if _, err := NewRegistry(nil); !errors.Is(err, ErrInvalidAdapter) {
+		t.Fatalf("nil error = %v, want ErrInvalidAdapter", err)
+	}
+}
+
 func TestRegistry(t *testing.T) {
-	r := NewRegistry()
+	r := mustRegistry(t)
 	if err := r.Register(&fakeAdapter{name: "a"}); err != nil {
 		t.Fatalf("Register(a) error = %v", err)
 	}
@@ -287,7 +309,7 @@ func TestRenderAll(t *testing.T) {
 	rs[1].Manifest.ID = "second"
 
 	t.Run("distinct paths", func(t *testing.T) {
-		r := NewRegistry()
+		r := mustRegistry(t)
 		r.Register(&fakeAdapter{name: "one", produce: func(x domain.Resource) []domain.OutputFile {
 			return []domain.OutputFile{{Path: "one/" + x.Manifest.ID + ".md", Data: []byte("one"), Mode: 0644, Managed: true}}
 		}})
@@ -304,7 +326,7 @@ func TestRenderAll(t *testing.T) {
 	})
 
 	t.Run("duplicate paths", func(t *testing.T) {
-		r := NewRegistry()
+		r := mustRegistry(t)
 		produce := func(x domain.Resource) []domain.OutputFile {
 			return []domain.OutputFile{{Path: "same.md", Data: []byte("x"), Mode: 0644, Managed: true}}
 		}
@@ -317,7 +339,7 @@ func TestRenderAll(t *testing.T) {
 	})
 
 	t.Run("adapter error", func(t *testing.T) {
-		r := NewRegistry()
+		r := mustRegistry(t)
 		want := errors.New("boom")
 		r.Register(&fakeAdapter{name: "one", err: want})
 		_, err := r.RenderAll(context.Background(), []string{"one"}, rs, domain.RenderConfig{})
@@ -327,7 +349,7 @@ func TestRenderAll(t *testing.T) {
 	})
 
 	t.Run("unknown adapter", func(t *testing.T) {
-		r := NewRegistry()
+		r := mustRegistry(t)
 		_, err := r.RenderAll(context.Background(), []string{"missing"}, rs, domain.RenderConfig{})
 		if !errors.Is(err, domain.ErrNotFound) {
 			t.Fatalf("RenderAll() error = %v, want ErrNotFound", err)
@@ -335,7 +357,7 @@ func TestRenderAll(t *testing.T) {
 	})
 
 	t.Run("cancelled context", func(t *testing.T) {
-		r := NewRegistry()
+		r := mustRegistry(t)
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		_, err := r.RenderAll(ctx, nil, rs, domain.RenderConfig{})
@@ -345,7 +367,7 @@ func TestRenderAll(t *testing.T) {
 	})
 
 	t.Run("empty names", func(t *testing.T) {
-		r := NewRegistry()
+		r := mustRegistry(t)
 		out, err := r.RenderAll(context.Background(), nil, rs, domain.RenderConfig{})
 		if err != nil || len(out) != 0 {
 			t.Fatalf("RenderAll() = %v, %v; want no outputs", out, err)

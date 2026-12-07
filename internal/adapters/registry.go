@@ -205,8 +205,16 @@ type Registry struct {
 	adapters map[string]domain.Adapter
 }
 
-func NewRegistry() *Registry {
-	return &Registry{adapters: make(map[string]domain.Adapter)}
+// NewRegistry builds a registry from adapters. Names must be non-empty and
+// unique.
+func NewRegistry(adapters ...domain.Adapter) (*Registry, error) {
+	r := &Registry{adapters: make(map[string]domain.Adapter, len(adapters))}
+	for _, a := range adapters {
+		if err := r.Register(a); err != nil {
+			return nil, err
+		}
+	}
+	return r, nil
 }
 
 // Register adds an adapter. Names are unique and case-sensitive.

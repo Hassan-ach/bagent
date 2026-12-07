@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -22,50 +21,6 @@ func (s stubAdapter) Capabilities() domain.Capabilities {
 
 func (s stubAdapter) Render(context.Context, domain.Resource, domain.RenderConfig) ([]domain.OutputFile, error) {
 	return nil, nil
-}
-
-func TestNewRegistryMore(t *testing.T) {
-	reg, err := NewRegistry(stubAdapter{"zeta"}, stubAdapter{"alpha"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := reg.Names(), []string{"alpha", "zeta"}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("Names() = %v, want %v", got, want)
-	}
-	for _, name := range []string{"alpha", "zeta"} {
-		a, err := reg.Get(name)
-		if err != nil {
-			t.Fatalf("Get(%q): %v", name, err)
-		}
-		if a.Name() != name {
-			t.Fatalf("Get(%q).Name() = %q", name, a.Name())
-		}
-	}
-}
-
-func TestNewRegistryDuplicateMore(t *testing.T) {
-	_, err := NewRegistry(stubAdapter{"dup"}, stubAdapter{"dup"})
-	if err == nil || !strings.Contains(err.Error(), "duplicate") {
-		t.Fatalf("err = %v, want duplicate error", err)
-	}
-}
-
-func TestNewRegistryNilMore(t *testing.T) {
-	_, err := NewRegistry(stubAdapter{"ok"}, nil)
-	if err == nil || !strings.Contains(err.Error(), "nil adapter") {
-		t.Fatalf("err = %v, want nil adapter error", err)
-	}
-}
-
-func TestRegistryGetNotFoundMore(t *testing.T) {
-	reg, err := NewRegistry(stubAdapter{"alpha"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = reg.Get("missing")
-	if !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("err = %v, want ErrNotFound", err)
-	}
 }
 
 func TestNewAppMore(t *testing.T) {

@@ -45,8 +45,21 @@ func writeCatResource(t *testing.T, root, id string, typ domain.ResourceType) {
 	}
 }
 
+// TestMain isolates the CLI tests from the user's real bagent config.
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "bagent-cli-test-")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("BAGENT_CONFIG", filepath.Join(dir, "config.yaml"))
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
+}
+
 func runCLI(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
+	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir}, args...)
 	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())

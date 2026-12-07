@@ -19,8 +19,10 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Hassan-ach/bagent/internal/discovery"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
+	"github.com/Hassan-ach/bagent/internal/meta"
 	"gopkg.in/yaml.v3"
 )
 
@@ -180,7 +182,7 @@ func assignIDs(entries []entry, report *Report, index map[string]string, tracked
 		for id := range batchUsed {
 			used[id] = true
 		}
-		base := normalizeID(e.rawID)
+		base := meta.NormalizeID(e.rawID)
 		if base == "" {
 			base = string(e.typ)
 		}
@@ -308,42 +310,6 @@ func existingIndex(outputDir string) (map[string]string, error) {
 	return index, err
 }
 
-func normalizeID(s string) string {
-	s = strings.ToLower(strings.TrimSpace(s))
-	var b strings.Builder
-	dash := false
-	for _, r := range s {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
-			b.WriteRune(r)
-			dash = false
-		case r == '.' || r == '_' || r == ' ' || r == '-' || r == '/':
-			if !dash && b.Len() > 0 {
-				b.WriteByte('-')
-				dash = true
-			}
-		}
-	}
-	return strings.Trim(b.String(), "-")
-}
-
-func humanize(id string) string {
-	words := strings.Split(id, "-")
-	for i, w := range words {
-		if w == "" {
-			continue
-		}
-		words[i] = strings.ToUpper(w[:1]) + w[1:]
-	}
-	return strings.Join(words, " ")
-}
-
-var excludedDirs = map[string]bool{
-	"node_modules": true, "dist": true, "sessions": true, ".git": true,
-	"hooks": true, "__pycache__": true, ".venv": true, "venv": true,
-	"target": true, "build": true,
-}
-
 var excludedFiles = map[string]bool{
 	"auth.json": true, "settings.json": true, "models-store.json": true,
 	"service.json": true, "cli.json": true, "ecc-install-state.json": true,
@@ -361,7 +327,9 @@ func excludedFile(name string) bool {
 	return strings.HasSuffix(name, ".lock") || strings.HasSuffix(name, ".pyc") || name == ".DS_Store"
 }
 
-func excludedDir(name string) bool { return excludedDirs[name] }
+// excludedDir applies the shared skip rules plus hooks, which are imported as
+// an automation bundle rather than walked as ordinary content.
+func excludedDir(name string) bool { return discovery.SkipDir(name) || name == "hooks" }
 
 func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) ([]entry, error) {
 	info, err := os.Stat(src.Root)
@@ -386,16 +354,16 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 	var out []entry
 	add := func(e entry) { out = append(out, e) }
 
-	if want(domain.TypeSkill) && allowed("skills") {
-		dirs, err := os.ReadDir(filepath.Join(src.Root, "skills"))
+	if want(domain.TypeSkill) && allowed(discovery.SkillsDir) {
+		dirs, err := os.ReadDir(filepath.Join(src.Root, discovery.SkillsDir))
 		if err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}
 		for _, d := range dirs {
-			if !d.IsDir() || excludedDir(d.Name()) || !allowed("skills/"+d.Name()) {
+			if !d.IsDir() || excludedDir(d.Name()) || !allowed(discovery.SkillsDir+"/"+d.Name()) {
 				continue
 			}
-			dir := filepath.Join(src.Root, "skills", d.Name())
+			dir := filepath.Join(src.Root, discovery.SkillsDir, d.Name())
 			body := primaryMarkdown(dir)
 			if body == "" {
 				continue
@@ -408,9 +376,9 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 		dir string
 		typ domain.ResourceType
 	}{
-		{"agents", domain.TypeAgent},
-		{"commands", domain.TypeCommand},
-		{"instructions", domain.TypeRule},
+		{discovery.AgentsDir, domain.TypeAgent},
+		{discovery.CommandsDir, domain.TypeCommand},
+		{discovery.InstructionsDir, domain.TypeRule},
 	} {
 		if !want(kind.typ) || !allowed(kind.dir) {
 			continue
@@ -427,8 +395,8 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 	}
 	// prompts/ is the legacy command form; only scan it when the source has no
 	// commands/ directory (otherwise both copies would collide and one renamed).
-	if want(domain.TypeCommand) && allowed("prompts") && !exists(filepath.Join(src.Root, "commands")) {
-		files, err := markdownFiles(filepath.Join(src.Root, "prompts"))
+	if want(domain.TypeCommand) && allowed(discovery.PromptsDir) && !exists(filepath.Join(src.Root, discovery.CommandsDir)) {
+		files, err := markdownFiles(filepath.Join(src.Root, discovery.PromptsDir))
 		if err != nil {
 			return nil, err
 		}
@@ -439,8 +407,8 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 		}
 	}
 	// Inline agents are stored as plain-text system prompts.
-	if want(domain.TypeAgent) && allowed("prompts") {
-		files, err := filesWithExt(filepath.Join(src.Root, "prompts", "agents"), ".txt")
+	if want(domain.TypeAgent) && allowed(discovery.PromptsDir) {
+		files, err := filesWithExt(filepath.Join(src.Root, discovery.PromptsDir, discovery.AgentsDir), ".txt")
 		if err != nil {
 			return nil, err
 		}
@@ -449,8 +417,8 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			add(newEntry(src, f, false, domain.TypeAgent, id, filepath.Base(f), nil))
 		}
 	}
-	if want(domain.TypeRule) && allowed("rules") {
-		groups, err := os.ReadDir(filepath.Join(src.Root, "rules"))
+	if want(domain.TypeRule) && allowed(discovery.RulesDir) {
+		groups, err := os.ReadDir(filepath.Join(src.Root, discovery.RulesDir))
 		if err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}
@@ -458,7 +426,7 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			if !g.IsDir() {
 				continue
 			}
-			files, err := markdownFiles(filepath.Join(src.Root, "rules", g.Name()))
+			files, err := markdownFiles(filepath.Join(src.Root, discovery.RulesDir, g.Name()))
 			if err != nil {
 				return nil, err
 			}
@@ -471,8 +439,8 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			}
 		}
 	}
-	if want(domain.TypeRule) && allowed("contexts") {
-		files, err := markdownFiles(filepath.Join(src.Root, "contexts"))
+	if want(domain.TypeRule) && allowed(discovery.ContextsDir) {
+		files, err := markdownFiles(filepath.Join(src.Root, discovery.ContextsDir))
 		if err != nil {
 			return nil, err
 		}
@@ -484,8 +452,8 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			add(e)
 		}
 	}
-	if want(domain.TypeWorkflow) && allowed("workflows") {
-		files, err := filesWithExt(filepath.Join(src.Root, "workflows"), ".js")
+	if want(domain.TypeWorkflow) && allowed(discovery.WorkflowsDir) {
+		files, err := filesWithExt(filepath.Join(src.Root, discovery.WorkflowsDir), ".js")
 		if err != nil {
 			return nil, err
 		}
@@ -497,8 +465,8 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			add(e)
 		}
 	}
-	if want(domain.TypeAutomation) && allowed("mcp-configs") {
-		files, err := filesWithExt(filepath.Join(src.Root, "mcp-configs"), ".json")
+	if want(domain.TypeAutomation) && allowed(discovery.MCPConfigsDir) {
+		files, err := filesWithExt(filepath.Join(src.Root, discovery.MCPConfigsDir), ".json")
 		if err != nil {
 			return nil, err
 		}
@@ -510,13 +478,13 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			add(e)
 		}
 	}
-	if want(domain.TypeRule) && allowed("AGENTS.md") && exists(filepath.Join(src.Root, "AGENTS.md")) {
-		f := filepath.Join(src.Root, "AGENTS.md")
-		meta, _ := readMeta(f)
-		add(newEntry(src, f, false, domain.TypeRule, src.Name+"-agents-md", "AGENTS.md", meta))
+	if want(domain.TypeRule) && allowed(discovery.AgentsMDFile) && exists(filepath.Join(src.Root, discovery.AgentsMDFile)) {
+		f := filepath.Join(src.Root, discovery.AgentsMDFile)
+		fields, _ := readMeta(f)
+		add(newEntry(src, f, false, domain.TypeRule, src.Name+"-agents-md", discovery.AgentsMDFile, fields))
 	}
 	if want(domain.TypeAutomation) {
-		for _, dir := range []string{"hooks", "plugins"} {
+		for _, dir := range []string{discovery.HooksDir, discovery.PluginsDir} {
 			if !allowed(dir) {
 				continue
 			}
@@ -527,10 +495,10 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			add(entry{sourceName: src.Name, root: src.Root, path: path, isDir: true, typ: domain.TypeAutomation, rawID: dir})
 		}
 	}
-	if want(domain.TypeWorkflow) && allowed("WORKFLOW-GUIDE.md") && exists(filepath.Join(src.Root, "WORKFLOW-GUIDE.md")) {
-		f := filepath.Join(src.Root, "WORKFLOW-GUIDE.md")
-		meta, _ := readMeta(f)
-		add(newEntry(src, f, false, domain.TypeWorkflow, src.Name+"-workflow", "WORKFLOW-GUIDE.md", meta))
+	if want(domain.TypeWorkflow) && allowed(discovery.WorkflowGuide) && exists(filepath.Join(src.Root, discovery.WorkflowGuide)) {
+		f := filepath.Join(src.Root, discovery.WorkflowGuide)
+		fields, _ := readMeta(f)
+		add(newEntry(src, f, false, domain.TypeWorkflow, src.Name+"-workflow", discovery.WorkflowGuide, fields))
 	}
 	return out, nil
 }
@@ -593,61 +561,18 @@ func readMeta(path string) (map[string]interface{}, string) {
 	if err != nil {
 		return nil, ""
 	}
-	return parseFrontmatter(data)
+	return meta.SplitLenient(data)
 }
 
-func parseFrontmatter(data []byte) (map[string]interface{}, string) {
-	s := string(data)
-	if !strings.HasPrefix(s, "---\n") {
-		return map[string]interface{}{}, s
-	}
-	rest := s[len("---\n"):]
-	idx := strings.Index(rest, "\n---")
-	if idx < 0 {
-		return map[string]interface{}{}, s
-	}
-	fm := rest[:idx]
-	body := strings.TrimLeft(rest[idx+len("\n---"):], "\n")
-	var meta map[string]interface{}
-	if err := yaml.Unmarshal([]byte(fm), &meta); err == nil && meta != nil {
-		return meta, body
-	}
-	return fallbackParse(fm), body
-}
-
-func fallbackParse(fm string) map[string]interface{} {
-	meta := map[string]interface{}{}
-	key := ""
-	for _, line := range strings.Split(fm, "\n") {
-		if strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
-			if key != "" {
-				meta[key] = strings.TrimSpace(fmt.Sprint(meta[key]) + " " + strings.TrimSpace(line))
-			}
-			continue
-		}
-		k, v, ok := strings.Cut(line, ":")
-		if !ok {
-			continue
-		}
-		key = strings.TrimSpace(k)
-		v = strings.Trim(strings.TrimSpace(v), `"'`)
-		if v == ">" || v == "|" {
-			v = ""
-		}
-		meta[key] = v
-	}
-	return meta
-}
-
-func metaString(meta map[string]interface{}, key string) string {
-	if v, ok := meta[key]; ok {
+func metaString(m map[string]interface{}, key string) string {
+	if v, ok := m[key]; ok {
 		return strings.TrimSpace(fmt.Sprint(v))
 	}
 	return ""
 }
 
-func metaStrings(meta map[string]interface{}, key string) []string {
-	v, ok := meta[key]
+func metaStrings(m map[string]interface{}, key string) []string {
+	v, ok := m[key]
 	if !ok {
 		return nil
 	}
@@ -803,7 +728,7 @@ func prepareFiles(e entry) (map[string][]byte, string, error) {
 		if err != nil {
 			return nil, "", fmt.Errorf("read %s: %w", sources[primaryTarget], err)
 		}
-		_, body = parseFrontmatter(data)
+		_, body = meta.SplitLenient(data)
 	}
 	out := make(map[string][]byte, len(sources))
 	for name, src := range sources {
@@ -861,7 +786,7 @@ func sourceFiles(e entry) (map[string]string, string, error) {
 			sources[e.bodyName] = e.path
 			return sources, e.bodyName, nil
 		}
-		target := normalizeID(strings.TrimSuffix(e.bodyName, filepath.Ext(e.bodyName)))
+		target := meta.NormalizeID(strings.TrimSuffix(e.bodyName, filepath.Ext(e.bodyName)))
 		if target == "" {
 			target = e.id
 		}
@@ -934,7 +859,7 @@ func displayName(e entry) string {
 	if e.name != "" {
 		return e.name
 	}
-	return humanize(e.id)
+	return meta.Humanize(e.id)
 }
 
 func description(e entry) string {

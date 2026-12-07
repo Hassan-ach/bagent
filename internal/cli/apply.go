@@ -200,3 +200,39 @@ func containsString(list []string, want string) bool {
 	}
 	return false
 }
+func appendUnique(base []string, extra ...string) []string {
+	seen := map[string]bool{}
+	for _, id := range base {
+		seen[id] = true
+	}
+	out := append([]string(nil), base...)
+	for _, id := range extra {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func dedupeSelected(in []domain.SelectedResource) []domain.SelectedResource {
+	seen := map[string]bool{}
+	out := make([]domain.SelectedResource, 0, len(in))
+	for _, sel := range in {
+		if seen[sel.ID] {
+			continue
+		}
+		seen[sel.ID] = true
+		out = append(out, sel)
+	}
+	return out
+}
+
+func baseName(path string) string {
+	clean := strings.TrimRight(path, "/")
+	if clean == "" {
+		return "."
+	}
+	parts := strings.Split(clean, "/")
+	return parts[len(parts)-1]
+}

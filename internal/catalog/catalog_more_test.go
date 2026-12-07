@@ -284,6 +284,19 @@ func TestMemoryCatalogAddMore(t *testing.T) {
 	}
 }
 
+func TestScoreTokensAcrossFieldsMore(t *testing.T) {
+	r := domain.Resource{Manifest: domain.Manifest{
+		ID: "alpha", Name: "Alpha Tool", Description: "does zebra things",
+		Tags: []string{"go"}, Category: "general",
+	}}
+	if got := score(r, "alpha zebra"); got <= 0 {
+		t.Fatalf("multi-field score = %v, want > 0", got)
+	}
+	if got := score(r, "alpha missing"); got != 0 {
+		t.Fatalf("unmatched token score = %v, want 0", got)
+	}
+}
+
 func TestScoreCasesMore(t *testing.T) {
 	r := domain.Resource{Manifest: domain.Manifest{
 		ID: "Alpha", Name: "Alpha Tool", Description: "does alpha things",

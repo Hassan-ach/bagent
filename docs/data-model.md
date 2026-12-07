@@ -119,6 +119,9 @@ When a managed path exists and content or hash differs:
 | `backup` | Write `.bagent.bak` then overwrite |
 | `force` | Overwrite |
 
+The policy is read from `conflict_policy` in `.agents/config.yaml`; there is no
+CLI flag to override it per command.
+
 ## Adapter interfaces
 
 ```mermaid

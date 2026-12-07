@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
 // CloneOptions controls a repository clone.
@@ -85,7 +87,7 @@ func cloneCacheDir(opts CloneOptions) string {
 // cacheKey is a readable name plus a short hash of the clone URL and ref.
 func cacheKey(src Source) string {
 	sum := sha256.Sum256([]byte(src.CloneURL + "\x00" + src.Ref))
-	name := sanitizeID(strings.ReplaceAll(src.Name(), "/", "-"))
+	name := meta.NormalizeID(strings.ReplaceAll(src.Name(), "/", "-"))
 	if name == "" {
 		name = "repo"
 	}

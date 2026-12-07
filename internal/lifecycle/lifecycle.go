@@ -25,10 +25,10 @@ const (
 
 // Issue is one doctor finding.
 type Issue struct {
-	Kind    IssueKind
-	ID      string
-	Path    string
-	Message string
+	Kind    IssueKind `json:"kind"`
+	ID      string    `json:"id"`
+	Path    string    `json:"path,omitempty"`
+	Message string    `json:"message"`
 }
 
 // Manager plans updates, syncs and diagnostics for one project root.

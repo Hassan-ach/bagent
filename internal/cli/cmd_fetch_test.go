@@ -282,14 +282,14 @@ func TestValidateCategory(t *testing.T) {
 		"a//b/":         "a/b",
 		"./engineering": "engineering",
 	} {
-		got, err := validateCategory(raw)
+		got, err := fetch.ValidateCategory(raw)
 		if err != nil || got != want {
-			t.Errorf("validateCategory(%q) = %q, %v; want %q", raw, got, err, want)
+			t.Errorf("fetch.ValidateCategory(%q) = %q, %v; want %q", raw, got, err, want)
 		}
 	}
 	for _, raw := range []string{"", "/abs", "../escape", "a/../../b", "."} {
-		if _, err := validateCategory(raw); err == nil {
-			t.Errorf("validateCategory(%q) expected an error", raw)
+		if _, err := fetch.ValidateCategory(raw); err == nil {
+			t.Errorf("fetch.ValidateCategory(%q) expected an error", raw)
 		}
 	}
 }
@@ -305,7 +305,7 @@ func TestParseFindingSelection(t *testing.T) {
 		" 2 , 3 ": {"b", "c"},
 	}
 	for input, want := range cases {
-		got, err := parseFindingSelection(input, findings)
+		got, err := fetch.ParseSelection(input, findings)
 		if err != nil {
 			t.Fatalf("parse %q: %v", input, err)
 		}
@@ -319,7 +319,7 @@ func TestParseFindingSelection(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"0", "5", "3-1", "x", "1-9"} {
-		if _, err := parseFindingSelection(bad, findings); err == nil {
+		if _, err := fetch.ParseSelection(bad, findings); err == nil {
 			t.Errorf("parse %q expected an error", bad)
 		}
 	}

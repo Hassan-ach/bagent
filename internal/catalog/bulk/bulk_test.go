@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
 func write(t *testing.T, path, content string) {
@@ -325,7 +326,7 @@ func TestNormalizeAndClassify(t *testing.T) {
 		"":              "",
 	}
 	for in, want := range ids {
-		if got := normalizeID(in); got != want {
+		if got := meta.NormalizeID(in); got != want {
 			t.Errorf("normalizeID(%q) = %q, want %q", in, got, want)
 		}
 	}

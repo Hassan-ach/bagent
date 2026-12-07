@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/app"
@@ -63,6 +64,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 				return err
 			}
 			a.AgentsOnly = userCfg.Install.AgentsOnly
+			a.Installer.SetAgentsOnly(a.AgentsOnly)
 			cmd.SetContext(context.WithValue(cmd.Context(), appKey{}, a))
 			return nil
 		},
@@ -204,4 +206,13 @@ func stringSliceFlag(cmd *cobra.Command, name string) []string {
 func stringFlag(cmd *cobra.Command, name string) string {
 	v, _ := cmd.Flags().GetString(name)
 	return v
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

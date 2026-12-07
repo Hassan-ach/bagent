@@ -8,8 +8,10 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Hassan-ach/bagent/internal/discovery"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
 // Finding is one importable item discovered in a cloned repository.
@@ -40,18 +42,17 @@ func Scan(root string) ([]Finding, error) {
 			return nil
 		}
 		if d.IsDir() {
-			if skipDir(d.Name()) {
+			if discovery.SkipDir(d.Name()) {
 				return filepath.SkipDir
 			}
-			if isManifestDir(p) {
+			if discovery.IsManifestDir(p) {
 				if f, ok := manifestFinding(p, rel); ok {
 					out = append(out, f)
 				}
 				return filepath.SkipDir
 			}
-			segs := configRest(rel)
-			if len(segs) == 1 && (segs[0] == "hooks" || segs[0] == "plugins") {
-				out = append(out, bundleFinding(rel, segs[0]))
+			if kind, ok := discovery.BundleKind(discovery.ConfigRest(rel)); ok {
+				out = append(out, bundleFinding(rel, kind))
 				return filepath.SkipDir
 			}
 			return nil
@@ -71,35 +72,6 @@ func Scan(root string) ([]Finding, error) {
 		return out[i].Kind < out[j].Kind
 	})
 	return out, nil
-}
-
-var skippedDirs = map[string]bool{
-	".git": true, "node_modules": true, "vendor": true, "dist": true, "build": true,
-	"target": true, ".venv": true, "venv": true, "__pycache__": true, ".next": true,
-	"coverage": true,
-}
-
-func skipDir(name string) bool { return skippedDirs[name] }
-
-// harnessDirs are agent-config directories whose children follow the
-// conventional layout (skills/, agents/, commands/, ...).
-var harnessDirs = map[string]bool{
-	".claude": true, ".cursor": true, ".opencode": true, ".codex": true,
-	".gemini": true, ".agents": true,
-}
-
-// configRest strips a leading harness config directory from a path.
-func configRest(rel string) []string {
-	segs := strings.Split(rel, "/")
-	if len(segs) > 1 && harnessDirs[segs[0]] {
-		segs = segs[1:]
-	}
-	return segs
-}
-
-func isManifestDir(dir string) bool {
-	info, err := os.Stat(filepath.Join(dir, manifest.ManifestFile))
-	return err == nil && !info.IsDir()
 }
 
 func manifestFinding(dir, rel string) (Finding, bool) {
@@ -128,28 +100,28 @@ func classifyFile(root, rel string) (Finding, bool) {
 	if base == ".mcp.json" {
 		return fileFinding(rel, "mcp", domain.TypeAutomation, "mcp"), true
 	}
-	segs := configRest(rel)
+	segs := discovery.ConfigRest(rel)
 	if len(segs) < 2 {
 		return Finding{}, false
 	}
 	switch segs[0] {
-	case "agents", "subagents":
+	case discovery.AgentsDir, "subagents":
 		if ext == ".md" {
 			return fileFinding(rel, "agent", domain.TypeAgent, "general"), true
 		}
-	case "commands", "prompts":
+	case discovery.CommandsDir, discovery.PromptsDir:
 		if ext == ".md" {
 			return fileFinding(rel, "command", domain.TypeCommand, "general"), true
 		}
-	case "rules", "instructions", "contexts":
+	case discovery.RulesDir, discovery.InstructionsDir, discovery.ContextsDir:
 		if ext == ".md" {
 			return fileFinding(rel, "rule", domain.TypeRule, "general"), true
 		}
-	case "workflows":
+	case discovery.WorkflowsDir:
 		return fileFinding(rel, "workflow", domain.TypeWorkflow, "general"), true
-	case "scripts":
+	case discovery.ScriptsDir:
 		return fileFinding(rel, "script", domain.TypeWorkflow, "general"), true
-	case "mcp-configs":
+	case discovery.MCPConfigsDir:
 		if ext == ".json" {
 			return fileFinding(rel, "mcp", domain.TypeAutomation, "mcp"), true
 		}
@@ -161,11 +133,11 @@ func skillFinding(root, rel string) Finding {
 	dir := path.Dir(rel)
 	id := path.Base(dir)
 	if data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))); err == nil {
-		if name := frontmatterName(data); name != "" {
+		if name := meta.Name(data); name != "" {
 			id = name
 		}
 	}
-	id = sanitizeID(id)
+	id = meta.NormalizeID(id)
 	return Finding{
 		Path: rel, Kind: "skill", Type: domain.TypeSkill, ID: id, Name: id,
 		Category: "skills", Desc: "Skill at " + rel,
@@ -175,7 +147,7 @@ func skillFinding(root, rel string) Finding {
 func fileFinding(rel, kind string, typ domain.ResourceType, category string) Finding {
 	base := path.Base(rel)
 	id := strings.TrimPrefix(strings.TrimSuffix(base, path.Ext(base)), ".")
-	id = sanitizeID(id)
+	id = meta.NormalizeID(id)
 	return Finding{
 		Path: rel, Kind: kind, Type: typ, ID: id, Name: id,
 		Category: category, Desc: kind + " at " + rel,
@@ -183,48 +155,9 @@ func fileFinding(rel, kind string, typ domain.ResourceType, category string) Fin
 }
 
 func bundleFinding(rel, kind string) Finding {
-	id := sanitizeID(path.Base(rel))
+	id := meta.NormalizeID(path.Base(rel))
 	return Finding{
 		Path: rel, Kind: strings.TrimSuffix(kind, "s"), Type: domain.TypeAutomation, ID: id, Name: id,
 		Category: "automation", Desc: kind + " bundle at " + rel, IsDir: true,
 	}
-}
-
-// frontmatterName reads the name field from a Markdown frontmatter block.
-func frontmatterName(data []byte) string {
-	text := string(data)
-	if !strings.HasPrefix(text, "---\n") {
-		return ""
-	}
-	rest := text[len("---\n"):]
-	idx := strings.Index(rest, "\n---")
-	if idx < 0 {
-		return ""
-	}
-	for _, line := range strings.Split(rest[:idx], "\n") {
-		key, value, ok := strings.Cut(line, ":")
-		if ok && strings.TrimSpace(key) == "name" {
-			return strings.Trim(strings.TrimSpace(value), `"'`)
-		}
-	}
-	return ""
-}
-
-// sanitizeID lowercases and keeps only [a-z0-9-] runs.
-func sanitizeID(s string) string {
-	var b strings.Builder
-	dash := false
-	for _, r := range strings.ToLower(s) {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
-			b.WriteRune(r)
-			dash = false
-		default:
-			if !dash && b.Len() > 0 {
-				b.WriteByte('-')
-				dash = true
-			}
-		}
-	}
-	return strings.Trim(b.String(), "-")
 }

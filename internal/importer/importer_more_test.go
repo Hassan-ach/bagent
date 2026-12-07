@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
 func writeFixtureMore(t *testing.T, name, content string) string {
@@ -154,21 +155,21 @@ func TestImporterReadErrorsMore(t *testing.T) {
 }
 
 func TestSplitFrontmatterErrorsMore(t *testing.T) {
-	if _, _, err := splitFrontmatter([]byte("---\nname: unterminated\n")); err == nil || !strings.Contains(err.Error(), "unterminated") {
+	if _, _, err := meta.Split([]byte("---\nname: unterminated\n")); err == nil || !strings.Contains(err.Error(), "unterminated") {
 		t.Fatalf("err = %v, want unterminated frontmatter", err)
 	}
-	if _, _, err := splitFrontmatter([]byte("---\nname: [broken\n---\nbody")); err == nil || !strings.Contains(err.Error(), "parse frontmatter") {
+	if _, _, err := meta.Split([]byte("---\nname: [broken\n---\nbody")); err == nil || !strings.Contains(err.Error(), "parse frontmatter") {
 		t.Fatalf("err = %v, want parse error", err)
 	}
 }
 
 func TestSplitFrontmatterEmptyBlockMore(t *testing.T) {
-	meta, body, err := splitFrontmatter([]byte("---\n\n---\nbody text\n"))
+	fields, body, err := meta.Split([]byte("---\n\n---\nbody text\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(meta) != 0 {
-		t.Fatalf("meta = %v, want empty map", meta)
+	if len(fields) != 0 {
+		t.Fatalf("meta = %v, want empty map", fields)
 	}
 	if body != "body text\n" {
 		t.Fatalf("body = %q", body)
@@ -186,7 +187,7 @@ func TestHumanizeEdgeCasesMore(t *testing.T) {
 		"golang_golang_go": "Go Go Go",
 	}
 	for in, want := range tests {
-		if got := humanize(in); got != want {
+		if got := meta.Humanize(in); got != want {
 			t.Errorf("humanize(%q) = %q, want %q", in, got, want)
 		}
 	}

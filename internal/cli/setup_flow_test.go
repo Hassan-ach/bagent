@@ -14,6 +14,7 @@ import (
 
 func runCLIWith(t *testing.T, dir string, adapters []domain.Adapter, args ...string) (string, error) {
 	t.Helper()
+	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir, "--catalog", filepath.Join(dir, "catalog")}, args...)
 	err := Run(full, &stdout, &stderr, adapters...)

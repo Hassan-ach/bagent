@@ -57,7 +57,7 @@ bagent init
 | Env | `BAGENT_CONFIG` → path to YAML |
 | Default | `~/.config/bagent/config.yaml` (Linux) |
 
-Commands: `bagent config show`, `bagent config set-catalog <path>`, `bagent config set-agents-only <true|false>`.
+Commands: `bagent config show`, `bagent config set-catalog <path|github:owner/repo[@ref]|git:url[@ref]>`, `bagent config set-agents-only <true|false>`. Only local paths are resolved today.
 
 **Catalog resolution** (first match wins):
 
@@ -86,6 +86,7 @@ bagent init --language go --exclude security-review --yes
 
 bagent init --no-tui --yes          # numbered prompts instead of TUI
 bagent init --no-agents-md --yes    # skip AGENTS.md generation
+bagent init --no-detect --yes       # skip project detection recommendations
 ```
 
 `--harness generic` writes MCP and hook shapes into the common locations most clients read (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, etc.).

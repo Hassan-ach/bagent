@@ -63,12 +63,28 @@ If the file is missing, baseline is empty (not an error).
 
 ## Search & browse
 
-`FSCatalog.Search` scores resources against query text (ID, name, description, tags). CLI commands:
+There is one matching rule across the CLI and TUI: `internal/search.Match`
+requires every whitespace-separated query token to occur, case-insensitively,
+in at least one searched field. `FSCatalog.Search` uses that rule for filtering
+and then ranks the survivors by field weight:
+
+| Match | Score |
+|-------|-------|
+| exact ID (case-insensitive) | +1.0 |
+| name | +0.6 |
+| description | +0.4 |
+| first matching tag | +0.3 |
+| category | +0.2 |
+| tokens spread across fields | 0.1 |
+
+An empty query returns every resource with score `0.5`. `browse` and `list`
+reuse the same matcher without ranking. CLI commands:
 
 - `browse` — category-grouped listing; TTY live picker with `--search`
-- `search` — fuzzy find; empty query opens incremental search UI
+- `search` — ranked find; empty query opens the incremental search UI
 
-Filtering: `--type`, `--category`, tags via query conventions in search package.
+Filtering: `--type`, `--category`, and `--tag` on `search`; `browse` supports
+`--type` and `--category`.
 
 ## Validation
 
