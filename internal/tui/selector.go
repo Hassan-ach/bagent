@@ -54,6 +54,13 @@ func NewSingle(title string, items []Item) *Selector {
 // Filter returns the current filter text.
 func (s *Selector) Filter() string { return s.filter }
 
+// SetFilter seeds the filter text and resets the cursor. Callers use it to
+// pre-fill a picker from a --search query.
+func (s *Selector) SetFilter(q string) {
+	s.filter = q
+	s.cursor = 0
+}
+
 // Cursor returns the cursor position within the filtered view.
 func (s *Selector) Cursor() int { return s.cursor }
 

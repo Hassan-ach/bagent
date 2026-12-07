@@ -30,6 +30,18 @@ func TestVisibleAndFilter(t *testing.T) {
 	}
 }
 
+func TestSetFilterSeedsAndResets(t *testing.T) {
+	s := NewSingle("pick", []Item{{ID: "alpha", Label: "alpha"}, {ID: "beta", Label: "beta"}})
+	s.HandleKey("down")
+	s.SetFilter("bet")
+	if s.Filter() != "bet" || s.Cursor() != 0 {
+		t.Fatalf("filter=%q cursor=%d", s.Filter(), s.Cursor())
+	}
+	if got := s.Visible(); len(got) != 1 || got[0] != 1 {
+		t.Fatalf("visible = %v", got)
+	}
+}
+
 func TestCursorNavigation(t *testing.T) {
 	s := New("pick", items(30))
 	s.HandleKey("down")

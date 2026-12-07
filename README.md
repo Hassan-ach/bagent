@@ -103,14 +103,14 @@ Use `--catalog <dir>` to point at a catalog other than `<project>/catalog`.
 | Command | Purpose |
 |---|---|
 | `init` | Pick languages/strategies (interactive or flags), add the baseline, install |
-| `browse` | List catalog resources, grouped by category (`--search`, `--type`, `--category`) |
+| `browse` | List catalog resources, grouped by category (`--search`, `--type`, `--category`); `--search` (or `--search <query>`) in a terminal opens the live picker and installs the pick |
 | `search` | Fuzzy search with type/category/tag filters; run with no query in a terminal for a live search bar that installs the pick |
-| `add` / `remove` | Install or remove resources; dependents block removal |
-| `list` | Show installed resources and versions (`--search`, `--type`, `--category`) |
+| `add` / `remove` | Install or remove resources; with no ID in a terminal opens the live picker (`--search` seeds it). Explicit IDs keep preview/`--yes` behavior; dependents block removal |
+| `list` | Show installed resources and versions (`--search`, `--type`, `--category`); `--search` in a terminal opens the live picker and can remove the pick |
 | `update` | Preview and apply catalog version changes |
 | `sync` | Reconcile desired config with the lockfile after clone |
 | `doctor` | Report missing resources, missing/modified managed files, missing adapters |
-| `profile list\|show\|compose` | Inspect and combine predefined profiles (`list --search`) |
+| `profile list\|show\|compose` | Inspect and combine predefined profiles (`list --search` in a terminal opens the picker to show or install a profile) |
 | `import` / `export` | Import third-party resources; export project state |
 | `seed` | Bulk-import whole config trees into the catalog, classified by category |
 | `validate` | Validate one manifest or the whole catalog |

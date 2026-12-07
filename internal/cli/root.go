@@ -5,6 +5,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -106,7 +107,8 @@ func currentApp(cmd *cobra.Command) (*app.App, error) {
 func loadConfig(a *app.App) (domain.ProjectConfig, error) {
 	path := filepath.Join(a.Root, agentsDir, manifest.ConfigFile)
 	cfg, err := manifest.LoadProject(path)
-	if os.IsNotExist(err) {
+	// LoadProject wraps the read error, so unwrap before checking existence.
+	if errors.Is(err, os.ErrNotExist) {
 		return domain.ProjectConfig{Version: 1, Conflict: domain.ConflictFail, Harnesses: []string{"opencode"}}, nil
 	}
 	if err != nil {

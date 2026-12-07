@@ -11,6 +11,7 @@ import (
 
 	"github.com/bagi/bagent/internal/adapters/agentsmd"
 	"github.com/bagi/bagent/internal/domain"
+	"github.com/bagi/bagent/internal/profile"
 )
 
 // runCLIAt runs the CLI with explicit --dir and --catalog flags so tests never
@@ -235,6 +236,42 @@ func TestCatalogItemsIncludeSearchMetadata(t *testing.T) {
 	}
 }
 
+func TestInstalledItemsSearchMetadata(t *testing.T) {
+	rows := []map[string]interface{}{
+		{"id": "alpha", "version": "1.2.0", "type": "skill", "category": "general"},
+	}
+	items := installedItems(rows)
+	if len(items) != 1 || items[0].ID != "alpha" {
+		t.Fatalf("items = %v", items)
+	}
+	for _, want := range []string{"alpha", "1.2.0", "skill", "general"} {
+		if !strings.Contains(items[0].Label, want) {
+			t.Errorf("label missing %q: %q", want, items[0].Label)
+		}
+		if !strings.Contains(items[0].Search, want) {
+			t.Errorf("search missing %q: %q", want, items[0].Search)
+		}
+	}
+}
+
+func TestProfileItemsSearchMetadata(t *testing.T) {
+	pmap := map[string]profile.Profile{
+		"base": {ID: "base", Name: "Base", Description: "core setup", Resources: []string{"alpha"}},
+	}
+	items := profileItems(pmap, []string{"base"})
+	if len(items) != 1 || items[0].ID != "base" {
+		t.Fatalf("items = %v", items)
+	}
+	for _, want := range []string{"base", "Base", "core setup", "alpha"} {
+		if !strings.Contains(items[0].Search, want) {
+			t.Errorf("search missing %q: %q", want, items[0].Search)
+		}
+	}
+	if !strings.Contains(items[0].Label, "core setup") {
+		t.Errorf("label = %q", items[0].Label)
+	}
+}
+
 func TestListFiltersJSONAndEmpty(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -335,6 +372,18 @@ func TestAddPreviewAndApply(t *testing.T) {
 	}
 	if _, err := runCLIAt(t, dir, "add", "missing", "--yes"); err == nil {
 		t.Fatal("add missing should fail")
+	}
+}
+
+func TestAddInFreshDir(t *testing.T) {
+	dir := t.TempDir()
+	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+
+	// No init and no .agents/config.yaml yet: add must treat the project as empty
+	// instead of failing to read a missing config.
+	out, err := runCLIAt(t, dir, "add", "alpha", "--yes")
+	if err != nil || !strings.Contains(out, "Installed 1 resource") {
+		t.Fatalf("add in fresh dir: %q, %v", out, err)
 	}
 }
 

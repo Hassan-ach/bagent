@@ -137,7 +137,22 @@ func newProfileCommand() *cobra.Command {
 				ids = append(ids, id)
 			}
 			sortStrings(ids)
-			if q := stringFlag(cmd, "search"); q != "" {
+			q, searchOn := searchFlag(cmd)
+			if searchOn && pickerEnabled(cmd) {
+				if len(ids) == 0 {
+					return nil
+				}
+				id, ok, err := runPicker(cmd, "Profiles", pickerPrompt, pickerControls,
+					q, profileItems(pmap, ids))
+				if err != nil {
+					return err
+				}
+				if !ok {
+					return nil
+				}
+				return pickProfileAction(cmd, pmap, id)
+			}
+			if q != "" {
 				kept := ids[:0]
 				for _, id := range ids {
 					if search.Match(q, id, pmap[id].Description) {
@@ -191,7 +206,9 @@ func newProfileCommand() *cobra.Command {
 			return nil
 		},
 	}
-	list.Flags().String("search", "", "filter profiles by id or description")
+	list.Flags().String("search", "", "filter profiles by id or description; omit value to open the interactive picker")
+	list.Flags().Lookup("search").NoOptDefVal = " "
+	list.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
 	cmd.AddCommand(list, show, compose)
 	return cmd
 }
