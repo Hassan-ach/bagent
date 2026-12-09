@@ -99,7 +99,7 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 		}
 	}
 
-	if err := i.renderAdapters(ctx, byID, lock, policy, &result); err != nil {
+	if err := i.renderAdapters(ctx, byID, locked, policy, &result); err != nil {
 		return result, err
 	}
 
@@ -193,6 +193,10 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
 			return err
 		}
+		// Register the file as managed for this apply so adapter rendering in
+		// the same run can write to the same path without being mistaken for
+		// an unmanaged collision.
+		locked[rel] = hash.Bytes(data)
 		written = append(written, rel)
 	}
 	byID[r.Manifest.ID] = domain.InstalledEntry{
@@ -226,7 +230,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 	return nil
 }
 
-func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, lock domain.Lockfile, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
 	ids := make([]string, 0, len(byID))
 	for id := range byID {
 		ids = append(ids, id)
@@ -323,7 +327,6 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			}
 		}
 	}
-	locked := lockedFiles(lock)
 	paths := make([]string, 0, len(desired))
 	for path := range desired {
 		paths = append(paths, path)

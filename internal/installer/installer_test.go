@@ -121,6 +121,46 @@ func TestApplyIsIdempotent(t *testing.T) {
 	}
 }
 
+// An automation's canonical files are also rendered by the automation adapter
+// in the same apply (for example markdown extras land under
+// .agents/automations/<id>/). That second write must be treated as managed,
+// not as an unmanaged collision.
+func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
+	root := t.TempDir()
+	r := domain.Resource{
+		Manifest: domain.Manifest{
+			ID: "auto", Name: "auto", Version: "0.1.0", Type: domain.TypeAutomation,
+			Category: "general", Description: "auto", Files: []string{"guard.md", "hook.sh"},
+			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
+				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+			}}},
+		},
+		Content: domain.Content{Body: "# guard", Files: map[string][]byte{
+			"guard.md": []byte("# guard"),
+			"hook.sh":  []byte("#!/bin/sh\n"),
+		}},
+		Origin: domain.Origin{Catalog: "test", Checksum: "sum-auto"},
+	}
+	c := catalog.NewMemory(r)
+	i := newInstaller(c, root, stubAdapter{})
+	cfg := domain.ProjectConfig{
+		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"generic"},
+		Resources: []domain.SelectedResource{{ID: "auto", Direct: true}},
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "auto"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	for _, rel := range []string{
+		".agents/automations/auto/guard.md",
+		".agents/automations/auto/hook.sh",
+	} {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+}
+
 func TestPreviewHasNoWrites(t *testing.T) {
 	root := t.TempDir()
 	c := catalog.NewMemory(testResource("demo"))
