@@ -1,8 +1,8 @@
 id: pstack
 name: pstack
-description: 'pstack''s rigorous engineering workflows: 47 skills, the poteto-agent
-  and Comment Sicko subagents, and its MCP, plugin-manifest and hookify automation
-  assets.'
+description: 'pstack''s complete engineering setup: all of its skills (including the
+  benny triage pack), the poteto-agent and Comment Sicko subagents, the MCP endpoint
+  and server source, hookify rules and benny automation templates.'
 resources:
 - pstack-architect
 - pstack-arena
@@ -42,16 +42,20 @@ resources:
 - pstack-principle-type-system-discipline
 - pstack-recall
 - pstack-reflect
+- pstack-reproduce-and-fix-issues
+- pstack-setup-benny
 - pstack-setup-pstack
 - pstack-show-me-your-work
 - pstack-swarm
 - pstack-tdd
 - pstack-teach
 - pstack-technical-writing
+- pstack-triage-issue-reports
 - pstack-typescript-best-practices
 - pstack-unslop
 - pstack-why
 - pstack-comment-sicko
 - pstack-poteto-agent
+- pstack-benny
 - pstack-hookify
 - pstack-mcp

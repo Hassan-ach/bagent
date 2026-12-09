@@ -1,7 +1,8 @@
 id: addyosmani-agent-skills
 name: Addy Osmani Agent Skills
-description: Addy Osmani's 26 engineering skills, 10 lifecycle commands, 5 specialist
-  agents, and its hook scripts and plugin manifests.
+description: 'Addy Osmani''s full setup: 26 engineering skills, 10 lifecycle commands,
+  5 specialist agents, hook scripts with their documented wiring, and the skills-contributing
+  rule.'
 resources:
 - addyosmani-accessibility-engineering
 - addyosmani-api-and-interface-design
@@ -44,4 +45,5 @@ resources:
 - addyosmani-spec
 - addyosmani-test
 - addyosmani-webperf
+- addyosmani-skills-contributing
 - addyosmani-hooks

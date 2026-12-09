@@ -1,0 +1,14 @@
+id: mattpocock-claude-handoff
+name: claude-handoff
+version: 0.1.0
+type: skill
+category: engineering
+description: Hand the current conversation off to a fresh background agent that picks
+  up the work immediately.
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

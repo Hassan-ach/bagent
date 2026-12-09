@@ -1,0 +1,14 @@
+id: mattpocock-chief-of-staff
+name: chief-of-staff
+version: 0.1.0
+type: skill
+category: engineering
+description: Delegate the work to fresh subagents and remember what it taught you
+  in a dated wiki, so the next session picks up the thread.
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

@@ -1,0 +1,14 @@
+id: pstack-setup-benny
+name: setup-benny
+version: 0.1.0
+type: skill
+category: engineering
+description: Configure Benny and prepare its triage and repro automations. Use when
+  installing Benny or changing its Slack, tracker, repository, routing, control, model,
+  or budget settings.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

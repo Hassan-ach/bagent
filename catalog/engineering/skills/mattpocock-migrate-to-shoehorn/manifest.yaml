@@ -1,0 +1,15 @@
+id: mattpocock-migrate-to-shoehorn
+name: migrate-to-shoehorn
+version: 0.1.0
+type: skill
+category: engineering
+description: Migrate test files from `as` type assertions to @total-typescript/shoehorn.
+  Use when user mentions shoehorn, wants to replace `as` in tests, or needs partial
+  test data.
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

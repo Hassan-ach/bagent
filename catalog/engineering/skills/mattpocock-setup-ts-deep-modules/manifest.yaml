@@ -1,0 +1,16 @@
+id: mattpocock-setup-ts-deep-modules
+name: setup-ts-deep-modules
+version: 0.1.0
+type: skill
+category: engineering
+description: Wire dependency-cruiser into a TypeScript repo so each package is a deep
+  module, with implementation hidden in subfolders and reachable only through its
+  entry-point files. User-invoked.
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml
+- dependency-cruiser.config.cjs

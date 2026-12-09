@@ -1,0 +1,23 @@
+id: pstack-benny
+name: pstack benny automation
+version: 0.1.0
+type: automation
+category: automation/benny
+description: Benny's bug-triage automation prompts, configuration example and docs,
+  preserved as canonical automation assets.
+tags:
+- automation
+- framework
+- pstack
+compatibility:
+  harnesses:
+  - name: generic
+    strategy: degraded
+    features:
+    - hooks
+files:
+- FOR_AGENTS.md
+- README.md
+- templates/configuration.example.yaml
+- templates/reproduce-automation-prompt.md
+- templates/triage-automation-prompt.md

@@ -1,0 +1,14 @@
+id: mattpocock-writing-beats
+name: writing-beats
+version: 0.1.0
+type: skill
+category: engineering
+description: Writing, exploit; assemble raw material into a journey of beats, grounding
+  each term before a beat leans on it.
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

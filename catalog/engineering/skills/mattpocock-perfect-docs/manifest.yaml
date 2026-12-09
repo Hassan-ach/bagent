@@ -1,0 +1,24 @@
+id: mattpocock-perfect-docs
+name: perfect-docs
+version: 0.1.0
+type: skill
+category: engineering
+description: 'The target state for a library''s documentation site: quick starts,
+  Learn, Guides and Reference, one home per fact, concepts taught in learning-graph
+  order, every code example checked against the source, every export covered, rigorous
+  cross-links, redirects for every moved URL. Use when writing, restructuring or auditing
+  a docs site, deciding where a piece of documentation belongs, or adding a check
+  that keeps docs true to the code.'
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml
+- examples.md
+- guides.md
+- learn.md
+- links.md
+- reference.md
+- style.md
