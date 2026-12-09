@@ -161,14 +161,15 @@ extends: [other-profile-id]   # optional composition
 
 `profile compose` resolves `extends` into a flat ID list before install.
 
-Framework profiles vendor a whole third-party agent framework under
-`frameworks/<framework>/` and reference every imported resource from one
-profile. The shipped ones are `pstack`, `mattpocock-skills` and
-`addyosmani-agent-skills`. Upstream Markdown frontmatter moves into each
-resource's `manifest.yaml`, and provenance (repository URL, revision) is kept
-in `source.yaml`. Harness-specific assets such as MCP configs, hook scripts and
-plugin manifests are stored as `automation` resources, so bagent can render
-their native shape for the harness you select.
+Framework profiles vendor a whole third-party agent framework as ordinary
+catalog resources: skills, agents and commands land in the normal category
+trees (for example `engineering/skills/`), and the profile is the only place
+that reconstructs the framework. The shipped ones are `pstack`,
+`mattpocock-skills` and `addyosmani-agent-skills`. Upstream Markdown
+frontmatter moves into each resource's `manifest.yaml`, and provenance
+(repository URL, revision) is kept in `source.yaml`. Harness-specific assets
+such as MCP configs and hook scripts are stored as `automation` resources, so
+bagent can render their native shape for the harness you select.
 
 ## Checksums
 

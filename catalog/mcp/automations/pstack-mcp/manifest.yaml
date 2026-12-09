@@ -1,0 +1,31 @@
+id: pstack-mcp
+name: pstack MCP server
+version: 0.1.0
+type: automation
+category: mcp
+description: Canonical MCP config for the deployed pstack MCP endpoint plus the Cloudflare
+  Worker source that serves it.
+tags:
+- automation
+- framework
+- pstack
+compatibility:
+  harnesses:
+  - name: generic
+    strategy: native
+    features:
+    - tools
+files:
+- .mcp.json
+- mcp-server/.gitignore
+- mcp-server/README.md
+- mcp-server/package-lock.json
+- mcp-server/package.json
+- mcp-server/scripts/bundle-skills.mjs
+- mcp-server/scripts/lib.mjs
+- mcp-server/scripts/lib.test.mjs
+- mcp-server/src/content.generated.ts
+- mcp-server/src/index.ts
+- mcp-server/tsconfig.json
+- mcp-server/worker-configuration.d.ts
+- mcp-server/wrangler.jsonc

@@ -1,0 +1,18 @@
+id: addyosmani-doubt-driven-development
+name: doubt-driven-development
+version: 0.1.0
+type: skill
+category: engineering
+description: Subjects every non-trivial decision to a fresh-context adversarial review
+  before it stands. Use when you want every assumption cross-examined before proceeding,
+  when stress-testing a plan for hidden failure modes, when correctness matters more
+  than speed, when working in unfamiliar code, when stakes are high (production auth,
+  security-sensitive logic, a high-stakes migration, irreversible operations), or
+  any time a confident output would be cheaper to verify now than to debug later.
+tags:
+- addyosmani
+- framework
+- skill
+files:
+- SKILL.md
+- references/shared/orchestration-patterns.md

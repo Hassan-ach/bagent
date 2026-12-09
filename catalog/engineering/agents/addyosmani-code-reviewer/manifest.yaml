@@ -1,0 +1,14 @@
+id: addyosmani-code-reviewer
+name: code-reviewer
+version: 0.1.0
+type: agent
+category: engineering
+description: Senior code reviewer that evaluates changes across five dimensions —
+  correctness, readability, architecture, security, and performance. Use for thorough
+  code review before merge.
+tags:
+- addyosmani
+- agent
+- framework
+files:
+- code-reviewer.md

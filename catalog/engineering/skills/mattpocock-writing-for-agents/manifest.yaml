@@ -1,0 +1,16 @@
+id: mattpocock-writing-for-agents
+name: writing-for-agents
+version: 0.1.0
+type: skill
+category: engineering
+description: Writing documents for agents. Use when creating or editing skills, or
+  modifying AGENTS.md or CLAUDE.md.
+tags:
+- framework
+- mattpocock
+- productivity
+- skill
+files:
+- SKILL.md
+- SKILL-MECHANICS.md
+- agents/openai.yaml

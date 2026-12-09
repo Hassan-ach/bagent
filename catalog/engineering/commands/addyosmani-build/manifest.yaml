@@ -1,0 +1,13 @@
+id: addyosmani-build
+name: build
+version: 0.1.0
+type: command
+category: engineering
+description: Implement tasks incrementally — build, test, verify, commit. Add "auto"
+  to run the whole plan in one approved pass.
+tags:
+- addyosmani
+- command
+- framework
+files:
+- build.md

@@ -1,0 +1,13 @@
+id: pstack-comment-sicko
+name: comment-sicko
+version: 0.1.0
+type: agent
+category: engineering
+description: A deranged comment-hater that savors deletion and condemns workaround
+  code.
+tags:
+- agent
+- framework
+- pstack
+files:
+- comment-sicko.md

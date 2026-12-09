@@ -1,0 +1,14 @@
+id: pstack-technical-writing
+name: technical-writing
+version: 0.1.0
+type: skill
+category: engineering
+description: 'Layered technical-writing standard: Diátaxis structure, Google developer
+  style sentences, STE instruction rules, Global English syntax. Use for /technical-writing
+  or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages.'
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

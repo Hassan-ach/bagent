@@ -1,0 +1,15 @@
+id: pstack-maintain-verification-skill
+name: maintain-verification-skill
+version: 0.1.0
+type: skill
+category: engineering
+description: 'Periodic pass that keeps a project''s verification skill and feature
+  map honest: parallel source readers per feature, one live session driving every
+  feature, at most one PR of proven corrections. Use for /maintain-verification-skill
+  or "audit the verify skill".'
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

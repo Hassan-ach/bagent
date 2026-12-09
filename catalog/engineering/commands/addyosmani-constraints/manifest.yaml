@@ -1,0 +1,13 @@
+id: addyosmani-constraints
+name: constraints
+version: 0.1.0
+type: command
+category: engineering
+description: Define and enforce this project's quality bar — interview, sane defaults,
+  CONSTRAINTS.md
+tags:
+- addyosmani
+- command
+- framework
+files:
+- constraints.md

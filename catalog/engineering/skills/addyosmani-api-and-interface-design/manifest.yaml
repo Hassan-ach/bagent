@@ -1,0 +1,15 @@
+id: addyosmani-api-and-interface-design
+name: api-and-interface-design
+version: 0.1.0
+type: skill
+category: engineering
+description: Guides stable API and interface design. Use when designing APIs, module
+  boundaries, or any public interface. Use when creating REST or GraphQL endpoints,
+  defining type contracts between modules, or establishing boundaries between frontend
+  and backend.
+tags:
+- addyosmani
+- framework
+- skill
+files:
+- SKILL.md

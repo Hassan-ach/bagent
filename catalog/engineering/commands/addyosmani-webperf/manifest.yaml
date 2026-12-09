@@ -1,0 +1,12 @@
+id: addyosmani-webperf
+name: webperf
+version: 0.1.0
+type: command
+category: engineering
+description: Run a web performance audit via the web-performance-auditor persona
+tags:
+- addyosmani
+- command
+- framework
+files:
+- webperf.md

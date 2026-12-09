@@ -1,0 +1,17 @@
+id: pstack-how
+name: how
+version: 0.1.0
+type: skill
+category: engineering
+description: Use for "how does X work", code walkthroughs before changing something,
+  and placement / ownership / layering questions ("where should this live", "which
+  package owns this", "is this the right layer"). Explains subsystem architecture,
+  runtime flow, onboarding mental models. Use why for motivation.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- references/explainer-prompt.md
+- references/explorer-prompt.md

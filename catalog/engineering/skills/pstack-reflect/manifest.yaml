@@ -1,0 +1,18 @@
+id: pstack-reflect
+name: reflect
+version: 0.1.0
+type: skill
+category: engineering
+description: Spawn three parallel review subagents over the active transcript, surface
+  learnings, and route each to a concrete edit on an existing skill. Use when the
+  user says reflect.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- references/divergent-reviewer.md
+- references/judgment-reviewer.md
+- references/synthesizer.md
+- references/tooling-reviewer.md

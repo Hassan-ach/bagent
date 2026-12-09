@@ -1,0 +1,14 @@
+id: pstack-principle-never-block-on-the-human
+name: principle-never-block-on-the-human
+version: 0.1.0
+type: skill
+category: engineering
+description: Apply when tempted to ask 'should I do X?' on reversible work. Proceed,
+  present the result, let the human course-correct after the fact; reserve confirmation
+  for irreversible actions.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

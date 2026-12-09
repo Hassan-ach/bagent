@@ -1,0 +1,13 @@
+id: addyosmani-code-simplify
+name: code-simplify
+version: 0.1.0
+type: command
+category: engineering
+description: Simplify code for clarity and maintainability — reduce complexity without
+  changing behavior
+tags:
+- addyosmani
+- command
+- framework
+files:
+- code-simplify.md
