@@ -156,10 +156,15 @@ YAML files (default `catalog/profiles/*.yaml`) define named bundles:
 id: go-backend
 name: Go backend
 resources: [golang-patterns, ...]
-extends: [other-profile-id]   # optional composition
+full_resources: [extra-id, ...] # optional, only selected with --full
+extends: [other-profile-id]    # optional composition
 ```
 
 `profile compose` resolves `extends` into a flat ID list before install.
+`full_resources` holds only extras: entries already in `resources` must not be
+repeated there. Without `--full` a profile composes just `resources`; with
+`--full` (on `init` or `profile compose`) each selected profile also
+contributes its `full_resources`.
 
 Framework profiles vendor a whole third-party agent framework as ordinary
 catalog resources: skills, agents and commands land in the normal category

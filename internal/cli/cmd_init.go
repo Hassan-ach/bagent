@@ -101,7 +101,7 @@ func newInitCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				composed, err := profile.Compose(pmap, profiles)
+				composed, err := profile.Compose(pmap, profiles, boolFlag(cmd, "full"))
 				if err != nil {
 					return err
 				}
@@ -178,6 +178,7 @@ func newInitCommand() *cobra.Command {
 	}
 	cmd.Flags().StringSliceP("resource", "r", nil, "resource ID to install (repeatable)")
 	cmd.Flags().StringSlice("profile", nil, "profile ID to compose")
+	cmd.Flags().Bool("full", false, "include full_resources extras from the selected profiles")
 	cmd.Flags().StringSliceP("language", "l", nil, "language facet, e.g. go (repeatable)")
 	cmd.Flags().StringSliceP("strategy", "s", nil, "strategy facet, e.g. tdd (repeatable)")
 	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render, or generic")

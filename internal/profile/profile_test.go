@@ -19,6 +19,8 @@ resources:
   - specification
   - planning
   - tdd-workflow
+full_resources:
+  - extra-resource
 `
 	childProfile = `id: child
 name: Child
@@ -76,6 +78,9 @@ func TestLoad(t *testing.T) {
 	if !reflect.DeepEqual(child.Extends, []string{"base"}) {
 		t.Errorf("child.Extends = %v", child.Extends)
 	}
+	if !reflect.DeepEqual(profiles["base"].FullResources, []string{"extra-resource"}) {
+		t.Errorf("base.FullResources = %v", profiles["base"].FullResources)
+	}
 }
 
 func TestLoadEmptyDir(t *testing.T) {
@@ -121,6 +126,7 @@ func TestLoadReturnsIndependentSlices(t *testing.T) {
 	}
 	base := profiles["base"]
 	base.Resources[0] = "mutated"
+	base.FullResources[0] = "mutated"
 	base.Extends = append(base.Extends, "mutated")
 	profiles["base"] = base
 
@@ -128,7 +134,7 @@ func TestLoadReturnsIndependentSlices(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
-	if again["base"].Resources[0] == "mutated" || len(again["base"].Extends) != 0 {
+	if again["base"].Resources[0] == "mutated" || again["base"].FullResources[0] == "mutated" || len(again["base"].Extends) != 0 {
 		t.Errorf("Load() results share mutable state: %+v", again["base"])
 	}
 }
@@ -160,6 +166,20 @@ func TestValidate(t *testing.T) {
 		{
 			name:    "duplicate resources",
 			profile: Profile{ID: "base", Resources: []string{"specification", "planning", "specification"}},
+			wantErr: true,
+		},
+		{
+			name:    "valid with full resources",
+			profile: Profile{ID: "base", Resources: []string{"specification"}, FullResources: []string{"planning"}},
+		},
+		{
+			name:    "duplicate full resources",
+			profile: Profile{ID: "base", FullResources: []string{"planning", "planning"}},
+			wantErr: true,
+		},
+		{
+			name:    "full repeats a default resource",
+			profile: Profile{ID: "base", Resources: []string{"specification"}, FullResources: []string{"specification"}},
 			wantErr: true,
 		},
 	}
@@ -218,8 +238,8 @@ func TestValidateAll(t *testing.T) {
 
 func TestCompose(t *testing.T) {
 	profiles := map[string]Profile{
-		"base":       {ID: "base", Resources: []string{"specification", "planning", "tdd-workflow"}},
-		"child":      {ID: "child", Extends: []string{"base"}, Resources: []string{"tdd-workflow", "code-review"}},
+		"base":       {ID: "base", Resources: []string{"specification", "planning", "tdd-workflow"}, FullResources: []string{"base-extra"}},
+		"child":      {ID: "child", Extends: []string{"base"}, Resources: []string{"tdd-workflow", "code-review"}, FullResources: []string{"child-extra", "base-extra"}},
 		"grandchild": {ID: "grandchild", Extends: []string{"child"}, Resources: []string{"security-review", "specification"}},
 		"other":      {ID: "other", Resources: []string{"git-workflow"}},
 	}
@@ -227,6 +247,7 @@ func TestCompose(t *testing.T) {
 	tests := []struct {
 		name    string
 		ids     []string
+		full    bool
 		want    []string
 		wantErr bool
 	}{
@@ -239,6 +260,18 @@ func TestCompose(t *testing.T) {
 			name: "single profile",
 			ids:  []string{"base"},
 			want: []string{"specification", "planning", "tdd-workflow"},
+		},
+		{
+			name: "full appends extras after resources",
+			ids:  []string{"base"},
+			full: true,
+			want: []string{"specification", "planning", "tdd-workflow", "base-extra"},
+		},
+		{
+			name: "full deduplicates extras across the extends chain",
+			ids:  []string{"child"},
+			full: true,
+			want: []string{"tdd-workflow", "code-review", "child-extra", "base-extra", "specification", "planning"},
 		},
 		{
 			name: "deduplicates resources",
@@ -269,7 +302,7 @@ func TestCompose(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Compose(profiles, tt.ids)
+			got, err := Compose(profiles, tt.ids, tt.full)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("Compose() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -320,7 +353,7 @@ func TestComposeCycleDetection(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Compose(tt.profiles, tt.ids)
+			got, err := Compose(tt.profiles, tt.ids, false)
 			if err == nil {
 				t.Fatalf("Compose() = %v, want a cycle error", got)
 			}
@@ -344,7 +377,7 @@ func TestComposeDoesNotMutateInput(t *testing.T) {
 		before[id] = p
 	}
 
-	got, err := Compose(profiles, []string{"child", "base"})
+	got, err := Compose(profiles, []string{"child", "base"}, true)
 	if err != nil {
 		t.Fatalf("Compose() error = %v", err)
 	}
@@ -365,17 +398,38 @@ func TestBundledProfiles(t *testing.T) {
 	if err := ValidateAll(profiles); err != nil {
 		t.Fatalf("ValidateAll() error = %v", err)
 	}
-	for _, id := range []string{"rust-backend", "java-spring-boot", "distributed-systems", "full-stack", "go-backend"} {
+	for _, id := range []string{"rust-backend", "java-spring-boot", "distributed-systems", "full-stack", "go-backend", "pstack", "mattpocock-skills", "addyosmani-agent-skills"} {
 		if _, ok := profiles[id]; !ok {
 			t.Errorf("bundled profile %q is missing", id)
 		}
 	}
-	got, err := Compose(profiles, []string{"full-stack"})
+	got, err := Compose(profiles, []string{"full-stack"}, false)
 	if err != nil {
 		t.Fatalf("Compose(full-stack) error = %v", err)
 	}
 	if !containsString(got, "typescript-patterns") || !containsString(got, "golang-patterns") {
 		t.Errorf("Compose(full-stack) = %v, want both frontend and Go resources", got)
+	}
+	for id, p := range profiles {
+		if len(p.FullResources) == 0 {
+			continue
+		}
+		defaults, err := Compose(profiles, []string{id}, false)
+		if err != nil {
+			t.Fatalf("Compose(%s) error = %v", id, err)
+		}
+		if containsString(defaults, p.FullResources[0]) {
+			t.Errorf("Compose(%s) without --full included extra %q", id, p.FullResources[0])
+		}
+		full, err := Compose(profiles, []string{id}, true)
+		if err != nil {
+			t.Fatalf("Compose(%s, full) error = %v", id, err)
+		}
+		for _, want := range append(append([]string{}, p.Resources...), p.FullResources...) {
+			if !containsString(full, want) {
+				t.Errorf("Compose(%s, full) = %v, missing %q", id, full, want)
+			}
+		}
 	}
 }
 

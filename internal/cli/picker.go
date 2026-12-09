@@ -200,7 +200,7 @@ func pickProfileAction(cmd *cobra.Command, pmap map[string]profile.Profile, id s
 		if err != nil {
 			return err
 		}
-		ids, err := profile.Compose(pmap, []string{id})
+		ids, err := profile.Compose(pmap, []string{id}, false)
 		if err != nil {
 			return err
 		}

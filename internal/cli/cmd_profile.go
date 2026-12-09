@@ -76,6 +76,12 @@ func newProfileCommand() *cobra.Command {
 			for _, id := range p.Resources {
 				out(cmd, "  %s\n", id)
 			}
+			if len(p.FullResources) > 0 {
+				out(cmd, "With --full:\n")
+				for _, id := range p.FullResources {
+					out(cmd, "  + %s\n", id)
+				}
+			}
 			return nil
 		},
 	}
@@ -88,7 +94,7 @@ func newProfileCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ids, err := profile.Compose(pmap, args)
+			ids, err := profile.Compose(pmap, args, boolFlag(cmd, "full"))
 			if err != nil {
 				return err
 			}
@@ -100,6 +106,7 @@ func newProfileCommand() *cobra.Command {
 	}
 	list.Flags().String("search", "", "filter profiles by id or description, or seed the interactive picker")
 	list.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
+	compose.Flags().Bool("full", false, "include full_resources extras")
 	cmd.AddCommand(list, show, compose)
 	return cmd
 }

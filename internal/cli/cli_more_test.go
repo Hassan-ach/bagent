@@ -432,6 +432,23 @@ func TestRemoveBlockedByDependent(t *testing.T) {
 	}
 }
 
+func appendFullResources(t *testing.T, dir, id string, full []string) {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("full_resources:\n")
+	for _, f := range full {
+		fmt.Fprintf(&b, "  - %s\n", f)
+	}
+	f, err := os.OpenFile(filepath.Join(dir, id+".yaml"), os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := f.WriteString(b.String()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestInitWithProfile(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -453,6 +470,44 @@ func TestInitWithProfile(t *testing.T) {
 	_, err = runCLIAt(t, other, "init", "--profile", "nope", "--no-detect")
 	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("unknown profile should fail: %v", err)
+	}
+}
+
+func TestInitWithFullProfile(t *testing.T) {
+	dir := t.TempDir()
+	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+	writeCatalogResource(t, dir, "general", "gamma", domain.TypeSkill)
+	profiles := filepath.Join(dir, "catalog", "profiles")
+	writeProfile(t, profiles, "base", "Base", "base profile", []string{"alpha"}, nil)
+	appendFullResources(t, profiles, "base", []string{"gamma"})
+
+	out, err := runCLIAt(t, dir, "init", "--profile", "base", "--harness", "stub", "--yes", "--no-detect")
+	if err != nil {
+		t.Fatalf("init --profile: %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, dir, "list")
+	if err != nil || !strings.Contains(out, "alpha") || strings.Contains(out, "gamma") {
+		t.Fatalf("default init must not install full extras: %q, %v", out, err)
+	}
+
+	fullDir := t.TempDir()
+	writeCatalogResource(t, fullDir, "general", "alpha", domain.TypeSkill)
+	writeCatalogResource(t, fullDir, "general", "gamma", domain.TypeSkill)
+	fullProfiles := filepath.Join(fullDir, "catalog", "profiles")
+	writeProfile(t, fullProfiles, "base", "Base", "base profile", []string{"alpha"}, nil)
+	appendFullResources(t, fullProfiles, "base", []string{"gamma"})
+
+	out, err = runCLIAt(t, fullDir, "profile", "compose", "base", "--full")
+	if err != nil || !strings.Contains(out, "gamma") {
+		t.Fatalf("profile compose --full: %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, fullDir, "init", "--profile", "base", "--full", "--harness", "stub", "--yes", "--no-detect")
+	if err != nil {
+		t.Fatalf("init --profile --full: %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, fullDir, "list")
+	if err != nil || !strings.Contains(out, "alpha") || !strings.Contains(out, "gamma") {
+		t.Fatalf("init --full should install extras: %q, %v", out, err)
 	}
 }
 

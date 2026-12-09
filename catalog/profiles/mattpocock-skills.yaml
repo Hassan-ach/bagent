@@ -1,16 +1,13 @@
 id: mattpocock-skills
 name: Matt Pocock Skills
-description: 'All 40 of Matt Pocock''s skills: engineering, productivity, misc and
-  in-progress.'
+description: The 27 engineering and productivity skills Matt Pocock ships in his plugin.
+  Pass --full for all 40 (misc and in-progress included).
 resources:
 - mattpocock-ask-matt
-- mattpocock-chief-of-staff
-- mattpocock-claude-handoff
 - mattpocock-code-review
 - mattpocock-codebase-design
 - mattpocock-diagnosing-bugs
 - mattpocock-domain-modeling
-- mattpocock-git-guardrails-claude-code
 - mattpocock-grill-me
 - mattpocock-grill-with-docs
 - mattpocock-grilling
@@ -18,18 +15,11 @@ resources:
 - mattpocock-implement
 - mattpocock-implement-spec
 - mattpocock-improve-codebase-architecture
-- mattpocock-loop-me
-- mattpocock-migrate-to-shoehorn
-- mattpocock-perfect-docs
 - mattpocock-pr
 - mattpocock-prototype
 - mattpocock-research
 - mattpocock-retro
-- mattpocock-scaffold-exercises
 - mattpocock-setup-matt-pocock-skills
-- mattpocock-setup-pre-commit
-- mattpocock-setup-ts-deep-modules
-- mattpocock-software-factory
 - mattpocock-tdd
 - mattpocock-teach
 - mattpocock-to-questionnaire
@@ -39,7 +29,18 @@ resources:
 - mattpocock-wait-what
 - mattpocock-wayfinder
 - mattpocock-wizard
-- mattpocock-writing-beats
 - mattpocock-writing-for-agents
+full_resources:
+- mattpocock-chief-of-staff
+- mattpocock-claude-handoff
+- mattpocock-git-guardrails-claude-code
+- mattpocock-loop-me
+- mattpocock-migrate-to-shoehorn
+- mattpocock-perfect-docs
+- mattpocock-scaffold-exercises
+- mattpocock-setup-pre-commit
+- mattpocock-setup-ts-deep-modules
+- mattpocock-software-factory
+- mattpocock-writing-beats
 - mattpocock-writing-fragments
 - mattpocock-writing-shape
