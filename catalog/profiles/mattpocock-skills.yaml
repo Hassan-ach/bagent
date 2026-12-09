@@ -1,0 +1,33 @@
+id: mattpocock-skills
+name: Matt Pocock Skills
+description: The 27 engineering and productivity skills Matt Pocock ships in his plugin,
+  plus its plugin manifests.
+resources:
+- mattpocock-ask-matt
+- mattpocock-code-review
+- mattpocock-codebase-design
+- mattpocock-diagnosing-bugs
+- mattpocock-domain-modeling
+- mattpocock-grill-me
+- mattpocock-grill-with-docs
+- mattpocock-grilling
+- mattpocock-handoff
+- mattpocock-implement
+- mattpocock-implement-spec
+- mattpocock-improve-codebase-architecture
+- mattpocock-pr
+- mattpocock-prototype
+- mattpocock-research
+- mattpocock-retro
+- mattpocock-setup-matt-pocock-skills
+- mattpocock-tdd
+- mattpocock-teach
+- mattpocock-to-questionnaire
+- mattpocock-to-spec
+- mattpocock-to-tickets
+- mattpocock-triage
+- mattpocock-wait-what
+- mattpocock-wayfinder
+- mattpocock-wizard
+- mattpocock-writing-for-agents
+- mattpocock-plugins

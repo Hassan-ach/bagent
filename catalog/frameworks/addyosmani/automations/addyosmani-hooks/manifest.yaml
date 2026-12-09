@@ -1,0 +1,29 @@
+id: addyosmani-hooks
+name: addyosmani hooks
+version: 0.1.0
+type: automation
+category: frameworks/addyosmani
+description: Hook scripts for source-doc caching and simplify-ignore blocks, with
+  their documented Claude hook wiring stored canonically so bagent can render it per
+  harness.
+tags:
+- addyosmani
+- automation
+- framework
+compatibility:
+  harnesses:
+  - name: generic
+    strategy: native
+    features:
+    - hooks
+files:
+- SDD-CACHE.md
+- SIMPLIFY-IGNORE.md
+- hooks.json
+- sdd-cache-post.sh
+- sdd-cache-pre.sh
+- sdd-cache-test.sh
+- session-start-test.sh
+- session-start.sh
+- simplify-ignore-test.sh
+- simplify-ignore.sh

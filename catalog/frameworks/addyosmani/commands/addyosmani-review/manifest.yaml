@@ -1,0 +1,13 @@
+id: addyosmani-review
+name: review
+version: 0.1.0
+type: command
+category: frameworks/addyosmani
+description: Conduct a five-axis code review — correctness, readability, architecture,
+  security, performance
+tags:
+- addyosmani
+- command
+- framework
+files:
+- review.md

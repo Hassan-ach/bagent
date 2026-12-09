@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pstack": {
+      "url": "https://pstack-mcp.pstack.workers.dev/mcp",
+      "description": "pstack skills and agents as MCP tools (remote Cloudflare Worker, read-only, no auth)"
+    }
+  }
+}

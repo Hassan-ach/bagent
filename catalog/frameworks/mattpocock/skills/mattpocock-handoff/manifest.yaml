@@ -1,0 +1,15 @@
+id: mattpocock-handoff
+name: handoff
+version: 0.1.0
+type: skill
+category: frameworks/mattpocock
+description: Compact the current conversation into a handoff document for another
+  agent to pick up.
+tags:
+- framework
+- mattpocock
+- productivity
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

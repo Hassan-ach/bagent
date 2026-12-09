@@ -1,0 +1,19 @@
+id: addyosmani-performance-optimization
+name: performance-optimization
+version: 0.1.0
+type: skill
+category: frameworks/addyosmani
+description: Optimizes application performance across frontend, backend, queries,
+  and databases. Use when performance requirements exist, when you suspect performance
+  regressions, when Core Web Vitals or load times need improvement, when N+1 query
+  patterns need fixing, or when profiling reveals bottlenecks. Use when asked why
+  code is slow or how to make it fast, even when the code is pasted inline and the
+  fix looks obvious.
+tags:
+- addyosmani
+- framework
+- skill
+files:
+- SKILL.md
+- references/optimization-patterns.md
+- references/shared/performance-checklist.md

@@ -1,0 +1,15 @@
+id: pstack-principle-sequence-verifiable-units
+name: principle-sequence-verifiable-units
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Apply to multi-step work (sweeps, migrations, runs of similar edits)
+  and to how you stack commits and PRs. Break work into small units that each end
+  in a verifiable state, check each before the next, and order delivery so the sequence
+  proves itself to a reviewer.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

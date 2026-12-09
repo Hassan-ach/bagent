@@ -1,0 +1,15 @@
+id: mattpocock-to-questionnaire
+name: to-questionnaire
+version: 0.1.0
+type: skill
+category: frameworks/mattpocock
+description: Turn a decision you can't fully answer into a questionnaire for someone
+  else to fill in.
+tags:
+- framework
+- mattpocock
+- productivity
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

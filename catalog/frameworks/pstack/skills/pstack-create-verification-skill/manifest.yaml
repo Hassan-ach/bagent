@@ -1,0 +1,18 @@
+id: pstack-create-verification-skill
+name: create-verification-skill
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Generate a project-local verification skill that drives your app the
+  way a user does — any language, framework, or platform. Use for /create-verification-skill,
+  "make a control skill for this repo", or when a project has no scripted way to prove
+  UI/CLI/service behavior.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- references/feature-map-example/README.md
+- references/feature-map-example/create-note.md
+- references/feature-map-example/search.md

@@ -1,0 +1,19 @@
+id: mattpocock-plugins
+name: mattpocock plugin manifests
+version: 0.1.0
+type: automation
+category: frameworks/mattpocock
+description: Claude plugin and marketplace manifests for Matt Pocock's skills.
+tags:
+- automation
+- framework
+- mattpocock
+compatibility:
+  harnesses:
+  - name: generic
+    strategy: degraded
+    features:
+    - permissions
+files:
+- .claude-plugin/marketplace.json
+- .claude-plugin/plugin.json

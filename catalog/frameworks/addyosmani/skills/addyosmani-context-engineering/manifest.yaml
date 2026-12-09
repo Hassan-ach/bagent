@@ -1,0 +1,15 @@
+id: addyosmani-context-engineering
+name: context-engineering
+version: 0.1.0
+type: skill
+category: frameworks/addyosmani
+description: Optimizes agent context setup. Use when starting a new session, when
+  agent output quality degrades, when switching between tasks, or when you need to
+  configure rules files and context for a project.
+tags:
+- addyosmani
+- framework
+- skill
+files:
+- SKILL.md
+- references/shared/agent-first-clis.md

@@ -1,0 +1,12 @@
+id: addyosmani-a11y
+name: a11y
+version: 0.1.0
+type: command
+category: frameworks/addyosmani
+description: Run an accessibility audit via the accessibility-auditor persona
+tags:
+- addyosmani
+- command
+- framework
+files:
+- a11y.md

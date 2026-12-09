@@ -1,0 +1,14 @@
+id: pstack-make-bot-ui
+name: make-bot-ui
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Use when building a custom UI (page, dashboard, buttons) that should
+  wake a Grok Bot over a webhook, when the user must provide a webhook sender key,
+  or when exposing that UI on Tailscale.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

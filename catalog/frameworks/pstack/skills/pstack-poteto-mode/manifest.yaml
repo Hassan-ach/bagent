@@ -1,0 +1,59 @@
+id: pstack-poteto-mode
+name: poteto-mode
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: poteto's agent style for concise, detailed responses, deliberate subagents,
+  unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or
+  requests to work in this style.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- playbooks/authoring-a-skill.md
+- playbooks/autonomous-run.md
+- playbooks/autopilot-full.md
+- playbooks/autopilot-stack.md
+- playbooks/babysit.md
+- playbooks/bug-fix.md
+- playbooks/eval.md
+- playbooks/feature.md
+- playbooks/hillclimb.md
+- playbooks/investigation.md
+- playbooks/multi-phase-plan.md
+- playbooks/opening-a-pr.md
+- playbooks/orchestrate.md
+- playbooks/pause-safely.md
+- playbooks/perf-issue.md
+- playbooks/prototype.md
+- playbooks/refactoring.md
+- playbooks/runtime-forensics.md
+- playbooks/session-pickup.md
+- playbooks/shipping.md
+- playbooks/trace-forensics.md
+- playbooks/visual-parity.md
+- playbooks/worktree-cleanup.md
+- references/review-triage.md
+- scripts/bootstrap.ts
+- scripts/bun.lock
+- scripts/check-plan.mjs
+- scripts/orch/orch.test.ts
+- scripts/orch/orch.ts
+- scripts/orch/store.ts
+- scripts/orch/tsconfig.json
+- scripts/package.json
+- scripts/watch-pr/cli.test.ts
+- scripts/watch-pr/cli.ts
+- scripts/watch-pr/fakes.test-helper.ts
+- scripts/watch-pr/github.test.ts
+- scripts/watch-pr/github.ts
+- scripts/watch-pr/policy.test.ts
+- scripts/watch-pr/policy.ts
+- scripts/watch-pr/render.ts
+- scripts/watch-pr/tsconfig.json
+- scripts/watch-pr/types.compile.ts
+- scripts/watch-pr/types.ts
+- scripts/watch-pr/watch-pr
+- scripts/worktree-audit.sh

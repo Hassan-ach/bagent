@@ -1,0 +1,16 @@
+id: mattpocock-improve-codebase-architecture
+name: improve-codebase-architecture
+version: 0.1.0
+type: skill
+category: frameworks/mattpocock
+description: Scan a codebase for deepening opportunities, present them as a visual
+  HTML report, then grill through whichever one you pick.
+tags:
+- engineering
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- HTML-REPORT.md
+- agents/openai.yaml

@@ -1,0 +1,12 @@
+id: pstack-bro
+name: bro
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Restate the last message in plain human language, with no jargon.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

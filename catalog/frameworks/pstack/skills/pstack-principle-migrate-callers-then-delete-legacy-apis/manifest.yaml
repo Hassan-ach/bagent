@@ -1,0 +1,14 @@
+id: pstack-principle-migrate-callers-then-delete-legacy-apis
+name: principle-migrate-callers-then-delete-legacy-apis
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Apply when introducing a new internal API while old callers still exist.
+  Migrate callers and delete the old API in the same wave instead of preserving compatibility
+  layers.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

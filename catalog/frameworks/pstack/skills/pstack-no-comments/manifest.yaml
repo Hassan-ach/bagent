@@ -1,0 +1,13 @@
+id: pstack-no-comments
+name: no-comments
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed
+  constraints.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

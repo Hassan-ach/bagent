@@ -1,0 +1,17 @@
+id: mattpocock-domain-modeling
+name: domain-modeling
+version: 0.1.0
+type: skill
+category: frameworks/mattpocock
+description: Build and sharpen a project's domain model. Use when discussing codebase
+  terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
+tags:
+- engineering
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- ADR-FORMAT.md
+- GLOSSARY-FORMAT.md
+- agents/openai.yaml

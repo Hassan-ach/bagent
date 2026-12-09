@@ -1,0 +1,16 @@
+id: mattpocock-research
+name: research
+version: 0.1.0
+type: skill
+category: frameworks/mattpocock
+description: Investigate a question against high-trust primary sources and capture
+  the findings as a Markdown file in the repo. Use when the user wants a topic researched,
+  docs or API facts gathered, or reading legwork delegated to a background agent.
+tags:
+- engineering
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

@@ -1,0 +1,15 @@
+id: addyosmani-planning-and-task-breakdown
+name: planning-and-task-breakdown
+version: 0.1.0
+type: skill
+category: frameworks/addyosmani
+description: Breaks work into ordered tasks. Use when you have a spec or clear requirements
+  and need to break work into implementable tasks. Use when a task feels too large
+  to start, when you need to estimate scope, or when parallel work is possible.
+tags:
+- addyosmani
+- framework
+- skill
+files:
+- SKILL.md
+- references/shared/definition-of-done.md

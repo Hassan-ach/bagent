@@ -1,0 +1,14 @@
+id: pstack-principle-make-operations-idempotent
+name: principle-make-operations-idempotent
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Apply when designing commands, lifecycle steps, or processing loops that
+  run amid crashes, restarts, and retries. Converge to the same end state regardless
+  of partial prior runs.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

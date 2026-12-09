@@ -1,0 +1,14 @@
+id: pstack-typescript-best-practices
+name: typescript-best-practices
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: TypeScript best practices. Use when reading or editing any .ts or .tsx
+  file.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- references/patterns.md

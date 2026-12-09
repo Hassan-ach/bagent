@@ -1,0 +1,14 @@
+id: pstack-principle-subtract-before-you-add
+name: principle-subtract-before-you-add
+version: 0.1.0
+type: skill
+category: frameworks/pstack
+description: Apply when sequencing an addition, refactor, or rewrite. Remove dead
+  code, redundant validators, and stub references first, then build on the simpler
+  base.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

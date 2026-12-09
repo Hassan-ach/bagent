@@ -1,0 +1,21 @@
+id: pstack-plugins
+name: pstack plugin manifests
+version: 0.1.0
+type: automation
+category: frameworks/pstack
+description: Claude, Codex and agents marketplace manifests for the pstack plugin.
+tags:
+- automation
+- framework
+- pstack
+compatibility:
+  harnesses:
+  - name: generic
+    strategy: degraded
+    features:
+    - permissions
+files:
+- .agents/plugins/marketplace.json
+- .claude-plugin/marketplace.json
+- .claude-plugin/plugin.json
+- .codex-plugin/plugin.json

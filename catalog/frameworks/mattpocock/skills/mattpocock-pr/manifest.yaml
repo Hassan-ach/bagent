@@ -1,0 +1,15 @@
+id: mattpocock-pr
+name: pr
+version: 0.1.0
+type: skill
+category: frameworks/mattpocock
+description: Use when writing a PR body.
+tags:
+- engineering
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- CREDITS.md
+- agents/openai.yaml
