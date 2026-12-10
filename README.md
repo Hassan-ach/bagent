@@ -80,6 +80,8 @@ bagent init --language go --strategy tdd --harness opencode --yes
 
 bagent init --profile go-backend --harness cursor --yes
 
+bagent init --profile pstack --full --harness opencode --yes  # profile plus its extras
+
 bagent init --resource golang-patterns --harness generic --yes
 
 bagent init --language go --exclude security-review --yes
@@ -103,11 +105,11 @@ bagent init --no-detect --yes       # skip project detection recommendations
 | `update` | Apply newer catalog versions to the lockfile |
 | `sync` | Reconcile disk with config after clone or manual edits |
 | `doctor` | Missing resources, changed managed files, missing adapters |
-| `profile list\|show\|compose` | Predefined bundles under `profiles/` |
+| `profile list\|show\|compose` | Predefined bundles under `profiles/`; add `--full` on `init`/`compose` for a profile's extras |
 | `import` / `export` | Bring in third-party resources or dump project state |
 | `fetch` | Clone a repo and pick resources to import into the catalog or project |
 | `seed` | Bulk-import external config trees into the catalog (maintainers) |
-| `validate` | Check one manifest or the whole catalog |
+| `validate` | Check one manifest, or the whole catalog and its profiles |
 
 ## Output layout (typical project)
 

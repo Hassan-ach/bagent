@@ -2,6 +2,7 @@
 package profile
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -61,8 +62,16 @@ func loadDir(dir string, requireDir bool) (map[string]Profile, error) {
 			return nil, fmt.Errorf("load profile %q: %w", path, err)
 		}
 		var p Profile
-		if err := yaml.Unmarshal(data, &p); err != nil {
+		dec := yaml.NewDecoder(bytes.NewReader(data))
+		dec.KnownFields(true)
+		if err := dec.Decode(&p); err != nil {
 			return nil, fmt.Errorf("parse profile %q: %w", path, err)
+		}
+		if err := Validate(p); err != nil {
+			return nil, fmt.Errorf("load profile %q: %w", path, err)
+		}
+		if _, dup := out[p.ID]; dup {
+			return nil, fmt.Errorf("load profile %q: duplicate profile id %q", path, p.ID)
 		}
 		out[p.ID] = clone(p)
 	}
@@ -77,9 +86,9 @@ func clone(p Profile) Profile {
 }
 
 // Compose expands the selected profile IDs into a deduplicated list of
-// resource IDs. Explicitly selected profiles are emitted first, in id order;
-// resources inherited through Extends follow in declaration order. When full
-// is true each profile's FullResources are appended after its Resources.
+// resource IDs. Explicitly selected profiles are emitted first, in the order
+// given; resources inherited through Extends follow in declaration order. When
+// full is true each profile's FullResources are appended after its Resources.
 // Cycles and unknown references are reported as errors.
 func Compose(profiles map[string]Profile, ids []string, full bool) ([]string, error) {
 	out := make([]string, 0)
@@ -116,7 +125,7 @@ func Compose(profiles map[string]Profile, ids []string, full bool) ([]string, er
 		}
 		for _, parent := range p.Extends {
 			if err := visit(parent); err != nil {
-				return err
+				return fmt.Errorf("profile %q extends %q: %w", id, parent, err)
 			}
 		}
 		delete(onStack, id)

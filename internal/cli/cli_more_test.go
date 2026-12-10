@@ -443,8 +443,11 @@ func appendFullResources(t *testing.T, dir, id string, full []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
 	if _, err := f.WriteString(b.String()); err != nil {
+		f.Close()
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -500,6 +503,9 @@ func TestInitWithFullProfile(t *testing.T) {
 	out, err = runCLIAt(t, fullDir, "profile", "compose", "base", "--full")
 	if err != nil || !strings.Contains(out, "gamma") {
 		t.Fatalf("profile compose --full: %q, %v", out, err)
+	}
+	if _, err = runCLIAt(t, fullDir, "init", "--full", "--harness", "stub", "--yes", "--no-detect"); err == nil || !strings.Contains(err.Error(), "--full requires --profile") {
+		t.Fatalf("init --full without --profile: %v", err)
 	}
 	out, err = runCLIAt(t, fullDir, "init", "--profile", "base", "--full", "--harness", "stub", "--yes", "--no-detect")
 	if err != nil {
@@ -662,6 +668,7 @@ func TestProfileCommands(t *testing.T) {
 	dir := t.TempDir()
 	profiles := filepath.Join(dir, "catalog", "profiles")
 	writeProfile(t, profiles, "base", "Base", "base profile", []string{"alpha", "beta"}, nil)
+	appendFullResources(t, profiles, "base", []string{"delta"})
 	writeProfile(t, profiles, "extra", "Extra", "extra profile", []string{"beta", "gamma"}, []string{"base"})
 
 	out, err := runCLIAt(t, dir, "profile", "list", "--no-tui")
@@ -677,6 +684,13 @@ func TestProfileCommands(t *testing.T) {
 	out, err = runCLIAt(t, dir, "profile", "show", "base")
 	if err != nil || !strings.Contains(out, "Base: base profile") || !strings.Contains(out, "alpha") {
 		t.Fatalf("profile show: %q, %v", out, err)
+	}
+	if strings.Contains(out, "delta") || !strings.Contains(out, "1 more with --full") {
+		t.Errorf("profile show should hint at extras without listing them: %q", out)
+	}
+	out, err = runCLIAt(t, dir, "profile", "show", "base", "--full")
+	if err != nil || !strings.Contains(out, "With --full:") || !strings.Contains(out, "+ delta") {
+		t.Fatalf("profile show --full: %q, %v", out, err)
 	}
 
 	out, err = runCLIAt(t, dir, "profile", "compose", "extra")
@@ -816,6 +830,13 @@ func TestValidateResourceDir(t *testing.T) {
 	out, err = runCLIAt(t, empty, "validate")
 	if err != nil || !strings.Contains(out, "OK: 0 resource(s) validated") {
 		t.Fatalf("validate empty catalog: %q, %v", out, err)
+	}
+
+	withProfile := t.TempDir()
+	writeCatalogResource(t, withProfile, "general", "alpha", domain.TypeSkill)
+	writeProfile(t, filepath.Join(withProfile, "catalog", "profiles"), "broken", "Broken", "references a ghost", []string{"ghost"}, nil)
+	if _, err := runCLIAt(t, withProfile, "validate"); err == nil || !strings.Contains(err.Error(), `references unknown resource "ghost"`) {
+		t.Fatalf("validate should reject a profile referencing an unknown resource: %v", err)
 	}
 }
 

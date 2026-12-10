@@ -313,7 +313,10 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			}
 		}
 		for _, r := range resources {
-			if r.Manifest.Type != domain.TypeAutomation {
+			// "agentsmd" is the AGENTS.md entrypoint adapter, not a harness:
+			// rendering harness automation formats for it would scatter
+			// unrelated configs into every project.
+			if r.Manifest.Type != domain.TypeAutomation || name == "agentsmd" {
 				continue
 			}
 			outputs, err := automation.Render(r, name)

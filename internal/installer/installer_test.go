@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
+	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
 	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
@@ -157,6 +158,40 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	} {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
 			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+}
+
+// "agentsmd" only writes the AGENTS.md entrypoint. Automations rendered for it
+// used to fall back to the generic layout and scatter MCP configs for
+// unrelated harnesses into the project.
+func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
+	root := t.TempDir()
+	r := domain.Resource{
+		Manifest: domain.Manifest{
+			ID: "mcp-auto", Name: "mcp-auto", Version: "0.1.0", Type: domain.TypeAutomation,
+			Category: "general", Description: "mcp automation", Files: []string{".mcp.json"},
+			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
+				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+			}}},
+		},
+		Content: domain.Content{Files: map[string][]byte{
+			".mcp.json": []byte(`{"mcpServers":{"demo":{"url":"https://example.com/mcp"}}}`),
+		}},
+		Origin: domain.Origin{Catalog: "test", Checksum: "sum-mcp"},
+	}
+	i := newInstaller(catalog.NewMemory(r), root, agentsmd.New())
+	cfg := domain.ProjectConfig{
+		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"agentsmd"},
+		Resources: []domain.SelectedResource{{ID: "mcp-auto", Direct: true}},
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "mcp-auto"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	for _, rel := range []string{".mcp.json", ".cursor/mcp.json", ".gemini/settings.json"} {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("%s must not be rendered for the agentsmd adapter: %v", rel, err)
 		}
 	}
 }

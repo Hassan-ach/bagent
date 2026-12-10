@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Hassan-ach/bagent/internal/app"
 	"github.com/Hassan-ach/bagent/internal/detect"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/profile"
@@ -33,6 +34,9 @@ func newInitCommand() *cobra.Command {
 			includeBaseline := !boolFlag(cmd, "no-baseline")
 			var baselineOverride []string
 			prompted := false
+			if boolFlag(cmd, "full") && len(profiles) == 0 {
+				return fmt.Errorf("--full requires --profile")
+			}
 
 			var harnessChoice []string
 			tuiMode := interactiveTTY(cmd) && !boolFlag(cmd, "no-tui")
@@ -159,6 +163,7 @@ func newInitCommand() *cobra.Command {
 			if len(ids) == 0 {
 				return fmt.Errorf("no resources selected")
 			}
+			warnDuplicateNames(cmd, a, ids)
 			harnesses := stringSliceFlag(cmd, "harness")
 			if len(harnessChoice) > 0 {
 				harnesses = harnessChoice
@@ -192,6 +197,25 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
 	cmd.Flags().String("baseline", "", "baseline file (default: <catalog>/baseline.yaml)")
 	return cmd
+}
+
+// warnDuplicateNames reports resources that expose the same harness-visible
+// name (for example two frameworks both shipping a "tdd" skill), since harness
+// registries may key on that name.
+func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
+	seen := make(map[string]string, len(ids))
+	for _, id := range ids {
+		r, err := a.Catalog.Get(cmd.Context(), id)
+		if err != nil {
+			return
+		}
+		key := string(r.Manifest.Type) + "/" + r.Manifest.Name
+		if prev, ok := seen[key]; ok && prev != id {
+			out(cmd, "Warning: %s and %s both expose the name %q\n", prev, id, r.Manifest.Name)
+			continue
+		}
+		seen[key] = id
+	}
 }
 
 // namedItems builds selector items, checking those in selected.

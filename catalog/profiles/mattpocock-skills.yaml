@@ -1,7 +1,8 @@
 id: mattpocock-skills
 name: Matt Pocock Skills
-description: The 27 engineering and productivity skills Matt Pocock ships in his plugin.
-  Pass --full for all 40 (misc and in-progress included).
+description: The 27 engineering and productivity skills Matt Pocock ships in his plugin,
+  with the upstream MIT license notice. Pass --full for all 40 (misc and in-progress
+  included).
 resources:
 - mattpocock-ask-matt
 - mattpocock-code-review
@@ -30,6 +31,7 @@ resources:
 - mattpocock-wayfinder
 - mattpocock-wizard
 - mattpocock-writing-for-agents
+- mattpocock-license
 full_resources:
 - mattpocock-chief-of-staff
 - mattpocock-claude-handoff

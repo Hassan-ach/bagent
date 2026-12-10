@@ -1,8 +1,8 @@
 id: addyosmani-agent-skills
 name: Addy Osmani Agent Skills
 description: 'Addy Osmani''s plugin setup: 26 engineering skills, 10 lifecycle commands
-  and 5 specialist agents. Pass --full for the hook scripts and the skills-contributing
-  rule.'
+  and 5 specialist agents, with the upstream MIT license notice. Pass --full for the
+  hook scripts and the skills-contributing rule.'
 resources:
 - addyosmani-accessibility-engineering
 - addyosmani-api-and-interface-design
@@ -45,6 +45,7 @@ resources:
 - addyosmani-spec
 - addyosmani-test
 - addyosmani-webperf
+- addyosmani-license
 full_resources:
 - addyosmani-skills-contributing
 - addyosmani-hooks

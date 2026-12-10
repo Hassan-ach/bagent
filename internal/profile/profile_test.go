@@ -118,24 +118,57 @@ func TestLoadMalformedYAML(t *testing.T) {
 	}
 }
 
-func TestLoadReturnsIndependentSlices(t *testing.T) {
-	dir := writeProfileFiles(t, map[string]string{"base.yaml": baseProfile})
-	profiles, err := Load(dir)
-	if err != nil {
-		t.Fatalf("Load() error = %v", err)
+func TestLoadRejectsInvalidProfiles(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{
+			name:  "unknown field",
+			files: map[string]string{"base.yaml": "id: base\nfull_resource:\n  - typo\n"},
+			want:  "full_resource",
+		},
+		{
+			name:  "duplicate id",
+			files: map[string]string{"a.yaml": "id: base\n", "b.yaml": "id: base\n"},
+			want:  "duplicate profile id",
+		},
+		{
+			name:  "missing id",
+			files: map[string]string{"a.yaml": "resources:\n  - x\n"},
+			want:  "profile id is empty",
+		},
+		{
+			name:  "full repeats a default resource",
+			files: map[string]string{"a.yaml": "id: base\nresources:\n  - x\nfull_resources:\n  - x\n"},
+			want:  "in both resources and full_resources",
+		},
 	}
-	base := profiles["base"]
-	base.Resources[0] = "mutated"
-	base.FullResources[0] = "mutated"
-	base.Extends = append(base.Extends, "mutated")
-	profiles["base"] = base
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Load(writeProfileFiles(t, tt.files))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("Load() error = %v, want it to mention %q", err, tt.want)
+			}
+		})
+	}
+}
 
-	again, err := Load(dir)
-	if err != nil {
-		t.Fatalf("Load() error = %v", err)
+func TestCloneCopiesSlices(t *testing.T) {
+	p := Profile{
+		ID:            "base",
+		Resources:     []string{"specification"},
+		FullResources: []string{"planning"},
+		Extends:       []string{"other"},
 	}
-	if again["base"].Resources[0] == "mutated" || again["base"].FullResources[0] == "mutated" || len(again["base"].Extends) != 0 {
-		t.Errorf("Load() results share mutable state: %+v", again["base"])
+	c := clone(p)
+	c.Resources[0] = "mutated"
+	c.FullResources[0] = "mutated"
+	c.Extends[0] = "mutated"
+
+	if p.Resources[0] != "specification" || p.FullResources[0] != "planning" || p.Extends[0] != "other" {
+		t.Errorf("clone() shares slices with the original: %+v", p)
 	}
 }
 
@@ -418,8 +451,10 @@ func TestBundledProfiles(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Compose(%s) error = %v", id, err)
 		}
-		if containsString(defaults, p.FullResources[0]) {
-			t.Errorf("Compose(%s) without --full included extra %q", id, p.FullResources[0])
+		for _, extra := range p.FullResources {
+			if containsString(defaults, extra) {
+				t.Errorf("Compose(%s) without --full included extra %q", id, extra)
+			}
 		}
 		full, err := Compose(profiles, []string{id}, true)
 		if err != nil {

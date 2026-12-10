@@ -72,16 +72,7 @@ func newProfileCommand() *cobra.Command {
 			if !ok {
 				return fmt.Errorf("%w: profile %s", domain.ErrNotFound, args[0])
 			}
-			out(cmd, "%s: %s\n", p.Name, p.Description)
-			for _, id := range p.Resources {
-				out(cmd, "  %s\n", id)
-			}
-			if len(p.FullResources) > 0 {
-				out(cmd, "With --full:\n")
-				for _, id := range p.FullResources {
-					out(cmd, "  + %s\n", id)
-				}
-			}
+			printProfile(cmd, p, boolFlag(cmd, "full"))
 			return nil
 		},
 	}
@@ -106,7 +97,28 @@ func newProfileCommand() *cobra.Command {
 	}
 	list.Flags().String("search", "", "filter profiles by id or description, or seed the interactive picker")
 	list.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
+	show.Flags().Bool("full", false, "list the full_resources extras")
 	compose.Flags().Bool("full", false, "include full_resources extras")
 	cmd.AddCommand(list, show, compose)
 	return cmd
+}
+
+// printProfile prints one profile. With full set it lists the extras that
+// --full adds; otherwise it only hints at how many there are.
+func printProfile(cmd *cobra.Command, p profile.Profile, full bool) {
+	out(cmd, "%s: %s\n", p.Name, p.Description)
+	for _, id := range p.Resources {
+		out(cmd, "  %s\n", id)
+	}
+	if len(p.FullResources) == 0 {
+		return
+	}
+	if !full {
+		out(cmd, "  (%d more with --full)\n", len(p.FullResources))
+		return
+	}
+	out(cmd, "  With --full:\n")
+	for _, id := range p.FullResources {
+		out(cmd, "    + %s\n", id)
+	}
 }

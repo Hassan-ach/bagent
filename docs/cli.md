@@ -90,7 +90,7 @@ Notable flags:
 |------|--------|
 | `--language` / `--strategy` | Repeatable facet selection |
 | `--profile` | Load profile resource IDs |
-| `--full` | Also include the selected profiles' `full_resources` extras |
+| `--full` | Also include the selected profiles' `full_resources` extras (requires `--profile`) |
 | `--resource` | Explicit ID |
 | `--exclude` | Remove ID from expanded set |
 | `--harness` | Repeatable harness names |
@@ -138,8 +138,8 @@ Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
 Profiles are YAML bundles under `<catalog>/profiles` (override with `--profiles-dir`):
 
 - `profile list` — table, or an interactive picker in a TTY (`--search` filters or seeds it, `--no-tui` forces the table)
-- `profile show <id>` — name, description, resource IDs, and the extras enabled by `--full`
-- `profile compose <id>...` — resolve `extends` into one deduplicated ID list; `--full` appends each profile's `full_resources`
+- `profile show <id>` — name, description, and resource IDs; `--full` lists the `full_resources` extras
+- `profile compose <id>...` — resolve `extends` into one deduplicated ID list; `--full` appends each composed profile's `full_resources`
 
 ## `fetch` (remote resources)
 

@@ -11,6 +11,7 @@ catalog/
   baseline.yaml          # default resource IDs for every init
   facets.yaml            # language/strategy → resource ID lists
   profiles/              # optional profile YAML (or use --profiles-dir)
+  licenses/              # vendored framework licenses (see licenses/README.md)
   <category>/
     .../
       skills/<id>/
@@ -155,26 +156,38 @@ YAML files (default `catalog/profiles/*.yaml`) define named bundles:
 ```yaml
 id: go-backend
 name: Go backend
+description: Idiomatic Go services with testing and review discipline.
 resources: [golang-patterns, ...]
-full_resources: [extra-id, ...] # optional, only selected with --full
+full_resources: [extra-id, ...] # optional extras, only selected with --full
 extends: [other-profile-id]    # optional composition
 ```
 
-`profile compose` resolves `extends` into a flat ID list before install.
-`full_resources` holds only extras: entries already in `resources` must not be
-repeated there. Without `--full` a profile composes just `resources`; with
-`--full` (on `init` or `profile compose`) each selected profile also
-contributes its `full_resources`.
+Profiles are keyed by their `id` field, not by file name. Loading rejects
+duplicate ids, unknown fields, and entries repeated within one list or across
+`resources`/`full_resources`.
 
-Framework profiles vendor a whole third-party agent framework as ordinary
-catalog resources: skills, agents and commands land in the normal category
-trees (for example `engineering/skills/`), and the profile is the only place
-that reconstructs the framework. The shipped ones are `pstack`,
-`mattpocock-skills` and `addyosmani-agent-skills`. Upstream Markdown
+`profile compose` resolves `extends` into one deduplicated ID list; `init
+--profile` installs that list. `full_resources` holds only extras: entries
+already in `resources` must not be repeated there. Without `--full` a profile
+composes just `resources`; with `--full` (on `init` or `profile compose`)
+every composed profile, including ones reached through `extends`, also
+contributes its `full_resources`. `bagent validate` checks every profile and
+that the resources it references exist in the catalog.
+
+Framework profiles reconstruct a third-party agent framework from ordinary
+catalog resources: skills, agents, commands and rules land in the normal
+category trees (for example `engineering/skills/` and
+`engineering/rules/`), and the profile is the only place that groups them
+into a framework. The shipped ones are `pstack`, `mattpocock-skills` and
+`addyosmani-agent-skills`; each default set carries the upstream license
+notice as a rule, and `catalog/licenses/` keeps the license copies with a
+source index. Plugin manifests are not imported. Upstream Markdown
 frontmatter moves into each resource's `manifest.yaml`, and provenance
-(repository URL, revision) is kept in `source.yaml`. Harness-specific assets
-such as MCP configs and hook scripts are stored as `automation` resources, so
-bagent can render their native shape for the harness you select.
+(repository URL, revision) is kept in `source.yaml`. Runtime assets such as
+MCP configs and hook scripts are stored as `automation` resources, so bagent
+can render their native shape for the harness you select. A `--full` set can
+therefore include executable automations (hook scripts, MCP endpoints) as well
+as passive content; review the plan preview before applying.
 
 ## Checksums
 

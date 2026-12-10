@@ -1,0 +1,12 @@
+id: mattpocock-license
+name: Matt Pocock skills license
+version: 0.1.0
+type: rule
+category: engineering
+description: MIT license and copyright notice for the vendored Matt Pocock skills
+tags:
+- framework
+- license
+- mattpocock
+files:
+- LICENSE

@@ -120,23 +120,33 @@ func profileItems(pmap map[string]profile.Profile, ids []string) []tui.Item {
 		items = append(items, tui.Item{
 			ID:     id,
 			Label:  fmt.Sprintf("%-24s %s", id, p.Description),
-			Search: strings.Join([]string{id, p.Name, p.Description, strings.Join(p.Resources, " "), strings.Join(p.Extends, " ")}, " "),
+			Search: strings.Join([]string{id, p.Name, p.Description, strings.Join(p.Resources, " "), strings.Join(p.FullResources, " "), strings.Join(p.Extends, " ")}, " "),
 		})
 	}
 	return items
 }
 
-// loadProfiles reads profile definitions from the resolved profiles directory.
+// loadProfiles reads and validates profile definitions from the resolved
+// profiles directory.
 func loadProfiles(cmd *cobra.Command) (map[string]profile.Profile, error) {
 	a, err := currentApp(cmd)
 	if err != nil {
 		return nil, err
 	}
 	dir, explicit := resolveProfilesDir(cmd, a.CatalogDir)
+	var pmap map[string]profile.Profile
 	if explicit {
-		return profile.LoadRequired(dir)
+		pmap, err = profile.LoadRequired(dir)
+	} else {
+		pmap, err = profile.Load(dir)
 	}
-	return profile.Load(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := profile.ValidateAll(pmap); err != nil {
+		return nil, err
+	}
+	return pmap, nil
 }
 
 // installResources merges the pick into the project config and routes it
@@ -169,23 +179,19 @@ func removePicked(cmd *cobra.Command, a *app.App, id string) error {
 	return applyRemoval(cmd, a, cfg, []string{id}, plan)
 }
 
-// showProfile prints one profile the same way `profile show` does.
-func showProfile(cmd *cobra.Command, pmap map[string]profile.Profile, id string) {
-	p := pmap[id]
-	out(cmd, "%s: %s\n", p.Name, p.Description)
-	for _, resource := range p.Resources {
-		out(cmd, "  %s\n", resource)
-	}
-}
-
 // pickProfileAction shows the Show / Install / Cancel menu for one profile.
-// Install reuses installResources and the shared previewAndApply flow.
+// Install reuses installResources and the shared previewAndApply flow; a
+// profile with extras also offers installing them.
 func pickProfileAction(cmd *cobra.Command, pmap map[string]profile.Profile, id string) error {
-	action, ok, err := runPicker(cmd, "Profile "+id, "", "", "", []tui.Item{
+	items := []tui.Item{
 		{ID: "show", Label: "Show resources"},
 		{ID: "install", Label: "Install profile"},
-		{ID: "cancel", Label: "Cancel"},
-	})
+	}
+	if len(pmap[id].FullResources) > 0 {
+		items = append(items, tui.Item{ID: "install-full", Label: "Install profile with --full extras"})
+	}
+	items = append(items, tui.Item{ID: "cancel", Label: "Cancel"})
+	action, ok, err := runPicker(cmd, "Profile "+id, "", "", "", items)
 	if err != nil {
 		return err
 	}
@@ -194,13 +200,13 @@ func pickProfileAction(cmd *cobra.Command, pmap map[string]profile.Profile, id s
 	}
 	switch action {
 	case "show":
-		showProfile(cmd, pmap, id)
-	case "install":
+		printProfile(cmd, pmap[id], true)
+	case "install", "install-full":
 		a, err := currentApp(cmd)
 		if err != nil {
 			return err
 		}
-		ids, err := profile.Compose(pmap, []string{id}, false)
+		ids, err := profile.Compose(pmap, []string{id}, action == "install-full")
 		if err != nil {
 			return err
 		}
