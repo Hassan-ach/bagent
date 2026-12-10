@@ -169,3 +169,16 @@ func sortedKeys(m map[string]string) []string {
 	}
 	return keys
 }
+
+func TestImportRejectsInvalidID(t *testing.T) {
+	root, opts := importFixture(t)
+	writeRepoFile(t, root, "agents/bad-id.md", "---\nname: Bad Name\ndescription: bad\n---\n# bad\n")
+	findings, err := Scan(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts.Findings = findings
+	if _, err := Import(opts); err == nil || !strings.Contains(err.Error(), "id pattern") {
+		t.Fatalf("err = %v", err)
+	}
+}

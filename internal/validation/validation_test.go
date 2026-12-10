@@ -22,6 +22,11 @@ func TestManifestValid(t *testing.T) {
 	if err := Manifest(validManifest()); err != nil {
 		t.Fatalf("valid manifest rejected: %v", err)
 	}
+	m := validManifest()
+	m.ID = "a1-b2"
+	if err := Manifest(m); err != nil {
+		t.Fatalf("digits and interior hyphens must be accepted: %v", err)
+	}
 }
 
 func TestManifestRejectsBadFields(t *testing.T) {
@@ -31,6 +36,12 @@ func TestManifestRejectsBadFields(t *testing.T) {
 		want   string
 	}{
 		{"empty id", func(m *domain.Manifest) { m.ID = "" }, "id"},
+		{"bad id pattern", func(m *domain.Manifest) { m.ID = "Bad_ID" }, "must match"},
+		{"leading hyphen", func(m *domain.Manifest) { m.ID = "-abc" }, "must match"},
+		{"dot", func(m *domain.Manifest) { m.ID = "a.b" }, "must match"},
+		{"slash", func(m *domain.Manifest) { m.ID = "a/b" }, "must match"},
+		{"space", func(m *domain.Manifest) { m.ID = "a b" }, "must match"},
+		{"trailing newline", func(m *domain.Manifest) { m.ID = "abc\n" }, "must match"},
 		{"bad version", func(m *domain.Manifest) { m.Version = "1.2" }, "version"},
 		{"bad type", func(m *domain.Manifest) { m.Type = "widget" }, "type"},
 		{"empty category", func(m *domain.Manifest) { m.Category = "" }, "category"},

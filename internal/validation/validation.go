@@ -3,6 +3,7 @@ package validation
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -10,11 +11,20 @@ import (
 	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
+// idPattern mirrors the id pattern in schemas/resource.schema.json:
+// lowercase letters, digits and hyphens, starting with a letter or digit.
+var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// ValidID reports whether id is a valid catalog resource id.
+func ValidID(id string) bool { return idPattern.MatchString(id) }
+
 // Manifest validates a single manifest and returns all discovered problems.
 func Manifest(m domain.Manifest) error {
 	var problems []string
 	if strings.TrimSpace(m.ID) == "" {
 		problems = append(problems, "id is required")
+	} else if !idPattern.MatchString(m.ID) {
+		problems = append(problems, fmt.Sprintf("id %q must match %s", m.ID, idPattern))
 	}
 	if strings.TrimSpace(m.Name) == "" {
 		problems = append(problems, "name is required")

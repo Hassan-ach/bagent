@@ -918,13 +918,13 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "refusing to overwrite") {
 			t.Fatalf("identity guard: %v", err)
 		}
-		// An id that would escape its category is rejected.
+		// An id that would escape its category is rejected by the id pattern.
 		evil := filepath.Join(src, "evil.md")
 		if err := os.WriteFile(evil, []byte("---\nname: ../../evil\n---\n# evil\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		_, err = runCLIAt(t, dir, "import", evil)
-		if err == nil || !strings.Contains(err.Error(), "invalid import id") {
+		if err == nil || !strings.Contains(err.Error(), "must match") || !strings.Contains(err.Error(), "../../evil") {
 			t.Fatalf("id traversal: %v", err)
 		}
 		// Ids must be a single path element.
@@ -933,8 +933,17 @@ func TestExportAndImport(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = runCLIAt(t, dir, "import", dot, "--category", "dotcat")
-		if err == nil || !strings.Contains(err.Error(), "single path element") {
+		if err == nil || !strings.Contains(err.Error(), "must match") {
 			t.Fatalf("dot id: %v", err)
+		}
+		// Ids must satisfy the catalog-wide pattern.
+		badID := filepath.Join(src, "bad-id.md")
+		if err := os.WriteFile(badID, []byte("---\nname: Bad_ID\n---\n# bad\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", badID)
+		if err == nil || !strings.Contains(err.Error(), "must match") {
+			t.Fatalf("bad id: %v", err)
 		}
 		// The catalog must remain valid after all rejections.
 		if out, err := runCLIAt(t, dir, "validate"); err != nil || !strings.Contains(out, "OK") {
@@ -950,6 +959,11 @@ func TestValidateResourceDir(t *testing.T) {
 	out, err := runCLIAt(t, dir, "validate", resDir)
 	if err != nil || !strings.Contains(out, "OK: alpha") {
 		t.Fatalf("validate resource dir: %q, %v", out, err)
+	}
+
+	badIDDir := writeCatalogResource(t, dir, "general", "Bad_ID", domain.TypeSkill)
+	if _, err := runCLIAt(t, dir, "validate", badIDDir); err == nil || !strings.Contains(err.Error(), "must match") {
+		t.Fatalf("validate bad id: %v", err)
 	}
 
 	_, err = runCLIAt(t, dir, "validate", filepath.Join(dir, "missing"))

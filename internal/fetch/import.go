@@ -16,6 +16,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/importer"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/Hassan-ach/bagent/internal/meta"
+	"github.com/Hassan-ach/bagent/internal/validation"
 )
 
 // Imported describes one resource written into the catalog.
@@ -219,6 +220,9 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) 
 		category = "general"
 	}
 	baseID := r.Manifest.ID
+	if !validation.ValidID(baseID) {
+		return fmt.Errorf("resource id %q must match the catalog id pattern", baseID)
+	}
 	suffix := meta.NormalizeID(opts.Source.Repo)
 	if suffix == "" {
 		suffix = "remote"

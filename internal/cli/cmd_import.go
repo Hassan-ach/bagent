@@ -10,6 +10,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/importer"
 	"github.com/Hassan-ach/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/validation"
 	"github.com/spf13/cobra"
 )
 
@@ -71,6 +72,9 @@ func newImportCommand() *cobra.Command {
 				}
 				if err != nil {
 					return err
+				}
+				if err := validation.Manifest(r.Manifest); err != nil {
+					return fmt.Errorf("%s: %w", path, err)
 				}
 				if prev, ok := seen[r.Manifest.ID]; ok {
 					return fmt.Errorf("duplicate resource id %q in this import: %s and %s", r.Manifest.ID, prev, path)
