@@ -37,6 +37,15 @@ func newInitCommand() *cobra.Command {
 			if boolFlag(cmd, "full") && len(profiles) == 0 {
 				return fmt.Errorf("--full requires --profile")
 			}
+			// Validate an explicit --harness before any prompt so bad input
+			// fails fast, even when the TUI picker runs later.
+			var explicitHarness []string
+			if cmd.Flags().Changed("harness") {
+				explicitHarness = stringSliceFlag(cmd, "harness")
+				if err := validateHarnesses(a, explicitHarness); err != nil {
+					return err
+				}
+			}
 
 			var harnessChoice []string
 			tuiMode := interactiveTTY(cmd) && !boolFlag(cmd, "no-tui")
@@ -71,7 +80,11 @@ func newInitCommand() *cobra.Command {
 						baselineOverride = kept
 					}
 					registered := append(a.Registry.Names(), "generic")
-					harnessChoice, err = tui.MultiSelect(in, out, "Harnesses to render", namedItems(registered, []string{"opencode"}))
+					preselected := explicitHarness
+					if len(preselected) == 0 {
+						preselected = []string{"opencode"}
+					}
+					harnessChoice, err = tui.MultiSelect(in, out, "Harnesses to render", namedItems(registered, preselected))
 					if err != nil {
 						return err
 					}
@@ -164,11 +177,16 @@ func newInitCommand() *cobra.Command {
 				return fmt.Errorf("no resources selected")
 			}
 			warnDuplicateNames(cmd, a, ids)
-			harnesses := stringSliceFlag(cmd, "harness")
+			// Validate only what the user asked for: the auto-appended
+			// agentsmd entrypoint is always handled by the CLI itself.
+			requested := explicitHarness
 			if len(harnessChoice) > 0 {
-				harnesses = harnessChoice
+				requested = harnessChoice
 			}
-			harnesses = ensureHarnessDefaults(harnesses, !boolFlag(cmd, "no-agents-md"))
+			if err := validateHarnesses(a, requested); err != nil {
+				return err
+			}
+			harnesses := ensureHarnessDefaults(requested, !boolFlag(cmd, "no-agents-md"))
 			a.SetHarnesses(harnesses)
 			cfg := domain.ProjectConfig{
 				Version: 1, Project: baseName(a.Root), Harnesses: harnesses,
@@ -216,6 +234,18 @@ func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 		}
 		seen[key] = id
 	}
+}
+
+// validateHarnesses rejects adapter names this binary cannot render, instead
+// of silently writing a config entry with no output.
+func validateHarnesses(a *app.App, harnesses []string) error {
+	known := append(append([]string{}, a.Registry.Names()...), "generic")
+	for _, h := range harnesses {
+		if !containsString(known, h) {
+			return fmt.Errorf("unknown harness %q: available: %s", h, strings.Join(known, ", "))
+		}
+	}
+	return nil
 }
 
 // namedItems builds selector items, checking those in selected.

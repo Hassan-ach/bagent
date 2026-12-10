@@ -304,3 +304,25 @@ func TestInitGenericDoesNotDuplicateAgentsMd(t *testing.T) {
 		t.Fatalf("AGENTS.md should be rendered exactly once:\n%s", data)
 	}
 }
+
+func TestInitRejectsUnknownHarness(t *testing.T) {
+	cases := [][]string{
+		{"--harness", "nope"},
+		{"--harness", "nope", "--no-agents-md"},
+		{"--harness", "stub", "--harness", "nope"},
+	}
+	for _, flags := range cases {
+		t.Run(strings.Join(flags, " "), func(t *testing.T) {
+			dir := t.TempDir()
+			writeCatResource(t, dir, "alpha", domain.TypeSkill)
+			args := append([]string{"init", "--resource", "alpha", "--yes", "--no-detect"}, flags...)
+			_, err := runCLIAt(t, dir, args...)
+			if err == nil || !strings.Contains(err.Error(), "unknown harness") || !strings.Contains(err.Error(), "nope") {
+				t.Fatalf("err = %v", err)
+			}
+			if _, statErr := os.Stat(filepath.Join(dir, ".agents")); !os.IsNotExist(statErr) {
+				t.Fatalf("invalid harness must not write project state: %v", statErr)
+			}
+		})
+	}
+}

@@ -79,7 +79,7 @@ func TestConfigCatalogUsedByDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	// init uses the configured catalog without --catalog
-	if out, err := runCLIWithConfig(t, project, cfgPath, "init", "--resource", "skill-a", "--harness", "opencode", "--yes", "--no-detect"); err != nil {
+	if out, err := runCLIWithConfig(t, project, cfgPath, "init", "--resource", "skill-a", "--harness", "stub", "--yes", "--no-detect"); err != nil {
 		t.Fatalf("init: %v\n%s", err, out)
 	}
 	out, err := runCLIWithConfig(t, project, cfgPath, "list")
@@ -101,7 +101,7 @@ func TestCatalogFlagOverridesConfig(t *testing.T) {
 	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
 	// Explicit --catalog should win.
 	project := t.TempDir()
-	out, err := runCLIWithConfig(t, project, cfgPath, "--catalog", filepath.Join(dir, "catalog"), "init", "--resource", "skill-a", "--harness", "opencode", "--yes", "--no-detect")
+	out, err := runCLIWithConfig(t, project, cfgPath, "--catalog", filepath.Join(dir, "catalog"), "init", "--resource", "skill-a", "--harness", "stub", "--yes", "--no-detect")
 	if err != nil {
 		t.Fatalf("init with --catalog override: %v\n%s", err, out)
 	}
