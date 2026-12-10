@@ -126,14 +126,14 @@ func Run(opts Options) (Report, error) {
 	}
 	for i := range entries {
 		e := &entries[i]
-		report.ByType[string(e.typ)]++
-		report.ByCategory[e.category]++
 		if e.duplicateOf != "" {
 			report.Skipped = append(report.Skipped, e.relDir()+" is identical to "+e.duplicateOf)
 			continue
 		}
 		if opts.DryRun {
 			report.Written = append(report.Written, e.id)
+			report.ByType[string(e.typ)]++
+			report.ByCategory[e.category]++
 			continue
 		}
 		written, skip, err := writeEntry(opts.OutputDir, e, tracked)
@@ -145,6 +145,8 @@ func Run(opts Options) (Report, error) {
 			continue
 		}
 		report.Written = append(report.Written, e.id)
+		report.ByType[string(e.typ)]++
+		report.ByCategory[e.category]++
 		if e.sanitized > 0 {
 			report.Sanitized[e.id] = e.sanitized
 		}
@@ -437,6 +439,17 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 				e.categoryFix = "rules/" + g.Name()
 				add(e)
 			}
+		}
+		files, err := markdownFiles(filepath.Join(src.Root, discovery.RulesDir))
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			meta, _ := readMeta(f)
+			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+			e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
+			e.categoryFix = "rules"
+			add(e)
 		}
 	}
 	if want(domain.TypeRule) && allowed(discovery.ContextsDir) {

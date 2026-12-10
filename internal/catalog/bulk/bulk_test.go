@@ -351,3 +351,43 @@ func TestNormalizeAndClassify(t *testing.T) {
 		}
 	}
 }
+
+func TestRunReportCountsMatchWritten(t *testing.T) {
+	src := fixture(t)
+	out := t.TempDir()
+	if _, err := Run(Options{Sources: []Source{{Name: "opencode", Root: src}}, OutputDir: out}); err != nil {
+		t.Fatal(err)
+	}
+	// Re-running over an already-seeded catalog finds only duplicates: the
+	// summary must not count entries that were not written.
+	report, err := Run(Options{Sources: []Source{{Name: "opencode", Root: src}}, OutputDir: out, DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Written) != 0 {
+		t.Fatalf("written = %v", report.Written)
+	}
+	if len(report.ByType) != 0 || len(report.ByCategory) != 0 {
+		t.Fatalf("summary counts skipped entries: byType=%v byCategory=%v", report.ByType, report.ByCategory)
+	}
+}
+
+func TestRunImportsTopLevelRules(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "rules", "standalone.md"), "---\ndescription: Standalone rule\n---\n# Standalone\n")
+	out := t.TempDir()
+	report, err := Run(Options{Sources: []Source{{Name: "demo", Root: root}}, OutputDir: out, Paths: []string{"rules"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Written) != 1 {
+		t.Fatalf("written = %v", report.Written)
+	}
+	m, err := findManifest(out, "standalone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Category != "rules" || m.Type != domain.TypeRule {
+		t.Fatalf("manifest = %+v", m)
+	}
+}
