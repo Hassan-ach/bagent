@@ -111,6 +111,15 @@ func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids 
 	return nil
 }
 
+// installedEmptyMessage distinguishes an empty project from an empty
+// filter or search result.
+func installedEmptyMessage(cmd *cobra.Command, q string) string {
+	if q != "" || stringFlag(cmd, "type") != "" || stringFlag(cmd, "category") != "" {
+		return "No resources match."
+	}
+	return "No resources installed."
+}
+
 func newListCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list [query]",
@@ -132,7 +141,7 @@ func newListCommand() *cobra.Command {
 			}
 			if searchOn && pickerEnabled(cmd) {
 				if len(rows) == 0 {
-					out(cmd, "No resources installed.\n")
+					out(cmd, "%s\n", installedEmptyMessage(cmd, q))
 					return nil
 				}
 				id, ok, err := runPicker(cmd, "Installed resources", pickerPrompt, pickerControls,
@@ -158,7 +167,7 @@ func newListCommand() *cobra.Command {
 				return printJSON(cmd, rows)
 			}
 			if len(rows) == 0 {
-				out(cmd, "No resources installed.\n")
+				out(cmd, "%s\n", installedEmptyMessage(cmd, q))
 				return nil
 			}
 			unknown := 0

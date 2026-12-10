@@ -20,7 +20,13 @@ func runCLIAt(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
-	full := append([]string{"--dir", dir, "--catalog", filepath.Join(dir, "catalog")}, args...)
+	// Only pass --catalog explicitly when it exists; otherwise the command
+	// exercises the implicit <dir>/catalog default, like a real invocation.
+	full := []string{"--dir", dir}
+	if _, err := os.Stat(filepath.Join(dir, "catalog")); err == nil {
+		full = append(full, "--catalog", filepath.Join(dir, "catalog"))
+	}
+	full = append(full, args...)
 	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
 	return stdout.String() + stderr.String(), err
 }
@@ -143,7 +149,7 @@ func TestBrowseEmptyAndInvalidType(t *testing.T) {
 
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
 	out, err = runCLIAt(t, dir, "browse", "--category", "no-such-category")
-	if err != nil || !strings.Contains(out, "Catalog is empty") {
+	if err != nil || !strings.Contains(out, "No resources match") {
 		t.Fatalf("browse filtered empty: %q, %v", out, err)
 	}
 
@@ -166,12 +172,12 @@ func TestSearchFiltersJSONAndNoMatches(t *testing.T) {
 	}{
 		{"plain", []string{"search", "alpha"}, "alpha", ""},
 		{"type match", []string{"search", "beta", "--type", "agents"}, "beta", "alpha"},
-		{"type miss", []string{"search", "alpha", "--type", "agent"}, "No matches", ""},
+		{"type miss", []string{"search", "alpha", "--type", "agent"}, "No resources match", ""},
 		{"category match", []string{"search", "beta", "--category", "testing"}, "beta", "alpha"},
-		{"category miss", []string{"search", "beta", "--category", "general"}, "No matches", ""},
+		{"category miss", []string{"search", "beta", "--category", "general"}, "No resources match", ""},
 		{"tag match", []string{"search", "alpha", "--tag", "go"}, "alpha", ""},
-		{"tag miss", []string{"search", "alpha", "--tag", "nope"}, "No matches", ""},
-		{"no matches", []string{"search", "zzz"}, "No matches", ""},
+		{"tag miss", []string{"search", "alpha", "--tag", "nope"}, "No resources match", ""},
+		{"no matches", []string{"search", "zzz"}, "No resources match", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -651,6 +657,18 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 	}
 }
 
+func TestExplicitMissingCatalogRejected(t *testing.T) {
+	dir := t.TempDir()
+	out, err := runCLIAt(t, dir, "browse", "--catalog", filepath.Join(dir, "nope"))
+	if err == nil || !strings.Contains(err.Error(), "catalog path") {
+		t.Fatalf("explicit missing catalog: %q, %v", out, err)
+	}
+	// The implicit <dir>/catalog default may be absent.
+	if out, err := runCLIAt(t, dir, "list"); err != nil || !strings.Contains(out, "No resources installed") {
+		t.Fatalf("implicit missing catalog: %q, %v", out, err)
+	}
+}
+
 func TestDoctorHealthyAndBroken(t *testing.T) {
 	t.Run("healthy", func(t *testing.T) {
 		dir := t.TempDir()
@@ -1063,5 +1081,34 @@ func TestListFiltersAndJSON(t *testing.T) {
 	}
 	if strings.Contains(out, "No resources installed") {
 		t.Fatalf("list without catalog reported empty:\n%s", out)
+	}
+}
+
+func TestCatalogEmptyMessage(t *testing.T) {
+	if got := catalogEmptyMessage("", domain.ListFilter{}); got != "Catalog is empty." {
+		t.Fatalf("empty catalog message = %q", got)
+	}
+	for _, filter := range []domain.ListFilter{{Category: "x"}, {Type: domain.TypeSkill}, {Tag: "x"}} {
+		if got := catalogEmptyMessage("", filter); got != "No resources match." {
+			t.Fatalf("filtered message for %+v = %q", filter, got)
+		}
+	}
+	if got := catalogEmptyMessage("query", domain.ListFilter{}); got != "No resources match." {
+		t.Fatalf("search message = %q", got)
+	}
+}
+
+func TestCatalogWriterMayCreateCatalog(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "x.md")
+	if err := os.WriteFile(src, []byte("---\nname: newcat-skill\n---\n# x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	newCat := filepath.Join(dir, "newcat")
+	if out, err := runCLIAt(t, dir, "import", src, "--catalog", newCat); err != nil {
+		t.Fatalf("import into new catalog: %q, %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(newCat, "general", "skills", "newcat-skill", "manifest.yaml")); err != nil {
+		t.Fatal(err)
 	}
 }

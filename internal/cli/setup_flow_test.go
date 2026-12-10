@@ -16,7 +16,13 @@ func runCLIWith(t *testing.T, dir string, adapters []domain.Adapter, args ...str
 	t.Helper()
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
-	full := append([]string{"--dir", dir, "--catalog", filepath.Join(dir, "catalog")}, args...)
+	// Only pass --catalog explicitly when it exists; otherwise the command
+	// exercises the implicit <dir>/catalog default, like a real invocation.
+	full := []string{"--dir", dir}
+	if _, err := os.Stat(filepath.Join(dir, "catalog")); err == nil {
+		full = append(full, "--catalog", filepath.Join(dir, "catalog"))
+	}
+	full = append(full, args...)
 	err := Run(full, &stdout, &stderr, adapters...)
 	return stdout.String() + stderr.String(), err
 }
@@ -255,6 +261,10 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 	out, err = runCLIAt(t, dir, "list", "--search", "gamma")
 	if err != nil || !strings.Contains(out, "gamma") || strings.Contains(out, "alpha") {
 		t.Errorf("list search space form = %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, dir, "list", "--search=zzzznomatch")
+	if err != nil || !strings.Contains(out, "No resources match") {
+		t.Errorf("list filtered empty = %q, %v", out, err)
 	}
 	// --search cannot be combined with explicit IDs on add/remove.
 	if _, err := runCLIAt(t, dir, "add", "--search", "alpha", "--yes"); err == nil || !strings.Contains(err.Error(), "not both") {

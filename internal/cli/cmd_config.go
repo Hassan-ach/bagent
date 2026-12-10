@@ -86,6 +86,11 @@ func newConfigSetCatalogCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if src.Kind == config.KindLocal {
+				if err := requireCatalogDir(config.ExpandHome(src.Path)); err != nil {
+					return err
+				}
+			}
 			cfg.Version = config.Version
 			cfg.Catalog = src
 			if err := config.Save(cfgPath, cfg); err != nil {

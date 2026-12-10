@@ -81,6 +81,17 @@ func TestBrowseSearchValidate(t *testing.T) {
 	if err != nil || !strings.Contains(out, "OK") {
 		t.Fatalf("validate: %q, %v", out, err)
 	}
+	out, err = runCLI(t, dir, "browse", "--category", "nosuch")
+	if err != nil || !strings.Contains(out, "No resources match") {
+		t.Fatalf("browse filtered empty: %q, %v", out, err)
+	}
+	out, err = runCLI(t, dir, "browse", "--search=zzzznomatch")
+	if err != nil || !strings.Contains(out, "No resources match") {
+		t.Fatalf("browse search empty: %q, %v", out, err)
+	}
+	if out, err := runCLI(t, t.TempDir(), "list"); err != nil || !strings.Contains(out, "No resources installed") {
+		t.Fatalf("list empty project: %q, %v", out, err)
+	}
 }
 
 func TestInitAddListRemoveDoctorLifecycle(t *testing.T) {

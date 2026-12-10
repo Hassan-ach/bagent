@@ -106,7 +106,7 @@ Independent of catalog resolution (`isConfigCommand` skips `PersistentPreRunE` a
 
 - `config show` — effective path, catalog source, and `install.agents_only`; honors `--json`
 - `config set-catalog <source>` — persist the default catalog source:
-  - `/path/to/catalog` (or `~/catalog`) — local directory
+  - `/path/to/catalog` (or `~/catalog`) — local directory (must already exist)
   - `github:owner/repo[@ref]` — GitHub coordinates
   - `git:https://host/repo.git[@ref]` — generic git URL
 - `config set-agents-only <true|false>` — project installs render only `.agents/` + `AGENTS.md`

@@ -55,7 +55,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 				return err
 			}
 			cat, _ := cmd.Flags().GetString("catalog")
-			resolvedCat, err := resolveCatalog(dir, cat, userCfg)
+			resolvedCat, err := resolveCatalog(dir, cat, userCfg, catalogMayBeCreated(cmd))
 			if err != nil {
 				return err
 			}
@@ -134,17 +134,52 @@ func loadInstalled(a *app.App) ([]domain.InstalledEntry, error) {
 //  1. --catalog flag (explicit path)
 //  2. BAGENT_CATALOG env / config.catalog
 //  3. <dir>/catalog (project-local default)
-func resolveCatalog(projectDir, flag string, cfg config.Config) (string, error) {
+func resolveCatalog(projectDir, flag string, cfg config.Config, mayCreate bool) (string, error) {
 	flag = strings.TrimSpace(flag)
 	if flag != "" {
-		return config.ExpandHome(flag), nil
+		path := config.ExpandHome(flag)
+		if !mayCreate {
+			if err := requireCatalogDir(path); err != nil {
+				return "", err
+			}
+		}
+		return path, nil
 	}
 	if p, ok, err := cfg.ResolveCatalogPath(); err != nil {
 		return "", err
 	} else if ok {
+		if !mayCreate {
+			if err := requireCatalogDir(p); err != nil {
+				return "", err
+			}
+		}
 		return p, nil
 	}
 	return filepath.Join(projectDir, "catalog"), nil
+}
+
+// catalogMayBeCreated reports whether the command writes into the catalog
+// and may therefore create its directory.
+func catalogMayBeCreated(cmd *cobra.Command) bool {
+	switch cmd.Name() {
+	case "fetch", "seed", "import":
+		return true
+	}
+	return false
+}
+
+// requireCatalogDir rejects an explicitly configured catalog path that does
+// not exist, instead of silently treating it as an empty catalog. The implicit
+// <project>/catalog default is allowed to be absent.
+func requireCatalogDir(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("catalog path %s: %w", path, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("catalog path %s is not a directory", path)
+	}
+	return nil
 }
 
 // resolveProfilesDir returns the directory of profile YAML files. An explicit

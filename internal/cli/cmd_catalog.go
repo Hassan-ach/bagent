@@ -93,7 +93,7 @@ func newBrowseCommand() *cobra.Command {
 			}
 			if searchOn && pickerEnabled(cmd) {
 				if len(resources) == 0 {
-					out(cmd, "Catalog is empty.\n")
+					out(cmd, "%s\n", catalogEmptyMessage(q, filter))
 					return nil
 				}
 				installed := map[string]bool{}
@@ -135,7 +135,7 @@ func newBrowseCommand() *cobra.Command {
 				}
 			}
 			if len(cats) == 0 {
-				out(cmd, "Catalog is empty.\n")
+				out(cmd, "%s\n", catalogEmptyMessage(q, filter))
 			}
 			return nil
 		},
@@ -146,6 +146,15 @@ func newBrowseCommand() *cobra.Command {
 	cmd.Flags().Lookup("search").NoOptDefVal = " "
 	cmd.Flags().Bool("no-tui", false, "print the grouped list instead of opening the interactive picker")
 	return cmd
+}
+
+// catalogEmptyMessage distinguishes an empty catalog from an empty filter
+// or search result.
+func catalogEmptyMessage(q string, filter domain.ListFilter) string {
+	if q != "" || filter.Category != "" || filter.Type != "" || filter.Tag != "" {
+		return "No resources match."
+	}
+	return "Catalog is empty."
 }
 
 // filterResources keeps resources matching q across their metadata.
@@ -215,7 +224,7 @@ func newSearchCommand() *cobra.Command {
 				out(cmd, "%.2f  %-28s %-8s %s\n", r.Score, r.Resource.Manifest.ID, r.Resource.Manifest.Type, r.Resource.Manifest.Category)
 			}
 			if len(results) == 0 {
-				out(cmd, "No matches.\n")
+				out(cmd, "No resources match.\n")
 			}
 			return nil
 		},
@@ -238,7 +247,7 @@ func interactiveSearch(cmd *cobra.Command, a *app.App, q domain.Query) error {
 		return err
 	}
 	if len(resources) == 0 {
-		out(cmd, "Catalog is empty.\n")
+		out(cmd, "%s\n", catalogEmptyMessage(q.Text, filter))
 		return nil
 	}
 	installed := map[string]bool{}
