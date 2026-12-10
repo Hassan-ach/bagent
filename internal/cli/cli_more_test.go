@@ -774,6 +774,18 @@ func TestExportAndImport(t *testing.T) {
 		if err != nil || !strings.Contains(out, "imported imported-skill") {
 			t.Fatalf("import skill: %q, %v", out, err)
 		}
+		// Re-importing into the same target replaces it with the new content.
+		if err := os.WriteFile(skill, []byte("---\nname: imported-skill\ndescription: replaced skill\n---\n# replaced\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, err = runCLIAt(t, dir, "import", skill, "--type", "skill", "--category", "custom")
+		if err != nil || !strings.Contains(out, "imported imported-skill") {
+			t.Fatalf("re-import skill: %q, %v", out, err)
+		}
+		out, err = runCLIAt(t, dir, "browse", "--json")
+		if err != nil || !strings.Contains(out, `"description": "replaced skill"`) {
+			t.Fatalf("re-import did not replace content: %q, %v", out, err)
+		}
 		out, err = runCLIAt(t, dir, "import", agent, "--type", "agent", "--category", "custom")
 		if err != nil || !strings.Contains(out, "imported imported-agent") {
 			t.Fatalf("import agent: %q, %v", out, err)
@@ -796,6 +808,69 @@ func TestExportAndImport(t *testing.T) {
 		_, err = runCLIAt(t, dir, "import", skill, "--type", "bogus")
 		if err == nil || !strings.Contains(err.Error(), "unsupported import type") {
 			t.Fatalf("unsupported import type: %v", err)
+		}
+
+		// The same id must not be created under a different type/category.
+		_, err = runCLIAt(t, dir, "import", agent, "--type", "skill", "--category", "custom")
+		if err == nil || !strings.Contains(err.Error(), "already exists") {
+			t.Fatalf("cross-type duplicate: %v", err)
+		}
+		_, err = runCLIAt(t, dir, "import", skill, "--category", "other")
+		if err == nil || !strings.Contains(err.Error(), "already exists") {
+			t.Fatalf("cross-category duplicate: %v", err)
+		}
+		// Duplicates inside one invocation are rejected too, by id rather
+		// than by path.
+		dupA := filepath.Join(src, "dup-a.md")
+		dupB := filepath.Join(src, "dup-b.md")
+		for _, f := range []string{dupA, dupB} {
+			if err := os.WriteFile(f, []byte("---\nname: dup-skill\n---\n# dup\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, err = runCLIAt(t, dir, "import", dupA, dupB, "--category", "batch")
+		if err == nil || !strings.Contains(err.Error(), "duplicate resource id") {
+			t.Fatalf("in-batch duplicate: %v", err)
+		}
+		// A rejected batch must not leave partial writes behind.
+		if out, err := runCLIAt(t, dir, "browse", "--search=dup-skill"); err != nil || strings.Contains(out, "dup-skill") {
+			t.Fatalf("partial batch import: %q, %v", out, err)
+		}
+		// A target directory that holds a different resource is never
+		// overwritten.
+		squatter := writeCatalogResource(t, dir, "collide", "squatter", domain.TypeSkill)
+		if err := os.Rename(squatter, filepath.Join(filepath.Dir(squatter), "wanted")); err != nil {
+			t.Fatal(err)
+		}
+		wanted := filepath.Join(src, "wanted.md")
+		if err := os.WriteFile(wanted, []byte("---\nname: wanted\n---\n# wanted\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", wanted, "--category", "collide")
+		if err == nil || !strings.Contains(err.Error(), "refusing to overwrite") {
+			t.Fatalf("identity guard: %v", err)
+		}
+		// An id that would escape its category is rejected.
+		evil := filepath.Join(src, "evil.md")
+		if err := os.WriteFile(evil, []byte("---\nname: ../../evil\n---\n# evil\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", evil)
+		if err == nil || !strings.Contains(err.Error(), "invalid import id") {
+			t.Fatalf("id traversal: %v", err)
+		}
+		// Ids must be a single path element.
+		dot := filepath.Join(src, "dot.md")
+		if err := os.WriteFile(dot, []byte("---\nname: .\n---\n# dot\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", dot, "--category", "dotcat")
+		if err == nil || !strings.Contains(err.Error(), "single path element") {
+			t.Fatalf("dot id: %v", err)
+		}
+		// The catalog must remain valid after all rejections.
+		if out, err := runCLIAt(t, dir, "validate"); err != nil || !strings.Contains(out, "OK") {
+			t.Fatalf("validate after import: %q, %v", out, err)
 		}
 	})
 }

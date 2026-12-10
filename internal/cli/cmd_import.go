@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/importer"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/spf13/cobra"
@@ -48,6 +51,12 @@ func newImportCommand() *cobra.Command {
 				category = "general"
 			}
 			typ := stringFlag(cmd, "type")
+			type importItem struct {
+				r   domain.Resource
+				dir string
+			}
+			items := make([]importItem, 0, len(paths))
+			seen := map[string]string{} // id -> source path
 			for _, path := range paths {
 				var r domain.Resource
 				switch typ {
@@ -63,11 +72,60 @@ func newImportCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				dir := filepath.Join(a.CatalogDir, filepath.FromSlash(category), r.Manifest.Type.Plural(), r.Manifest.ID)
-				if err := manifest.SaveResource(dir, r); err != nil {
+				if prev, ok := seen[r.Manifest.ID]; ok {
+					return fmt.Errorf("duplicate resource id %q in this import: %s and %s", r.Manifest.ID, prev, path)
+				}
+				seen[r.Manifest.ID] = path
+				categoryDir, err := fsx.SafePath(a.CatalogDir, filepath.FromSlash(category))
+				if err != nil {
+					return fmt.Errorf("invalid import category %q: %w", category, err)
+				}
+				typeDir := filepath.Join(categoryDir, r.Manifest.Type.Plural())
+				dir, err := fsx.SafePath(typeDir, r.Manifest.ID)
+				if err != nil {
+					return fmt.Errorf("invalid import id %q: %w", r.Manifest.ID, err)
+				}
+				if dir == typeDir || filepath.Base(dir) != r.Manifest.ID {
+					return fmt.Errorf("invalid import id %q: must be a single path element", r.Manifest.ID)
+				}
+				target := filepath.Join(dir, manifest.ManifestFile)
+				_, statErr := os.Stat(target)
+				targetExists := statErr == nil
+				if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+					return statErr
+				}
+				if targetExists {
+					// Never replace a different resource that happens to live
+					// at the target path.
+					at, loadErr := manifest.LoadResource(dir)
+					if loadErr != nil {
+						return loadErr
+					}
+					if at.Manifest.ID != r.Manifest.ID {
+						return fmt.Errorf("target %s already holds resource %q; refusing to overwrite", dir, at.Manifest.ID)
+					}
+				}
+				existing, lookupErr := a.Catalog.Get(cmd.Context(), r.Manifest.ID)
+				switch {
+				case lookupErr == nil:
+					if !targetExists {
+						return fmt.Errorf("resource id %q already exists in the catalog as %s/%s; remove it first or choose a different type/category",
+							existing.Manifest.ID, existing.Manifest.Category, existing.Manifest.Type)
+					}
+				case errors.Is(lookupErr, domain.ErrNotFound):
+					// New id.
+				default:
+					return lookupErr
+				}
+				items = append(items, importItem{r: r, dir: dir})
+			}
+			// Write only after the whole batch validated, so a duplicate or
+			// invalid entry cannot leave half an import behind.
+			for _, it := range items {
+				if err := manifest.SaveResource(it.dir, it.r); err != nil {
 					return err
 				}
-				out(cmd, "imported %s into %s\n", r.Manifest.ID, dir)
+				out(cmd, "imported %s into %s\n", it.r.Manifest.ID, it.dir)
 			}
 			return nil
 		},
