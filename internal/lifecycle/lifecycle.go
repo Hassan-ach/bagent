@@ -4,7 +4,10 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"sort"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
@@ -21,6 +24,7 @@ const (
 	IssueModifiedFile    IssueKind = "modified-file"
 	IssueMissingAdapter  IssueKind = "missing-adapter"
 	IssueInvalidVersion  IssueKind = "invalid-version"
+	IssueMissingLockfile IssueKind = "missing-lockfile"
 )
 
 // Issue is one doctor finding.
@@ -166,6 +170,11 @@ func (m *Manager) Doctor(ctx context.Context, harnesses []string) ([]Issue, erro
 		return nil, err
 	}
 	var issues []Issue
+	lockPath := agentsPath(m.root) + "/" + manifest.LockFile
+	_, statErr := os.Stat(lockPath)
+	if errors.Is(statErr, fs.ErrNotExist) || (statErr == nil && len(lock.Resources) == 0 && len(cfg.Resources) > 0) {
+		issues = append(issues, Issue{Kind: IssueMissingLockfile, Path: ".agents/" + manifest.LockFile, Message: "lockfile is missing or empty; run bagent sync to rebuild it"})
+	}
 	for _, sel := range cfg.Resources {
 		if _, err := m.catalog.Get(ctx, sel.ID); err != nil {
 			issues = append(issues, Issue{Kind: IssueMissingResource, ID: sel.ID, Message: "resource is not in the catalog"})

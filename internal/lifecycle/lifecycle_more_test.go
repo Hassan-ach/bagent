@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -222,4 +223,35 @@ func TestLoadErrorsMore(t *testing.T) {
 	if _, err := m.SyncPlan(context.Background()); err == nil {
 		t.Fatal("SyncPlan: expected load error")
 	}
+}
+
+// A missing lockfile is a real problem: the installer can no longer prove which
+// paths it owns, so doctor must report it instead of saying everything is OK.
+func TestDoctorReportsMissingLockfile(t *testing.T) {
+	root := t.TempDir()
+	cfg := domain.ProjectConfig{Version: 1, Harnesses: []string{"opencode"}, Resources: []domain.SelectedResource{{ID: "a", Direct: true}}}
+	lock := domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{"a": {ID: "a", Version: "0.1.0"}}}
+	writeState(t, root, cfg, lock)
+	if err := os.Remove(filepath.Join(root, ".agents", "bagent.lock.json")); err != nil {
+		t.Fatal(err)
+	}
+	entries := []domain.InstalledEntry{{ID: "a", Version: "0.1.0", Files: []string{".agents/skills/a/SKILL.md"}}}
+	data, err := json.Marshal(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".agents", "manifest.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := New(catalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
+	issues, err := m.Doctor(context.Background(), []string{"opencode"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, issue := range issues {
+		if issue.Kind == IssueMissingLockfile {
+			return
+		}
+	}
+	t.Fatalf("missing-lockfile issue not reported: %+v", issues)
 }

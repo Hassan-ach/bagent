@@ -1037,3 +1037,184 @@ func TestRenderAdaptersIgnoresUnmanagedOutput(t *testing.T) {
 		t.Fatalf("unmanaged adapter output must not be written: %v", err)
 	}
 }
+
+// Deleting the lockfile must not brick the project: manifest.json still records
+// which paths bagent owns, so identical files are adopted and the lockfile is
+// rebuilt instead of being reported as an unmanaged collision.
+func TestApplyRecoversMissingLockfile(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"))
+	i := newInstaller(c, root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(root, ".agents", "bagent.lock.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply with missing lockfile: %v", err)
+	}
+	lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents", "bagent.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := lock.Resources["demo"]; !ok {
+		t.Fatalf("lockfile was not rebuilt: %+v", lock.Resources)
+	}
+}
+
+// recoverSetup installs demo, then loses the lockfile (deleted or emptied)
+// while leaving every file on disk.
+func recoverSetup(t *testing.T, empty bool) (string, *Installer, domain.ProjectConfig, domain.InstallPlan) {
+	t.Helper()
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
+	mustApply(t, i, plan, cfg)
+	lockPath := filepath.Join(root, ".agents", "bagent.lock.json")
+	if empty {
+		if err := os.WriteFile(lockPath, []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	} else if err := os.Remove(lockPath); err != nil {
+		t.Fatal(err)
+	}
+	return root, i, cfg, plan
+}
+
+func TestApplyMissingLockfileRespectsUserEdits(t *testing.T) {
+	for _, empty := range []bool{false, true} {
+		name := "deleted lockfile"
+		if empty {
+			name = "empty lockfile"
+		}
+		t.Run(name+"/happy path adopts silently", func(t *testing.T) {
+			root, i, cfg, plan := recoverSetup(t, empty)
+			result := mustApply(t, i, plan, cfg)
+			if len(result.Conflicts) != 0 {
+				t.Fatalf("conflicts = %+v", result.Conflicts)
+			}
+			if body := readText(t, filepath.Join(root, ".agents/skills/demo/SKILL.md")); body != "# demo" {
+				t.Fatalf("content = %q", body)
+			}
+			// A second apply after recovery is a no-op.
+			again := mustApply(t, i, plan, cfg)
+			if again.Changed != 0 || again.Rendered != 0 || len(again.Conflicts) != 0 {
+				t.Fatalf("second apply = %+v", again)
+			}
+		})
+
+		t.Run(name+"/fail refuses user edits", func(t *testing.T) {
+			root, i, cfg, plan := recoverSetup(t, empty)
+			path := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+			if err := os.WriteFile(path, []byte("user edit"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := i.Apply(context.Background(), plan, cfg); !errors.Is(err, domain.ErrManagedFileModified) {
+				t.Fatalf("err = %v, want ErrManagedFileModified", err)
+			}
+			if body := readText(t, path); body != "user edit" {
+				t.Fatalf("user edit was lost: %q", body)
+			}
+		})
+
+		t.Run(name+"/skip preserves and does not re-baseline", func(t *testing.T) {
+			root, i, cfg, plan := recoverSetup(t, empty)
+			path := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+			if err := os.WriteFile(path, []byte("user edit"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg.Conflict = domain.ConflictSkip
+			result := mustApply(t, i, plan, cfg)
+			found := false
+			for _, c := range result.Conflicts {
+				if c.Path == ".agents/skills/demo/SKILL.md" && c.Resolution == "skip" {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("conflicts = %+v", result.Conflicts)
+			}
+			if body := readText(t, path); body != "user edit" {
+				t.Fatalf("content = %q", body)
+			}
+			lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents", "bagent.lock.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range lock.Resources["demo"].Files {
+				if f.Path == ".agents/skills/demo/SKILL.md" && f.SHA256 == hash.Bytes([]byte("user edit")) {
+					t.Fatal("user edit was re-baselined into the lockfile")
+				}
+			}
+		})
+
+		t.Run(name+"/backup restores managed content", func(t *testing.T) {
+			root, i, cfg, plan := recoverSetup(t, empty)
+			path := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+			if err := os.WriteFile(path, []byte("user edit"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg.Conflict = domain.ConflictBackup
+			mustApply(t, i, plan, cfg)
+			if body := readText(t, path); body != "# demo" {
+				t.Fatalf("content = %q", body)
+			}
+			if body := readText(t, path+".bak"); body != "user edit" {
+				t.Fatalf("backup = %q", body)
+			}
+		})
+	}
+}
+
+// Removal after a lost lockfile is policy-governed: the default fail policy
+// refuses because the file cannot be verified, force removes it.
+func TestRemoveAfterMissingLockfile(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	if err := os.Remove(filepath.Join(root, ".agents", "bagent.lock.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Apply(context.Background(), installPlan(domain.ActionRemove, "demo"), cfg); !errors.Is(err, domain.ErrManagedFileModified) {
+		t.Fatalf("fail policy err = %v, want ErrManagedFileModified", err)
+	}
+	cfg.Conflict = domain.ConflictForce
+	mustApply(t, i, installPlan(domain.ActionRemove, "demo"), cfg)
+	if _, err := os.Stat(filepath.Join(root, ".agents/skills/demo/SKILL.md")); !os.IsNotExist(err) {
+		t.Fatalf("file was not removed: %v", err)
+	}
+}
+
+// Re-`init` plans Keep for already-installed resources, so recovery must also
+// work through verifyKeep, not only through Add actions.
+func TestApplyKeepRecoversMissingLockfile(t *testing.T) {
+	t.Run("identical file is adopted without rewrite", func(t *testing.T) {
+		root, i, cfg, _ := recoverSetup(t, false)
+		result := mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+		if len(result.Conflicts) != 0 || result.Changed != 0 {
+			t.Fatalf("result = %+v", result)
+		}
+		lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents", "bagent.lock.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := lock.Resources["demo"]; !ok {
+			t.Fatal("lockfile was not rebuilt")
+		}
+	})
+	t.Run("edited file is refused under fail", func(t *testing.T) {
+		root, i, cfg, _ := recoverSetup(t, false)
+		path := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+		if err := os.WriteFile(path, []byte("user edit"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg); !errors.Is(err, domain.ErrManagedFileModified) {
+			t.Fatalf("err = %v, want ErrManagedFileModified", err)
+		}
+	})
+}
