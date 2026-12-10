@@ -36,6 +36,219 @@ func readText(t *testing.T, path string) string {
 	return string(data)
 }
 
+func TestApplyKeepRepairsMissingManagedFile(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	// Mark the entry as a transitive install so a repair must preserve it.
+	manifestPath := filepath.Join(root, ".agents/manifest.json")
+	entries, err := manifest.LoadInstalled(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for idx := range entries {
+		entries[idx].Direct = false
+	}
+	if err := manifest.SaveInstalled(manifestPath, entries); err != nil {
+		t.Fatal(err)
+	}
+
+	skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if err := os.Remove(skill); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Resources[0].Direct = false
+
+	result := mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+	if len(result.Conflicts) != 0 {
+		t.Fatalf("conflicts = %+v", result.Conflicts)
+	}
+	if body := readText(t, skill); body != "# demo" {
+		t.Fatalf("repaired body = %q", body)
+	}
+	if body := readText(t, filepath.Join(root, ".agents/skills/demo/refs/note.txt")); body != "note" {
+		t.Fatalf("sibling file = %q", body)
+	}
+	if body := readText(t, filepath.Join(root, "AGENTS.md")); body != "# demo\n" {
+		t.Fatalf("adapter output = %q", body)
+	}
+	entries, err = manifest.LoadInstalled(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Direct {
+		t.Fatalf("direct flag after repair = %+v", entries)
+	}
+	savedCfg, err := manifest.LoadProject(filepath.Join(root, ".agents/config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(savedCfg.Resources) != 1 || savedCfg.Resources[0].Direct {
+		t.Fatalf("config direct flag after repair = %+v", savedCfg.Resources)
+	}
+	lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, f := range lock.Resources["demo"].Files {
+		if f.Path == ".agents/skills/demo/SKILL.md" {
+			found = true
+			if f.SHA256 != hash.Bytes([]byte("# demo")) {
+				t.Fatalf("locked hash = %q", f.SHA256)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("repaired file missing from lockfile")
+	}
+}
+
+func TestApplyKeepRepairsFileMissingFromLockfile(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	// Drop one file from the lockfile to simulate a partial or hand-edited lock.
+	lockPath := filepath.Join(root, ".agents/bagent.lock.json")
+	lock, err := manifest.LoadLockfile(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := lock.Resources["demo"]
+	kept := entry.Files[:0]
+	for _, f := range entry.Files {
+		if f.Path != ".agents/skills/demo/SKILL.md" {
+			kept = append(kept, f)
+		}
+	}
+	entry.Files = kept
+	lock.Resources["demo"] = entry
+	if err := manifest.SaveLockfile(lockPath, lock); err != nil {
+		t.Fatal(err)
+	}
+	skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if err := os.Remove(skill); err != nil {
+		t.Fatal(err)
+	}
+
+	mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+	if body := readText(t, skill); body != "# demo" {
+		t.Fatalf("repaired body = %q", body)
+	}
+}
+
+func TestApplyKeepSkipPreservesTrackingAndHashes(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if err := os.WriteFile(skill, []byte("user edit"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(root, ".agents/skills/demo/refs/note.txt")); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Conflict = domain.ConflictSkip
+	result := mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+	if len(result.Conflicts) == 0 {
+		t.Fatal("expected a skip conflict")
+	}
+	if body := readText(t, skill); body != "user edit" {
+		t.Fatalf("user file was overwritten: %q", body)
+	}
+	if body := readText(t, filepath.Join(root, ".agents/skills/demo/refs/note.txt")); body != "note" {
+		t.Fatalf("missing file not repaired: %q", body)
+	}
+	lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hashes := map[string]string{}
+	for _, f := range lock.Resources["demo"].Files {
+		hashes[f.Path] = f.SHA256
+	}
+	if hashes[".agents/skills/demo/SKILL.md"] != hash.Bytes([]byte("# demo")) {
+		t.Fatalf("skipped file hash was re-baselined: %q", hashes[".agents/skills/demo/SKILL.md"])
+	}
+	if _, ok := hashes[".agents/skills/demo/refs/note.txt"]; !ok {
+		t.Fatalf("repaired file missing from lockfile: %+v", hashes)
+	}
+	entries, err := manifest.LoadInstalled(filepath.Join(root, ".agents/manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !contains(entries[0].Files, ".agents/skills/demo/SKILL.md") {
+		t.Fatalf("skipped file dropped from manifest: %+v", entries[0].Files)
+	}
+}
+
+func TestApplyKeepFailsOnUnreadableManagedFile(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+	if err := os.Remove(skill); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(skill, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg); err == nil {
+		t.Fatal("expected an error for an unreadable managed file")
+	}
+}
+
+func TestApplyKeepRefreshPreservesHashOfUntouchedMissingResource(t *testing.T) {
+	root := t.TempDir()
+	c := catalog.NewMemory(testResource("demo"), testResource("other"))
+	i := newInstaller(c, root, stubAdapter{})
+	cfg := testConfig(root, "demo", "other")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{
+		{Kind: domain.ActionAdd, ID: "demo"}, {Kind: domain.ActionAdd, ID: "other"},
+	}}
+	mustApply(t, i, plan, cfg)
+
+	lockPath := filepath.Join(root, ".agents/bagent.lock.json")
+	before, err := manifest.LoadLockfile(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var demoHash string
+	for _, f := range before.Resources["demo"].Files {
+		if f.Path == ".agents/skills/demo/SKILL.md" {
+			demoHash = f.SHA256
+		}
+	}
+	if err := os.Remove(filepath.Join(root, ".agents/skills/demo/SKILL.md")); err != nil {
+		t.Fatal(err)
+	}
+
+	// update <other> keeps demo untouched; the refresh must not crash on the
+	// vanished file and must not adopt a bogus hash for it.
+	mustApply(t, i, installPlan(domain.ActionKeep, "other"), cfg)
+	after, err := manifest.LoadLockfile(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range after.Resources["demo"].Files {
+		if f.Path == ".agents/skills/demo/SKILL.md" {
+			if f.SHA256 != demoHash {
+				t.Fatalf("hash = %q, want %q", f.SHA256, demoHash)
+			}
+			return
+		}
+	}
+	t.Fatal("demo file missing from lockfile")
+}
+
 func TestApplyRemoveAction(t *testing.T) {
 	root := t.TempDir()
 	c := catalog.NewMemory(testResource("demo"))

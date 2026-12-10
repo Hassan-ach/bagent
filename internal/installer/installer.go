@@ -6,7 +6,9 @@ package installer
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -95,7 +97,9 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 				return result, err
 			}
 		case domain.ActionKeep:
-			// nothing to write
+			if err := i.verifyKeep(ctx, action, byID, locked, policy, &result); err != nil {
+				return result, err
+			}
 		}
 	}
 
@@ -120,6 +124,7 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	lock.Version = 1
 	lock.GeneratedAt = time.Now().UTC()
 	lock.Resources = make(map[string]domain.LockedResource, len(byID))
+	skipped := skippedPaths(result.Conflicts)
 	for _, e := range installed {
 		r, err := i.catalog.Get(ctx, e.ID)
 		if err != nil {
@@ -131,11 +136,13 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 		}
 		files := make([]domain.LockedFile, 0, len(e.Files))
 		for _, rel := range e.Files {
-			sum, err := hash.File(filepath.Join(i.root, filepath.FromSlash(rel)))
+			path, err := fsx.SafePath(i.root, rel)
 			if err != nil {
-				return result, fmt.Errorf("hash installed file %s: %w", rel, err)
+				return result, err
 			}
-			files = append(files, domain.LockedFile{Path: rel, SHA256: sum})
+			if err := writeLockedFile(&files, path, rel, locked, skipped); err != nil {
+				return result, err
+			}
 		}
 		lock.Resources[e.ID] = domain.LockedResource{
 			ID: e.ID, Version: e.Version, Checksum: e.Checksum,
@@ -187,6 +194,9 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		if conflict != nil {
 			result.Conflicts = append(result.Conflicts, *conflict)
 			if conflict.Resolution == "skip" {
+				// The file stays on disk untouched and must stay tracked so
+				// doctor keeps reporting it and a later apply can still see it.
+				written = append(written, rel)
 				continue
 			}
 		}
@@ -199,11 +209,74 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		locked[rel] = hash.Bytes(data)
 		written = append(written, rel)
 	}
+	direct := true
+	if existing, ok := byID[r.Manifest.ID]; ok {
+		direct = existing.Direct
+	}
 	byID[r.Manifest.ID] = domain.InstalledEntry{
 		ID: r.Manifest.ID, Version: r.Manifest.Version, Checksum: r.Origin.Checksum,
-		Catalog: r.Origin.Catalog, Files: written, Direct: true,
+		Catalog: r.Origin.Catalog, Files: written, Direct: direct,
 	}
 	return nil
+}
+
+// verifyKeep checks the managed files of a resource that is not being
+// reinstalled. A file that disappeared from disk triggers a repair install so
+// `sync` and `update` heal a damaged checkout instead of failing later while
+// refreshing the lockfile.
+func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+	entry, ok := byID[action.ID]
+	if !ok {
+		return nil
+	}
+	for _, rel := range entry.Files {
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
+			return err
+		}
+		if _, err := hash.File(path); err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				return fmt.Errorf("check managed file %s: %w", rel, err)
+			}
+			if err := i.install(ctx, domain.PlanAction{Kind: domain.ActionUpgrade, ID: action.ID}, byID, locked, policy, result); err != nil {
+				return fmt.Errorf("repair %s: %w", action.ID, err)
+			}
+			return nil
+		}
+	}
+	return nil
+}
+
+// writeLockedFile records the on-disk hash of one managed file. A file left
+// untouched by a skip conflict keeps its previous hash so the lockfile never
+// silently adopts user edits; a vanished file also keeps its old hash instead
+// of aborting the whole apply.
+func writeLockedFile(files *[]domain.LockedFile, path, rel string, locked map[string]string, skipped map[string]bool) error {
+	sum, err := hash.File(path)
+	if err != nil {
+		if old, ok := locked[rel]; ok && errors.Is(err, fs.ErrNotExist) {
+			*files = append(*files, domain.LockedFile{Path: rel, SHA256: old})
+			return nil
+		}
+		return fmt.Errorf("hash installed file %s: %w", rel, err)
+	}
+	if old, ok := locked[rel]; ok && skipped[rel] {
+		sum = old
+	}
+	*files = append(*files, domain.LockedFile{Path: rel, SHA256: sum})
+	return nil
+}
+
+// skippedPaths returns the paths whose conflict was resolved with skip, so
+// their lockfile hashes can be preserved rather than re-baselined.
+func skippedPaths(conflicts []domain.Conflict) map[string]bool {
+	out := map[string]bool{}
+	for _, c := range conflicts {
+		if c.Resolution == string(domain.ConflictSkip) {
+			out[c.Path] = true
+		}
+	}
+	return out
 }
 
 func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
