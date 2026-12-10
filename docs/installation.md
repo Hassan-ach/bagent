@@ -45,7 +45,7 @@ Transitive IDs accumulate **reasons** (`direct:foo`, `transitive:parent:child`).
 
 - **add / upgrade / downgrade** — copy each file in `manifest.files` to `.agents/<plural>/<id>/...`
 - **remove** — delete managed paths (respect conflict policy)
-- **keep** — no file writes
+- **keep** — verify managed files: missing files are repaired from the catalog, modified files follow the conflict policy (`fail` aborts, `skip` leaves the file and preserves its old lockfile hash, `backup`/`force` reinstall it)
 
 Each write goes through `checkWrite` against known hashes from the lockfile.
 

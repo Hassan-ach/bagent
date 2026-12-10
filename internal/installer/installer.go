@@ -71,6 +71,9 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	if policy == "" {
 		policy = domain.ConflictFail
 	}
+	if !policy.Valid() {
+		return result, fmt.Errorf("invalid conflict policy %q: use fail, skip, backup or force", policy)
+	}
 	agentsRoot := filepath.Join(i.root, agentsDir)
 	entries, err := manifest.LoadInstalled(filepath.Join(agentsRoot, manifest.InstalledFile))
 	if err != nil {
@@ -85,6 +88,7 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	for _, e := range entries {
 		byID[e.ID] = e
 	}
+	ignored := map[string]bool{}
 
 	for _, action := range plan.Actions {
 		switch action.Kind {
@@ -93,17 +97,17 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 				return result, err
 			}
 		case domain.ActionAdd, domain.ActionUpgrade, domain.ActionDowngrade:
-			if err := i.install(ctx, action, byID, locked, policy, &result); err != nil {
+			if err := i.install(ctx, action, byID, locked, policy, ignored, &result); err != nil {
 				return result, err
 			}
 		case domain.ActionKeep:
-			if err := i.verifyKeep(ctx, action, byID, locked, policy, &result); err != nil {
+			if err := i.verifyKeep(ctx, action, byID, locked, policy, ignored, &result); err != nil {
 				return result, err
 			}
 		}
 	}
 
-	if err := i.renderAdapters(ctx, byID, locked, policy, &result); err != nil {
+	if err := i.renderAdapters(ctx, byID, locked, policy, ignored, &result); err != nil {
 		return result, err
 	}
 
@@ -157,7 +161,7 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	return result, nil
 }
 
-func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, ignored map[string]bool, result *domain.ApplyResult) error {
 	r, err := i.catalog.Get(ctx, action.ID)
 	if err != nil {
 		return err
@@ -180,6 +184,10 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 	}
 	files := append([]string(nil), r.Manifest.Files...)
 	sort.Strings(files)
+	var existingFiles []string
+	if existing, ok := byID[r.Manifest.ID]; ok {
+		existingFiles = existing.Files
+	}
 	written := make([]string, 0, len(files))
 	for _, name := range files {
 		data, ok := r.Content.Files[name]
@@ -187,16 +195,21 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 			return fmt.Errorf("resource %s is missing file %s", r.Manifest.ID, name)
 		}
 		rel := filepath.ToSlash(filepath.Join(agentsDir, r.Manifest.Type.Plural(), r.Manifest.ID, filepath.FromSlash(name)))
+		if ignored[rel] {
+			continue
+		}
 		conflict, err := checkWrite(i.root, rel, data, locked, policy)
 		if err != nil {
 			return err
 		}
 		if conflict != nil {
-			result.Conflicts = append(result.Conflicts, *conflict)
+			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
-				// The file stays on disk untouched and must stay tracked so
-				// doctor keeps reporting it and a later apply can still see it.
-				written = append(written, rel)
+				// Keep the file tracked only if it already was; an unmanaged
+				// file stays unmanaged and is never adopted.
+				if contains(existingFiles, rel) {
+					written = append(written, rel)
+				}
 				continue
 			}
 		}
@@ -221,28 +234,74 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 }
 
 // verifyKeep checks the managed files of a resource that is not being
-// reinstalled. A file that disappeared from disk triggers a repair install so
-// `sync` and `update` heal a damaged checkout instead of failing later while
-// refreshing the lockfile.
-func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+// reinstalled. Missing files trigger a repair install; modified files follow
+// the project conflict policy so a sync or update never silently adopts user
+// edits into the lockfile.
+func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, ignored map[string]bool, result *domain.ApplyResult) error {
 	entry, ok := byID[action.ID]
 	if !ok {
 		return nil
 	}
+	repair := false
+	var untracked []string
 	for _, rel := range entry.Files {
 		path, err := fsx.SafePath(i.root, rel)
 		if err != nil {
-			return err
+			return fmt.Errorf("check managed file %s: %w", rel, err)
 		}
-		if _, err := hash.File(path); err != nil {
+		actual, err := hash.File(path)
+		if err != nil {
 			if !errors.Is(err, fs.ErrNotExist) {
 				return fmt.Errorf("check managed file %s: %w", rel, err)
 			}
-			if err := i.install(ctx, domain.PlanAction{Kind: domain.ActionUpgrade, ID: action.ID}, byID, locked, policy, result); err != nil {
-				return fmt.Errorf("repair %s: %w", action.ID, err)
-			}
-			return nil
+			repair = true
+			continue
 		}
+		expected, tracked := locked[rel]
+		if !tracked {
+			// A managed path with no lockfile entry is an unmanaged file as
+			// far as the installer can prove: never adopt its content.
+			switch policy {
+			case domain.ConflictForce:
+				repair = true
+			case domain.ConflictSkip:
+				addConflict(result, domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)})
+				ignored[rel] = true
+				untracked = append(untracked, rel)
+			default:
+				return fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+			}
+			continue
+		}
+		if actual == expected {
+			continue
+		}
+		switch policy {
+		case domain.ConflictFail:
+			return fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+		case domain.ConflictSkip:
+			// Record the conflict so the lockfile refresh preserves the old
+			// hash instead of re-baselining the user's edit.
+			addConflict(result, domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)})
+		default: // backup, force
+			repair = true
+		}
+	}
+	if repair {
+		if err := i.install(ctx, domain.PlanAction{Kind: domain.ActionUpgrade, ID: action.ID}, byID, locked, policy, ignored, result); err != nil {
+			return fmt.Errorf("repair %s: %w", action.ID, err)
+		}
+	}
+	if len(untracked) > 0 {
+		e := byID[action.ID]
+		kept := e.Files[:0]
+		for _, rel := range e.Files {
+			if !contains(untracked, rel) {
+				kept = append(kept, rel)
+			}
+		}
+		e.Files = kept
+		byID[action.ID] = e
 	}
 	return nil
 }
@@ -265,6 +324,16 @@ func writeLockedFile(files *[]domain.LockedFile, path, rel string, locked map[st
 	}
 	*files = append(*files, domain.LockedFile{Path: rel, SHA256: sum})
 	return nil
+}
+
+// addConflict records a conflict once per path and kind.
+func addConflict(result *domain.ApplyResult, c domain.Conflict) {
+	for _, existing := range result.Conflicts {
+		if existing.Path == c.Path && existing.Kind == c.Kind {
+			return
+		}
+	}
+	result.Conflicts = append(result.Conflicts, c)
 }
 
 // skippedPaths returns the paths whose conflict was resolved with skip, so
@@ -290,7 +359,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 			return err
 		}
 		if conflict != nil {
-			result.Conflicts = append(result.Conflicts, *conflict)
+			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
 				continue
 			}
@@ -303,7 +372,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 	return nil
 }
 
-func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, ignored map[string]bool, result *domain.ApplyResult) error {
 	ids := make([]string, 0, len(byID))
 	for id := range byID {
 		ids = append(ids, id)
@@ -409,13 +478,16 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 	}
 	sort.Strings(paths)
 	for _, rel := range paths {
+		if ignored[rel] {
+			continue
+		}
 		data := desired[rel]
 		conflict, err := checkWrite(i.root, rel, data, locked, policy)
 		if err != nil {
 			return err
 		}
 		if conflict != nil {
-			result.Conflicts = append(result.Conflicts, *conflict)
+			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
 				continue
 			}

@@ -188,6 +188,302 @@ func TestApplyKeepSkipPreservesTrackingAndHashes(t *testing.T) {
 	}
 }
 
+func TestApplyKeepModifiedFilePolicies(t *testing.T) {
+	tests := []struct {
+		name           string
+		policy         domain.ConflictPolicy
+		wantErr        error
+		wantResolution string
+		wantBody       string
+		wantBackup     bool
+	}{
+		{name: "fail", policy: domain.ConflictFail, wantErr: domain.ErrManagedFileModified},
+		{name: "skip", policy: domain.ConflictSkip, wantResolution: "skip", wantBody: "user edit"},
+		{name: "backup", policy: domain.ConflictBackup, wantResolution: "backup", wantBody: "# demo", wantBackup: true},
+		{name: "force", policy: domain.ConflictForce, wantResolution: "force", wantBody: "# demo"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+			cfg := testConfig(root, "demo")
+			mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+			skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+			if err := os.WriteFile(skill, []byte("user edit"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg.Conflict = tt.policy
+			lockPath := filepath.Join(root, ".agents/bagent.lock.json")
+			before, err := os.ReadFile(lockPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tt.wantErr)
+				}
+				if body := readText(t, skill); body != "user edit" {
+					t.Fatalf("user file changed on failure: %q", body)
+				}
+				after, readErr := os.ReadFile(lockPath)
+				if readErr != nil {
+					t.Fatal(readErr)
+				}
+				if string(before) != string(after) {
+					t.Fatal("lockfile was rewritten on failure")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Apply: %v", err)
+			}
+			if tt.wantResolution != "" {
+				if len(result.Conflicts) != 1 || result.Conflicts[0].Resolution != tt.wantResolution ||
+					result.Conflicts[0].Path != ".agents/skills/demo/SKILL.md" ||
+					result.Conflicts[0].Kind != domain.ConflictModified {
+					t.Fatalf("conflicts = %+v", result.Conflicts)
+				}
+			}
+			if body := readText(t, skill); body != tt.wantBody {
+				t.Fatalf("body = %q, want %q", body, tt.wantBody)
+			}
+			if tt.wantBackup {
+				if body := readText(t, skill+".bak"); body != "user edit" {
+					t.Fatalf("backup = %q", body)
+				}
+			} else if _, statErr := os.Stat(skill + ".bak"); !os.IsNotExist(statErr) {
+				t.Fatalf("unexpected backup file: %v", statErr)
+			}
+			lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			hashes := map[string]string{}
+			for _, f := range lock.Resources["demo"].Files {
+				hashes[f.Path] = f.SHA256
+			}
+			got, ok := hashes[".agents/skills/demo/SKILL.md"]
+			if !ok {
+				t.Fatalf("lockfile lost the managed file: %+v", hashes)
+			}
+			want := hash.Bytes([]byte(tt.wantBody))
+			if tt.policy == domain.ConflictSkip {
+				want = hash.Bytes([]byte("# demo"))
+			}
+			if got != want {
+				t.Fatalf("lock hash = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestApplyKeepModifiedAdapterOutputPolicies(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		policy  domain.ConflictPolicy
+		wantErr error
+	}{
+		{name: "fail", policy: domain.ConflictFail, wantErr: domain.ErrManagedFileModified},
+		{name: "backup", policy: domain.ConflictBackup},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+			cfg := testConfig(root, "demo")
+			mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+			agentsMD := filepath.Join(root, "AGENTS.md")
+			if err := os.WriteFile(agentsMD, []byte("user agents file"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg.Conflict = tt.policy
+			_, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tt.wantErr)
+				}
+				if body := readText(t, agentsMD); body != "user agents file" {
+					t.Fatalf("user file changed on failure: %q", body)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Apply: %v", err)
+			}
+			if body := readText(t, agentsMD); body != "# demo\n" {
+				t.Fatalf("adapter output = %q", body)
+			}
+			if body := readText(t, agentsMD+".bak"); body != "user agents file" {
+				t.Fatalf("backup = %q", body)
+			}
+		})
+	}
+}
+
+func TestApplyKeepUntrackedAdapterOutputSkip(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+
+	// Drop the adapter output from the lockfile, then let the user edit it.
+	lockPath := filepath.Join(root, ".agents/bagent.lock.json")
+	lock, err := manifest.LoadLockfile(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := lock.Resources["demo"]
+	kept := entry.Files[:0]
+	for _, f := range entry.Files {
+		if f.Path != "AGENTS.md" {
+			kept = append(kept, f)
+		}
+	}
+	entry.Files = kept
+	lock.Resources["demo"] = entry
+	if err := manifest.SaveLockfile(lockPath, lock); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("user agents"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg.Conflict = domain.ConflictSkip
+	result := mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+	if len(result.Conflicts) != 1 || result.Conflicts[0].Path != "AGENTS.md" || result.Conflicts[0].Kind != domain.ConflictUnmanaged {
+		t.Fatalf("conflicts = %+v", result.Conflicts)
+	}
+	if body := readText(t, filepath.Join(root, "AGENTS.md")); body != "user agents" {
+		t.Fatalf("adapter output changed: %q", body)
+	}
+	lock, err = manifest.LoadLockfile(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range lock.Resources["demo"].Files {
+		if f.Path == "AGENTS.md" {
+			t.Fatal("untracked adapter output was adopted into the lockfile")
+		}
+	}
+}
+
+func TestApplyKeepUntrackedPresentFilePolicies(t *testing.T) {
+	// fresh installs demo and then drops the canonical file from the
+	// lockfile while leaving it on disk (hand-edited or partial lock).
+	fresh := func(t *testing.T) (*Installer, domain.ProjectConfig, string) {
+		t.Helper()
+		root := t.TempDir()
+		i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+		cfg := testConfig(root, "demo")
+		mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+		lockPath := filepath.Join(root, ".agents/bagent.lock.json")
+		lock, err := manifest.LoadLockfile(lockPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := lock.Resources["demo"]
+		kept := entry.Files[:0]
+		for _, f := range entry.Files {
+			if f.Path != ".agents/skills/demo/SKILL.md" {
+				kept = append(kept, f)
+			}
+		}
+		entry.Files = kept
+		lock.Resources["demo"] = entry
+		if err := manifest.SaveLockfile(lockPath, lock); err != nil {
+			t.Fatal(err)
+		}
+		return i, cfg, root
+	}
+
+	t.Run("fail", func(t *testing.T) {
+		i, cfg, _ := fresh(t)
+		if _, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg); !errors.Is(err, domain.ErrUnmanagedCollision) {
+			t.Fatalf("err = %v, want ErrUnmanagedCollision", err)
+		}
+	})
+
+	t.Run("skip repairs missing sibling without adopting", func(t *testing.T) {
+		i, cfg, root := fresh(t)
+		note := filepath.Join(root, ".agents/skills/demo/refs/note.txt")
+		if err := os.Remove(note); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Conflict = domain.ConflictSkip
+		result := mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+		if len(result.Conflicts) != 1 || result.Conflicts[0].Kind != domain.ConflictUnmanaged {
+			t.Fatalf("conflicts = %+v", result.Conflicts)
+		}
+		if body := readText(t, note); body != "note" {
+			t.Fatalf("missing sibling not repaired: %q", body)
+		}
+		if body := readText(t, filepath.Join(root, ".agents/skills/demo/SKILL.md")); body != "# demo" {
+			t.Fatalf("file changed: %q", body)
+		}
+		lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range lock.Resources["demo"].Files {
+			if f.Path == ".agents/skills/demo/SKILL.md" {
+				t.Fatal("untracked file was adopted into the lockfile")
+			}
+		}
+		entries, err := manifest.LoadInstalled(filepath.Join(root, ".agents/manifest.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if contains(entries[0].Files, ".agents/skills/demo/SKILL.md") {
+			t.Fatalf("untracked file kept in manifest: %+v", entries[0].Files)
+		}
+	})
+
+	t.Run("backup errors", func(t *testing.T) {
+		i, cfg, _ := fresh(t)
+		cfg.Conflict = domain.ConflictBackup
+		if _, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg); !errors.Is(err, domain.ErrUnmanagedCollision) {
+			t.Fatalf("err = %v, want ErrUnmanagedCollision", err)
+		}
+	})
+
+	t.Run("force adopts", func(t *testing.T) {
+		i, cfg, root := fresh(t)
+		skill := filepath.Join(root, ".agents/skills/demo/SKILL.md")
+		if err := os.WriteFile(skill, []byte("user content"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Conflict = domain.ConflictForce
+		mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+		if body := readText(t, skill); body != "# demo" {
+			t.Fatalf("force body = %q", body)
+		}
+		lock, err := manifest.LoadLockfile(filepath.Join(root, ".agents/bagent.lock.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, f := range lock.Resources["demo"].Files {
+			if f.Path == ".agents/skills/demo/SKILL.md" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("force did not adopt the file")
+		}
+	})
+}
+
+func TestApplyRejectsInvalidConflictPolicy(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	cfg.Conflict = "overwrite"
+	_, err := i.Apply(context.Background(), installPlan(domain.ActionKeep, "demo"), cfg)
+	if err == nil || !strings.Contains(err.Error(), "invalid conflict policy") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestApplyKeepFailsOnUnreadableManagedFile(t *testing.T) {
 	root := t.TempDir()
 	i := newInstaller(catalog.NewMemory(testResource("demo")), root, stubAdapter{})
