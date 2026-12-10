@@ -291,6 +291,25 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 	if err != nil || !strings.Contains(out, "rust-backend") || strings.Contains(out, "go-backend") {
 		t.Errorf("profile list search = %q, %v", out, err)
 	}
+	// A bare --search is a valid empty seed, not a parse error.
+	out, err = runCLIAt(t, dir, "profile", "list", "--no-tui", "--search")
+	if err != nil || !strings.Contains(out, "rust-backend") {
+		t.Errorf("profile list bare search = %q, %v", out, err)
+	}
+	// `--search=value` and a plain positional filter the same way.
+	for _, args := range [][]string{
+		{"profile", "list", "--no-tui", "--search=rust"},
+		{"profile", "list", "--no-tui", "rust"},
+	} {
+		out, err = runCLIAt(t, dir, args...)
+		if err != nil || !strings.Contains(out, "rust-backend") || strings.Contains(out, "go-backend") {
+			t.Errorf("%v = %q, %v", args, out, err)
+		}
+	}
+	// Conflicting flag value and positional are ambiguous.
+	if _, err := runCLIAt(t, dir, "profile", "list", "--no-tui", "--search=rust", "go"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
+		t.Errorf("profile list ambiguous: %v", err)
+	}
 }
 
 type fileAdapter struct{}

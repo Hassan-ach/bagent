@@ -16,9 +16,10 @@ func newProfileCommand() *cobra.Command {
 		Short: "Inspect and compose predefined resource profiles",
 	}
 	list := &cobra.Command{
-		Use:   "list",
+		Use:   "list [query]",
 		Short: "List available profiles",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Args:  maxOneQuery,
+		RunE: func(cmd *cobra.Command, args []string) error {
 			pmap, err := loadProfiles(cmd)
 			if err != nil {
 				return err
@@ -28,7 +29,10 @@ func newProfileCommand() *cobra.Command {
 				ids = append(ids, id)
 			}
 			sort.Strings(ids)
-			q := profileListQuery(cmd)
+			q, err := profileListQuery(cmd, args)
+			if err != nil {
+				return err
+			}
 			if pickerEnabled(cmd) {
 				if len(ids) == 0 {
 					out(cmd, "No profiles found.\n")
@@ -96,6 +100,7 @@ func newProfileCommand() *cobra.Command {
 		},
 	}
 	list.Flags().String("search", "", "filter profiles by id or description, or seed the interactive picker")
+	list.Flags().Lookup("search").NoOptDefVal = searchNoValue
 	list.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
 	show.Flags().Bool("full", false, "list the full_resources extras")
 	compose.Flags().Bool("full", false, "include full_resources extras")

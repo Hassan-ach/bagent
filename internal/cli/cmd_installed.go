@@ -64,7 +64,7 @@ func newRemoveCommand() *cobra.Command {
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-tui", false, "disable the interactive picker when no ID is given")
 	cmd.Flags().String("search", "", "seed the picker filter (use --search=value; cannot be combined with IDs)")
-	cmd.Flags().Lookup("search").NoOptDefVal = " "
+	cmd.Flags().Lookup("search").NoOptDefVal = searchNoValue
 	return cmd
 }
 
@@ -186,7 +186,7 @@ func newListCommand() *cobra.Command {
 	cmd.Flags().String("type", "", "filter by resource type")
 	cmd.Flags().String("category", "", "filter by category")
 	cmd.Flags().String("search", "", "filter by text (id, type, category); --search=text and --search text are equivalent")
-	cmd.Flags().Lookup("search").NoOptDefVal = " "
+	cmd.Flags().Lookup("search").NoOptDefVal = searchNoValue
 	cmd.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
 	return cmd
 }

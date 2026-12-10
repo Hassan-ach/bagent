@@ -16,18 +16,15 @@ import (
 const (
 	pickerPrompt   = "search> "
 	pickerControls = "type to filter · ↑/↓ scroll · enter select · esc cancel"
+	// searchNoValue is the NoOptDefVal sentinel for a bare --search.
+	searchNoValue = " "
 )
 
-// profileListQuery returns the table-filter or picker seed query for profile list.
-func profileListQuery(cmd *cobra.Command) string {
-	q, searchOn := searchFlag(cmd)
-	if searchOn {
-		return q
-	}
-	if !pickerEnabled(cmd) {
-		return strings.TrimSpace(stringFlag(cmd, "search"))
-	}
-	return ""
+// profileListQuery returns the table-filter or picker seed query for profile
+// list, accepting both `--search value` and a bare positional query.
+func profileListQuery(cmd *cobra.Command, args []string) (string, error) {
+	q, _, err := searchQuery(cmd, args)
+	return q, err
 }
 
 // searchFlag reports whether --search was provided and returns its query.

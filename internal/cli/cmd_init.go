@@ -150,18 +150,31 @@ func newInitCommand() *cobra.Command {
 				out(cmd, "Baseline: %d resource(s) %s\n", len(baseline.Resources), enabledWord(includeBaseline))
 				ids = appendUnique(ids, planned...)
 			}
-			if excluded := stringSliceFlag(cmd, "exclude"); len(excluded) > 0 {
+			if excluded := appendUnique(nil, stringSliceFlag(cmd, "exclude")...); len(excluded) > 0 {
 				drop := map[string]bool{}
 				for _, id := range excluded {
 					drop[id] = true
 				}
+				matched := map[string]bool{}
 				kept := make([]string, 0, len(ids))
 				for _, id := range ids {
-					if !drop[id] {
-						kept = append(kept, id)
+					if drop[id] {
+						matched[id] = true
+						continue
+					}
+					kept = append(kept, id)
+				}
+				var applied []string
+				for _, id := range excluded {
+					if matched[id] {
+						applied = append(applied, id)
+					} else {
+						out(cmd, "Warning: excluded resource %s is not part of the selection\n", id)
 					}
 				}
-				out(cmd, "Excluded: %s\n", strings.Join(excluded, ", "))
+				if len(applied) > 0 {
+					out(cmd, "Excluded: %s\n", strings.Join(applied, ", "))
+				}
 				ids = kept
 			}
 			if !boolFlag(cmd, "no-detect") {

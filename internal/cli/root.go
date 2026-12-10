@@ -30,6 +30,8 @@ const (
 type appKey struct{}
 
 // NewRootCommand builds the CLI tree. Adapters are injected by the binary.
+// Completion-command customization happens in RunWithInput, after the output
+// writer is attached.
 func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root := &cobra.Command{
 		Use:           AppName,
@@ -95,8 +97,36 @@ func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adap
 	cmd.SetIn(stdin)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
+	configureCompletion(cmd)
 	cmd.SetArgs(args)
 	return cmd.Execute()
+}
+
+// configureCompletion makes an unknown shell a real error instead of help
+// with exit 0. It must run after the command's output writer is set, because
+// cobra captures that writer when it builds the completion subcommands.
+func configureCompletion(root *cobra.Command) {
+	root.InitDefaultCompletionCmd()
+	for _, c := range root.Commands() {
+		if c.Name() != "completion" {
+			continue
+		}
+		c.Args = cobra.MaximumNArgs(1)
+		runE := c.RunE
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				if args[0] == "help" {
+					return cmd.Help()
+				}
+				return fmt.Errorf("unknown shell %q: use bash, zsh, fish or powershell", args[0])
+			}
+			if runE != nil {
+				return runE(cmd, args)
+			}
+			return cmd.Help()
+		}
+		return
+	}
 }
 
 func currentApp(cmd *cobra.Command) (*app.App, error) {

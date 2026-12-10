@@ -1112,3 +1112,41 @@ func TestCatalogWriterMayCreateCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestInitWarnsOnUnmatchedExclude(t *testing.T) {
+	t.Run("unmatched", func(t *testing.T) {
+		dir := t.TempDir()
+		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+		out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--exclude", "not-selected", "--exclude", "not-selected", "--harness", "stub", "--yes", "--no-detect")
+		if err != nil || strings.Count(out, "Warning: excluded resource not-selected") != 1 {
+			t.Fatalf("exclude warning: %q, %v", out, err)
+		}
+	})
+	t.Run("matched", func(t *testing.T) {
+		dir := t.TempDir()
+		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+		writeCatalogResource(t, dir, "general", "beta", domain.TypeSkill)
+		out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "beta", "--exclude", "alpha", "--harness", "stub", "--yes", "--no-detect")
+		if err != nil || strings.Contains(out, "Warning: excluded") || !strings.Contains(out, "Excluded: alpha") {
+			t.Fatalf("matched exclude: %q, %v", out, err)
+		}
+	})
+}
+
+func TestCompletionUnknownShellFails(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := runCLI(t, dir, "completion", "tcsh"); err == nil || !strings.Contains(err.Error(), "unknown shell") {
+		t.Fatalf("completion tcsh err = %v", err)
+	}
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		if out, err := runCLI(t, dir, "completion", shell); err != nil || len(out) == 0 {
+			t.Fatalf("completion %s: len=%d, %v", shell, len(out), err)
+		}
+	}
+	if out, err := runCLI(t, dir, "completion"); err != nil || !strings.Contains(out, "Usage") {
+		t.Fatalf("bare completion: %q, %v", out, err)
+	}
+	if _, err := runCLI(t, dir, "completion", "help"); err != nil {
+		t.Fatalf("completion help: %v", err)
+	}
+}
