@@ -213,12 +213,55 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 		t.Errorf("browse search by category = %q, %v", out, err)
 	}
 
+	// `--search value` (space form) must filter too, not be ignored.
+	out, err = runCLIAt(t, dir, "browse", "--search", "beta")
+	if err != nil || !strings.Contains(out, "beta") || strings.Contains(out, "alpha") || strings.Contains(out, "gamma") {
+		t.Errorf("browse search space form = %q, %v", out, err)
+	}
+
+	// A bare positional query filters as well.
+	out, err = runCLIAt(t, dir, "browse", "beta")
+	if err != nil || !strings.Contains(out, "beta") || strings.Contains(out, "alpha") {
+		t.Errorf("browse positional = %q, %v", out, err)
+	}
+	// Mixing both forms with different values is ambiguous.
+	if _, err := runCLIAt(t, dir, "browse", "--search=beta", "alpha"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
+		t.Errorf("ambiguous browse search: %v", err)
+	}
+	// An empty or case-equivalent positional is not ambiguous.
+	if out, err := runCLIAt(t, dir, "browse", "--search=beta", ""); err != nil || !strings.Contains(out, "beta") {
+		t.Errorf("empty positional = %q, %v", out, err)
+	}
+	if out, err := runCLIAt(t, dir, "browse", "--search=beta", "BETA"); err != nil || !strings.Contains(out, "beta") {
+		t.Errorf("case-equivalent positional = %q, %v", out, err)
+	}
+	// A bare --search stays valid (sentinel) and must not error.
+	out, err = runCLIAt(t, dir, "browse", "--search", "--no-tui")
+	if err != nil || !strings.Contains(out, "alpha") || !strings.Contains(out, "beta") || !strings.Contains(out, "gamma") {
+		t.Errorf("browse bare --search = %q, %v", out, err)
+	}
+	// A multi-token query without quotes gets a clear error.
+	if _, err := runCLIAt(t, dir, "browse", "--search", "a", "b"); err == nil || !strings.Contains(err.Error(), "quoted") {
+		t.Errorf("multi-word search: %v", err)
+	}
+
 	if _, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "gamma", "--harness", "stub", "--yes", "--no-detect"); err != nil {
 		t.Fatal(err)
 	}
 	out, err = runCLIAt(t, dir, "list", "--search=gamma")
 	if err != nil || !strings.Contains(out, "gamma") || strings.Contains(out, "alpha") {
 		t.Errorf("list search = %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, dir, "list", "--search", "gamma")
+	if err != nil || !strings.Contains(out, "gamma") || strings.Contains(out, "alpha") {
+		t.Errorf("list search space form = %q, %v", out, err)
+	}
+	// --search cannot be combined with explicit IDs on add/remove.
+	if _, err := runCLIAt(t, dir, "add", "--search", "alpha", "--yes"); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Errorf("add search+id: %v", err)
+	}
+	if _, err := runCLIAt(t, dir, "remove", "--search", "gamma", "--yes"); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Errorf("remove search+id: %v", err)
 	}
 
 	profiles := filepath.Join(dir, "catalog", "profiles")

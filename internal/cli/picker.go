@@ -43,6 +43,34 @@ func searchFlag(cmd *cobra.Command) (string, bool) {
 	return q, true
 }
 
+// searchQuery combines --search with an optional positional query. pflag
+// leaves the value of an optional-value flag (`--search value`) as a
+// positional argument, so the positional fills in when the flag has no value.
+// Both forms with different values is ambiguous and rejected.
+func searchQuery(cmd *cobra.Command, args []string) (string, bool, error) {
+	q, searchOn := searchFlag(cmd)
+	if len(args) == 0 {
+		return q, searchOn, nil
+	}
+	arg := strings.TrimSpace(args[0])
+	if arg == "" {
+		return q, searchOn, nil
+	}
+	if q != "" && !strings.EqualFold(q, arg) {
+		return "", false, fmt.Errorf("ambiguous search: --search %q and argument %q", q, arg)
+	}
+	return arg, searchOn, nil
+}
+
+// maxOneQuery caps positional arguments for commands whose only positional
+// meaning is a search query.
+func maxOneQuery(cmd *cobra.Command, args []string) error {
+	if len(args) > 1 {
+		return fmt.Errorf("multi-word search must be quoted: %q", strings.Join(args, " "))
+	}
+	return nil
+}
+
 // pickerEnabled reports whether a command should open the interactive picker
 // instead of printing text. Non-terminals, --json, and --no-tui keep the plain
 // output so scripts and tests never block.

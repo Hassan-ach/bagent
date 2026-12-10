@@ -20,6 +20,9 @@ func newRemoveCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if len(ids) > 0 && cmd.Flags().Changed("search") {
+				return fmt.Errorf("pass resource IDs or --search, not both (use --search=value to seed the picker)")
+			}
 			cfg, err := loadConfig(a)
 			if err != nil {
 				return err
@@ -60,7 +63,7 @@ func newRemoveCommand() *cobra.Command {
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-tui", false, "disable the interactive picker when no ID is given")
-	cmd.Flags().String("search", "", "seed the picker filter (omit value to just open picker)")
+	cmd.Flags().String("search", "", "seed the picker filter (use --search=value; cannot be combined with IDs)")
 	cmd.Flags().Lookup("search").NoOptDefVal = " "
 	return cmd
 }
@@ -110,9 +113,10 @@ func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids 
 
 func newListCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "list",
+		Use:   "list [query]",
 		Short: "List installed resources",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Args:  maxOneQuery,
+		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := currentApp(cmd)
 			if err != nil {
 				return err
@@ -122,7 +126,10 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 			rows := installedRows(cmd.Context(), a, cmd, installed)
-			q, searchOn := searchFlag(cmd)
+			q, searchOn, err := searchQuery(cmd, args)
+			if err != nil {
+				return err
+			}
 			if searchOn && pickerEnabled(cmd) {
 				if len(rows) == 0 {
 					out(cmd, "No resources installed.\n")
@@ -169,7 +176,7 @@ func newListCommand() *cobra.Command {
 	}
 	cmd.Flags().String("type", "", "filter by resource type")
 	cmd.Flags().String("category", "", "filter by category")
-	cmd.Flags().String("search", "", "filter by text (id, type, category); omit value to open the interactive picker")
+	cmd.Flags().String("search", "", "filter by text (id, type, category); --search=text and --search text are equivalent")
 	cmd.Flags().Lookup("search").NoOptDefVal = " "
 	cmd.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
 	return cmd

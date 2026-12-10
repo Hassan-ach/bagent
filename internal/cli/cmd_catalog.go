@@ -20,6 +20,9 @@ func newAddCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if len(ids) > 0 && cmd.Flags().Changed("search") {
+				return fmt.Errorf("pass resource IDs or --search, not both (use --search=value to seed the picker)")
+			}
 			useTUIConfirm := false
 			if len(ids) == 0 {
 				if !pickerEnabled(cmd) {
@@ -55,16 +58,17 @@ func newAddCommand() *cobra.Command {
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-tui", false, "disable the interactive picker when no ID is given")
-	cmd.Flags().String("search", "", "seed the picker filter (omit value to just open picker)")
+	cmd.Flags().String("search", "", "seed the picker filter (use --search=value; cannot be combined with IDs)")
 	cmd.Flags().Lookup("search").NoOptDefVal = " "
 	return cmd
 }
 
 func newBrowseCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "browse",
+		Use:   "browse [query]",
 		Short: "Browse the catalog by category and type",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Args:  maxOneQuery,
+		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := currentApp(cmd)
 			if err != nil {
 				return err
@@ -83,7 +87,10 @@ func newBrowseCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			q, searchOn := searchFlag(cmd)
+			q, searchOn, err := searchQuery(cmd, args)
+			if err != nil {
+				return err
+			}
 			if searchOn && pickerEnabled(cmd) {
 				if len(resources) == 0 {
 					out(cmd, "Catalog is empty.\n")
@@ -135,7 +142,7 @@ func newBrowseCommand() *cobra.Command {
 	}
 	cmd.Flags().String("type", "", "filter by resource type")
 	cmd.Flags().String("category", "", "filter by category")
-	cmd.Flags().String("search", "", "filter by text (id, name, description, tags); omit value to open the interactive picker")
+	cmd.Flags().String("search", "", "filter by text (id, name, description, tags); --search=text and --search text are equivalent")
 	cmd.Flags().Lookup("search").NoOptDefVal = " "
 	cmd.Flags().Bool("no-tui", false, "print the grouped list instead of opening the interactive picker")
 	return cmd
