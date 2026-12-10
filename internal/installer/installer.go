@@ -189,6 +189,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		existingFiles = existing.Files
 	}
 	written := make([]string, 0, len(files))
+	wrote := false
 	for _, name := range files {
 		data, ok := r.Content.Files[name]
 		if !ok {
@@ -213,9 +214,22 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 				continue
 			}
 		}
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
+			return err
+		}
+		if current, readErr := os.ReadFile(path); readErr == nil {
+			if string(current) == string(data) {
+				written = append(written, rel)
+				continue
+			}
+		} else if !errors.Is(readErr, fs.ErrNotExist) {
+			return readErr
+		}
 		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
 			return err
 		}
+		wrote = true
 		// Register the file as managed for this apply so adapter rendering in
 		// the same run can write to the same path without being mistaken for
 		// an unmanaged collision.
@@ -225,6 +239,9 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 	direct := true
 	if existing, ok := byID[r.Manifest.ID]; ok {
 		direct = existing.Direct
+	}
+	if wrote {
+		result.Changed++
 	}
 	byID[r.Manifest.ID] = domain.InstalledEntry{
 		ID: r.Manifest.ID, Version: r.Manifest.Version, Checksum: r.Origin.Checksum,
@@ -353,6 +370,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 	if !ok {
 		return nil
 	}
+	removed := false
 	for _, rel := range entry.Files {
 		conflict, err := checkRemove(i.root, rel, locked, policy)
 		if err != nil {
@@ -367,8 +385,12 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 		if err := fsx.Remove(i.root, rel); err != nil {
 			return err
 		}
+		removed = true
 	}
 	delete(byID, id)
+	if removed {
+		result.Changed++
+	}
 	return nil
 }
 
@@ -492,8 +514,19 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 				continue
 			}
 		}
-		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
 			return err
+		}
+		current, readErr := os.ReadFile(path)
+		if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
+			return readErr
+		}
+		if readErr != nil || string(current) != string(data) {
+			if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
+				return err
+			}
+			result.Rendered++
 		}
 		for id := range producers[rel] {
 			e := byID[id]

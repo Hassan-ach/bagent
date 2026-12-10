@@ -552,7 +552,8 @@ func TestInitDetection(t *testing.T) {
 func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
-	if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "stub", "--yes", "--no-detect"); err != nil {
+	writeCatalogResource(t, dir, "general", "beta", domain.TypeSkill)
+	if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "beta", "--harness", "stub", "--no-agents-md", "--yes", "--no-detect"); err != nil {
 		t.Fatalf("init: %q, %v", out, err)
 	}
 
@@ -561,7 +562,7 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("update preview: %q, %v", out, err)
 	}
 	out, err = runCLIAt(t, dir, "update", "--yes")
-	if err != nil || !strings.Contains(out, "Updated") {
+	if err != nil || !strings.Contains(out, "Updated 0 resource(s)") || !strings.Contains(out, "No files changed") {
 		t.Fatalf("update --yes: %q, %v", out, err)
 	}
 	out, err = runCLIAt(t, dir, "update", "alpha")
@@ -578,8 +579,75 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("sync preview: %q, %v", out, err)
 	}
 	out, err = runCLIAt(t, dir, "sync", "--yes")
-	if err != nil || !strings.Contains(out, "Synchronized") {
+	if err != nil || !strings.Contains(out, "Synchronized 0 resource(s)") || !strings.Contains(out, "No files changed") {
 		t.Fatalf("sync --yes: %q, %v", out, err)
+	}
+
+	// A missing managed file is repaired and counted as one changed resource.
+	managed := filepath.Join(dir, ".agents", "skills", "alpha", "SKILL.md")
+	if err := os.Remove(managed); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "sync", "--yes")
+	if err != nil || !strings.Contains(out, "Synchronized 1 resource(s)") || strings.Contains(out, "No files changed") {
+		t.Fatalf("sync repair: %q, %v", out, err)
+	}
+	if _, statErr := os.Stat(managed); statErr != nil {
+		t.Fatalf("managed file not restored: %v", statErr)
+	}
+
+	// Bumping one of two catalog resources and updating only that id must
+	// report one change, not the number of tracked resources.
+	manifestPath := filepath.Join(dir, "catalog", "general", "skills", "alpha", "manifest.yaml")
+	data, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bumped := strings.Replace(string(data), "version: 0.1.0", "version: 0.2.0", 1)
+	if bumped == string(data) {
+		t.Fatal("fixture version not found")
+	}
+	if err := os.WriteFile(manifestPath, []byte(bumped), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A real catalog update changes content as well, otherwise no file is
+	// written and the apply is (correctly) a no-op.
+	skillPath := filepath.Join(dir, "catalog", "general", "skills", "alpha", "SKILL.md")
+	skillData, err := os.ReadFile(skillPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(skillPath, append(skillData, []byte("\n<!-- v2 -->\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "update", "alpha", "--yes")
+	if err != nil || !strings.Contains(out, "Updated 1 resource(s)") {
+		t.Fatalf("update alpha bump: %q, %v", out, err)
+	}
+	if strings.Contains(out, "No files changed") {
+		t.Fatalf("update alpha bump claimed nothing changed: %q", out)
+	}
+
+	// Adapter-only changes (a new harness) are reported instead of
+	// "Nothing changed."
+	cfgPath := filepath.Join(dir, ".agents", "config.yaml")
+	cfgData, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfgText := strings.Replace(string(cfgData), "harnesses:\n    - stub", "harnesses:\n    - stub\n    - agentsmd", 1)
+	if cfgText == string(cfgData) {
+		t.Fatalf("harnesses section not found:\n%s", cfgData)
+	}
+	if err := os.WriteFile(cfgPath, []byte(cfgText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "sync", "--yes")
+	if err != nil || strings.Contains(out, "No files changed") || !strings.Contains(out, "harness file(s) updated") {
+		t.Fatalf("adapter-only sync: %q, %v", out, err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "AGENTS.md")); statErr != nil {
+		t.Fatalf("harness output missing: %v", statErr)
 	}
 }
 

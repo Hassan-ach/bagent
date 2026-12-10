@@ -13,6 +13,11 @@ type ApplyResult struct {
 	Installed []InstalledEntry
 	Conflicts []Conflict
 	Unmanaged []string
+	// Changed counts resources whose managed files were actually written or
+	// removed during this apply.
+	Changed int
+	// Rendered counts harness projection files whose content changed.
+	Rendered int
 }
 
 // InstalledEntry records an installed resource and its exact state.

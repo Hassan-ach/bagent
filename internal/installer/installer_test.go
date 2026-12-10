@@ -71,6 +71,9 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	if len(result.Installed) != 1 || result.Installed[0].ID != "demo" {
 		t.Fatalf("installed = %+v", result.Installed)
 	}
+	if result.Changed != 1 || result.Rendered != 1 {
+		t.Fatalf("changed/rendered = %d/%d, want 1/1", result.Changed, result.Rendered)
+	}
 	for _, rel := range []string{
 		".agents/skills/demo/SKILL.md",
 		".agents/skills/demo/refs/note.txt",
@@ -86,6 +89,15 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	body, err := os.ReadFile(filepath.Join(root, ".agents/skills/demo/SKILL.md"))
 	if err != nil || string(body) != "# demo" {
 		t.Fatalf("body = %q, %v", body, err)
+	}
+
+	// Re-applying the identical plan is a no-op, including harness output.
+	again, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Changed != 0 || again.Rendered != 0 {
+		t.Fatalf("changed/rendered on no-op = %d/%d", again.Changed, again.Rendered)
 	}
 }
 

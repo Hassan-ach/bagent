@@ -65,6 +65,9 @@ func TestApplyKeepRepairsMissingManagedFile(t *testing.T) {
 	if len(result.Conflicts) != 0 {
 		t.Fatalf("conflicts = %+v", result.Conflicts)
 	}
+	if result.Changed != 1 {
+		t.Fatalf("changed = %d, want 1", result.Changed)
+	}
 	if body := readText(t, skill); body != "# demo" {
 		t.Fatalf("repaired body = %q", body)
 	}
@@ -159,6 +162,9 @@ func TestApplyKeepSkipPreservesTrackingAndHashes(t *testing.T) {
 	if len(result.Conflicts) == 0 {
 		t.Fatal("expected a skip conflict")
 	}
+	if result.Changed != 1 {
+		t.Fatalf("changed = %d, want 1 (missing sibling repaired)", result.Changed)
+	}
 	if body := readText(t, skill); body != "user edit" {
 		t.Fatalf("user file was overwritten: %q", body)
 	}
@@ -237,6 +243,13 @@ func TestApplyKeepModifiedFilePolicies(t *testing.T) {
 			}
 			if err != nil {
 				t.Fatalf("Apply: %v", err)
+			}
+			wantChanged := 1
+			if tt.policy == domain.ConflictSkip {
+				wantChanged = 0
+			}
+			if result.Changed != wantChanged {
+				t.Fatalf("changed = %d, want %d", result.Changed, wantChanged)
 			}
 			if tt.wantResolution != "" {
 				if len(result.Conflicts) != 1 || result.Conflicts[0].Resolution != tt.wantResolution ||
@@ -565,6 +578,9 @@ func TestApplyRemoveAction(t *testing.T) {
 	if len(result.Installed) != 0 {
 		t.Fatalf("installed after remove = %+v", result.Installed)
 	}
+	if result.Changed != 1 {
+		t.Fatalf("changed = %d, want 1", result.Changed)
+	}
 	if _, err := os.Stat(skill); !os.IsNotExist(err) {
 		t.Fatalf("SKILL.md still exists: %v", err)
 	}
@@ -637,6 +653,11 @@ func TestApplyRemoveModifiedFilePolicies(t *testing.T) {
 			}
 			if got := result.Conflicts[0].Resolution; got != tt.wantResolution {
 				t.Fatalf("resolution = %q, want %q", got, tt.wantResolution)
+			}
+			// One of the two managed files is still removed even when the
+			// other one is skipped.
+			if result.Changed != 1 {
+				t.Fatalf("changed = %d, want 1", result.Changed)
 			}
 			_, statErr := os.Stat(skill)
 			if tt.wantKept && statErr != nil {
@@ -715,6 +736,9 @@ func TestApplyKeepActionWritesNothing(t *testing.T) {
 	if len(result.Installed) != 0 {
 		t.Fatalf("installed = %+v", result.Installed)
 	}
+	if result.Changed != 0 {
+		t.Fatalf("changed = %d, want 0", result.Changed)
+	}
 	if _, err := os.Stat(filepath.Join(root, ".agents/skills/demo")); !os.IsNotExist(err) {
 		t.Fatalf("keep must not write resource files: %v", err)
 	}
@@ -749,6 +773,13 @@ func TestApplyConflictPoliciesOnModifiedManagedFile(t *testing.T) {
 			result, err := i.Apply(context.Background(), domain.InstallPlan{
 				Actions: []domain.PlanAction{{Kind: domain.ActionUpgrade, ID: "demo"}},
 			}, cfg)
+			wantChanged := 1
+			if tt.policy == domain.ConflictSkip {
+				wantChanged = 0 // nothing was written
+			}
+			if tt.wantErr == nil && result.Changed != wantChanged {
+				t.Fatalf("changed = %d, want %d", result.Changed, wantChanged)
+			}
 			if tt.wantErr != nil {
 				if !errors.Is(err, tt.wantErr) {
 					t.Fatalf("err = %v, want %v", err, tt.wantErr)
