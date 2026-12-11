@@ -216,7 +216,6 @@ func detectPackageJSON(dir string) (Recommendation, bool, error) {
 	}, true, nil
 }
 
-// markers returns the present names in a stable order.
 func markers(files map[string]bool, names ...string) []string {
 	out := make([]string, 0, len(names))
 	for _, name := range names {
@@ -232,7 +231,6 @@ func copyIDs(ids []string) []string {
 	return append([]string(nil), ids...)
 }
 
-// Summarize renders recommendations as a short, deterministic list.
 func Summarize(recs []Recommendation) string {
 	if len(recs) == 0 {
 		return "No recommendations."
