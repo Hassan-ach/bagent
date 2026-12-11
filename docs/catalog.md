@@ -8,7 +8,7 @@ Resources are grouped by **category** (language, engineering, contexts, etc.), t
 
 ```text
 catalog/
-  baseline.yaml          # default resource IDs for every init
+  baseline.yaml          # default resource IDs for facet-based and interactive init
   facets.yaml            # language/strategy → resource ID lists
   profiles/              # optional profile YAML (or use --profiles-dir)
   licenses/              # vendored framework licenses (see licenses/README.md)

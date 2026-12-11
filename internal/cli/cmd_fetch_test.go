@@ -159,6 +159,9 @@ func TestFetchCommandProjectInstall(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(projectDir, ".agents", "fetched")); err != nil {
 		t.Fatalf("project-local fetched catalog missing: %v", err)
 	}
+	if !strings.Contains(out, ".agents/fetched") {
+		t.Fatalf("import destination not shown: %q", out)
+	}
 	verifyFetchedProject(t, projectDir, catalogDir, []string{"foo", "reviewer"}, nil)
 	agentsMD, err := os.ReadFile(filepath.Join(projectDir, "AGENTS.md"))
 	if err != nil || !strings.Contains(string(agentsMD), "foo") {
@@ -293,6 +296,9 @@ func TestFetchCommandProjectInstallWithExistingResources(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(projectDir, ".agents", "fetched")); err != nil {
 		t.Fatalf("project-local fetched catalog missing: %v", err)
+	}
+	if !strings.Contains(out, ".agents/fetched") {
+		t.Fatalf("import destination not shown: %q", out)
 	}
 	verifyFetchedProject(t, projectDir, catalogDir, []string{"foo", "reviewer"}, []string{"existing"})
 }
