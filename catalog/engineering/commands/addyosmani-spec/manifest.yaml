@@ -1,0 +1,13 @@
+id: addyosmani-spec
+name: spec
+version: 0.1.0
+type: command
+category: engineering
+description: Start spec-driven development — write a structured specification before
+  writing code
+tags:
+- addyosmani
+- command
+- framework
+files:
+- spec.md

@@ -1,0 +1,13 @@
+id: addyosmani-plan
+name: plan
+version: 0.1.0
+type: command
+category: engineering
+description: Break work into small verifiable tasks with acceptance criteria and dependency
+  ordering
+tags:
+- addyosmani
+- command
+- framework
+files:
+- plan.md

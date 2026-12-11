@@ -1,0 +1,13 @@
+id: mattpocock-writing-shape
+name: writing-shape
+version: 0.1.0
+type: skill
+category: engineering
+description: 'Writing, exploit: shape raw material into an article, paragraph by paragraph.'
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

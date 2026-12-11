@@ -1,0 +1,15 @@
+id: pstack-arena
+name: arena
+version: 0.1.0
+type: skill
+category: engineering
+description: Spawn N parallel candidates at the same task, pick a base, graft the
+  strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in
+  the arena', or when one attempt at a non-trivial artifact would lock in the wrong
+  shape.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

@@ -1,0 +1,18 @@
+id: pstack-architect
+name: architect
+version: 0.1.0
+type: skill
+category: engineering
+description: Sketch types, signatures, and module structure before code, then stay
+  in the loop while implementation fills in. Use for /architect, 'architect this',
+  'design this', or non-trivial work where jumping to code would lock in the wrong
+  shape.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- references/design-red-flags.md
+- references/rationale-template.md
+- references/runner-prompt.md

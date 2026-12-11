@@ -11,7 +11,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
-// Conventional top-level trees found in agent configuration repositories.
 const (
 	SkillsDir       = "skills"
 	AgentsDir       = "agents"

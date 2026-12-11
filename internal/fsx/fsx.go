@@ -75,13 +75,11 @@ func WriteFile(root, rel string, data []byte, mode fs.FileMode) error {
 	return nil
 }
 
-// Exists reports whether path exists.
 func Exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// Remove deletes root/rel after applying the same path guard.
 func Remove(root, rel string) error {
 	path, err := SafePath(root, rel)
 	if err != nil {

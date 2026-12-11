@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"context"
-	"fmt"
 	"sort"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
@@ -32,7 +31,7 @@ func (m *Multi) Get(ctx context.Context, id string) (domain.Resource, error) {
 			return r, nil
 		}
 	}
-	return domain.Resource{}, fmt.Errorf("%w: %s", domain.ErrNotFound, id)
+	return domain.Resource{}, domain.ErrResourceNotFound(id)
 }
 
 // GetVersion returns a resource whose version satisfies constraint.

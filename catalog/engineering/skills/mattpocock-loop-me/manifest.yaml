@@ -1,0 +1,13 @@
+id: mattpocock-loop-me
+name: loop-me
+version: 0.1.0
+type: skill
+category: engineering
+description: Grill me about specs for the workflows I want to build, within this workspace.
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

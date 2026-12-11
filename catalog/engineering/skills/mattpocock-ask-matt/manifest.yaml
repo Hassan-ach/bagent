@@ -1,0 +1,16 @@
+id: mattpocock-ask-matt
+name: ask-matt
+version: 0.1.0
+type: skill
+category: engineering
+description: Ask which skill or flow fits your situation. A router over the skills
+  in this repo.
+tags:
+- engineering
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- PHASE-BOUNDARIES.md
+- agents/openai.yaml

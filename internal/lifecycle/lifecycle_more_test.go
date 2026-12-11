@@ -2,12 +2,13 @@ package lifecycle
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
 func TestUpdatePlanExplicitIDFilterMore(t *testing.T) {
@@ -20,7 +21,7 @@ func TestUpdatePlanExplicitIDFilterMore(t *testing.T) {
 		"b": {ID: "b", Version: "0.1.0"},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(resource("a", "0.1.0"), resource("b", "0.1.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0"), resource("b", "0.1.0")), noopInstaller{}, root)
 	plan, err := m.UpdatePlan(context.Background(), []string{"b"})
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +38,7 @@ func TestUpdatePlanNotLockedMore(t *testing.T) {
 	root := t.TempDir()
 	cfg := domain.ProjectConfig{Version: 1, Resources: []domain.SelectedResource{{ID: "a", Direct: true}}}
 	writeState(t, root, cfg, domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{}})
-	m := New(catalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
 	plan, err := m.UpdatePlan(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +55,7 @@ func TestUpdatePlanDowngradeMore(t *testing.T) {
 		"a": {ID: "a", Version: "0.3.0"},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
 	plan, err := m.UpdatePlan(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +72,7 @@ func TestUpdatePlanCatalogErrorMore(t *testing.T) {
 	root := t.TempDir()
 	cfg := domain.ProjectConfig{Version: 1, Resources: []domain.SelectedResource{{ID: "missing", Direct: true}}}
 	writeState(t, root, cfg, domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{}})
-	m := New(catalog.NewMemory(), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(), noopInstaller{}, root)
 	if _, err := m.UpdatePlan(context.Background(), nil); err == nil {
 		t.Fatal("expected catalog error")
 	}
@@ -84,7 +85,7 @@ func TestSyncPlanVersionSkewMore(t *testing.T) {
 		"a": {ID: "a", Version: "0.1.0"},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(resource("a", "0.2.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.2.0")), noopInstaller{}, root)
 	plan, err := m.SyncPlan(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -102,7 +103,7 @@ func TestSyncPlanCatalogErrorMore(t *testing.T) {
 	root := t.TempDir()
 	cfg := domain.ProjectConfig{Version: 1, Resources: []domain.SelectedResource{{ID: "missing", Direct: true}}}
 	writeState(t, root, cfg, domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{}})
-	m := New(catalog.NewMemory(), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(), noopInstaller{}, root)
 	if _, err := m.SyncPlan(context.Background()); err == nil {
 		t.Fatal("expected catalog error")
 	}
@@ -112,7 +113,7 @@ func TestDoctorMissingAdapterMore(t *testing.T) {
 	root := t.TempDir()
 	cfg := domain.ProjectConfig{Version: 1, Harnesses: []string{"opencode", "claude"}}
 	writeState(t, root, cfg, domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{}})
-	m := New(catalog.NewMemory(), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(), noopInstaller{}, root)
 	m.SetAdapters([]string{"opencode"})
 	issues, err := m.Doctor(context.Background(), []string{"opencode", "claude"})
 	if err != nil {
@@ -148,7 +149,7 @@ func TestDoctorSortsIssuesMore(t *testing.T) {
 		"c": {ID: "c", Version: "0.1.0", Files: []domain.LockedFile{{Path: ".agents/skills/c/missing.md", SHA256: "expected"}}},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(), noopInstaller{}, root)
 	m.SetAdapters([]string{"opencode"})
 	issues, err := m.Doctor(context.Background(), []string{"opencode", "claude"})
 	if err != nil {
@@ -176,7 +177,7 @@ func TestDoctorSortsIssuesMore(t *testing.T) {
 }
 
 func TestDoctorLoadErrorMore(t *testing.T) {
-	m := New(catalog.NewMemory(), noopInstaller{}, t.TempDir())
+	m := New(testcatalog.NewMemory(), noopInstaller{}, t.TempDir())
 	if _, err := m.Doctor(context.Background(), nil); err == nil {
 		t.Fatal("expected load error")
 	}
@@ -215,11 +216,42 @@ func TestRootedPathsMore(t *testing.T) {
 }
 
 func TestLoadErrorsMore(t *testing.T) {
-	m := New(catalog.NewMemory(), noopInstaller{}, t.TempDir())
+	m := New(testcatalog.NewMemory(), noopInstaller{}, t.TempDir())
 	if _, err := m.UpdatePlan(context.Background(), nil); err == nil {
 		t.Fatal("UpdatePlan: expected load error")
 	}
 	if _, err := m.SyncPlan(context.Background()); err == nil {
 		t.Fatal("SyncPlan: expected load error")
 	}
+}
+
+// A missing lockfile is a real problem: the installer can no longer prove which
+// paths it owns, so doctor must report it instead of saying everything is OK.
+func TestDoctorReportsMissingLockfile(t *testing.T) {
+	root := t.TempDir()
+	cfg := domain.ProjectConfig{Version: 1, Harnesses: []string{"opencode"}, Resources: []domain.SelectedResource{{ID: "a", Direct: true}}}
+	lock := domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{"a": {ID: "a", Version: "0.1.0"}}}
+	writeState(t, root, cfg, lock)
+	if err := os.Remove(filepath.Join(root, ".agents", "bagent.lock.json")); err != nil {
+		t.Fatal(err)
+	}
+	entries := []domain.InstalledEntry{{ID: "a", Version: "0.1.0", Files: []string{".agents/skills/a/SKILL.md"}}}
+	data, err := json.Marshal(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".agents", "manifest.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
+	issues, err := m.Doctor(context.Background(), []string{"opencode"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, issue := range issues {
+		if issue.Kind == IssueMissingLockfile {
+			return
+		}
+	}
+	t.Fatalf("missing-lockfile issue not reported: %+v", issues)
 }

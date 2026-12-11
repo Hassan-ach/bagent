@@ -20,7 +20,13 @@ func runCLIAt(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
-	full := append([]string{"--dir", dir, "--catalog", filepath.Join(dir, "catalog")}, args...)
+	// Only pass --catalog explicitly when it exists; otherwise the command
+	// exercises the implicit <dir>/catalog default, like a real invocation.
+	full := []string{"--dir", dir}
+	if _, err := os.Stat(filepath.Join(dir, "catalog")); err == nil {
+		full = append(full, "--catalog", filepath.Join(dir, "catalog"))
+	}
+	full = append(full, args...)
 	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
 	return stdout.String() + stderr.String(), err
 }
@@ -143,7 +149,7 @@ func TestBrowseEmptyAndInvalidType(t *testing.T) {
 
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
 	out, err = runCLIAt(t, dir, "browse", "--category", "no-such-category")
-	if err != nil || !strings.Contains(out, "Catalog is empty") {
+	if err != nil || !strings.Contains(out, "No resources match") {
 		t.Fatalf("browse filtered empty: %q, %v", out, err)
 	}
 
@@ -166,12 +172,12 @@ func TestSearchFiltersJSONAndNoMatches(t *testing.T) {
 	}{
 		{"plain", []string{"search", "alpha"}, "alpha", ""},
 		{"type match", []string{"search", "beta", "--type", "agents"}, "beta", "alpha"},
-		{"type miss", []string{"search", "alpha", "--type", "agent"}, "No matches", ""},
+		{"type miss", []string{"search", "alpha", "--type", "agent"}, "No resources match", ""},
 		{"category match", []string{"search", "beta", "--category", "testing"}, "beta", "alpha"},
-		{"category miss", []string{"search", "beta", "--category", "general"}, "No matches", ""},
+		{"category miss", []string{"search", "beta", "--category", "general"}, "No resources match", ""},
 		{"tag match", []string{"search", "alpha", "--tag", "go"}, "alpha", ""},
-		{"tag miss", []string{"search", "alpha", "--tag", "nope"}, "No matches", ""},
-		{"no matches", []string{"search", "zzz"}, "No matches", ""},
+		{"tag miss", []string{"search", "alpha", "--tag", "nope"}, "No resources match", ""},
+		{"no matches", []string{"search", "zzz"}, "No resources match", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -432,6 +438,26 @@ func TestRemoveBlockedByDependent(t *testing.T) {
 	}
 }
 
+func appendFullResources(t *testing.T, dir, id string, full []string) {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("full_resources:\n")
+	for _, f := range full {
+		fmt.Fprintf(&b, "  - %s\n", f)
+	}
+	f, err := os.OpenFile(filepath.Join(dir, id+".yaml"), os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(b.String()); err != nil {
+		f.Close()
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestInitWithProfile(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -453,6 +479,47 @@ func TestInitWithProfile(t *testing.T) {
 	_, err = runCLIAt(t, other, "init", "--profile", "nope", "--no-detect")
 	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("unknown profile should fail: %v", err)
+	}
+}
+
+func TestInitWithFullProfile(t *testing.T) {
+	dir := t.TempDir()
+	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+	writeCatalogResource(t, dir, "general", "gamma", domain.TypeSkill)
+	profiles := filepath.Join(dir, "catalog", "profiles")
+	writeProfile(t, profiles, "base", "Base", "base profile", []string{"alpha"}, nil)
+	appendFullResources(t, profiles, "base", []string{"gamma"})
+
+	out, err := runCLIAt(t, dir, "init", "--profile", "base", "--harness", "stub", "--yes", "--no-detect")
+	if err != nil {
+		t.Fatalf("init --profile: %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, dir, "list")
+	if err != nil || !strings.Contains(out, "alpha") || strings.Contains(out, "gamma") {
+		t.Fatalf("default init must not install full extras: %q, %v", out, err)
+	}
+
+	fullDir := t.TempDir()
+	writeCatalogResource(t, fullDir, "general", "alpha", domain.TypeSkill)
+	writeCatalogResource(t, fullDir, "general", "gamma", domain.TypeSkill)
+	fullProfiles := filepath.Join(fullDir, "catalog", "profiles")
+	writeProfile(t, fullProfiles, "base", "Base", "base profile", []string{"alpha"}, nil)
+	appendFullResources(t, fullProfiles, "base", []string{"gamma"})
+
+	out, err = runCLIAt(t, fullDir, "profile", "compose", "base", "--full")
+	if err != nil || !strings.Contains(out, "gamma") {
+		t.Fatalf("profile compose --full: %q, %v", out, err)
+	}
+	if _, err = runCLIAt(t, fullDir, "init", "--full", "--harness", "stub", "--yes", "--no-detect"); err == nil || !strings.Contains(err.Error(), "--full requires --profile") {
+		t.Fatalf("init --full without --profile: %v", err)
+	}
+	out, err = runCLIAt(t, fullDir, "init", "--profile", "base", "--full", "--harness", "stub", "--yes", "--no-detect")
+	if err != nil {
+		t.Fatalf("init --profile --full: %q, %v", out, err)
+	}
+	out, err = runCLIAt(t, fullDir, "list")
+	if err != nil || !strings.Contains(out, "alpha") || !strings.Contains(out, "gamma") {
+		t.Fatalf("init --full should install extras: %q, %v", out, err)
 	}
 }
 
@@ -491,7 +558,8 @@ func TestInitDetection(t *testing.T) {
 func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
-	if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "stub", "--yes", "--no-detect"); err != nil {
+	writeCatalogResource(t, dir, "general", "beta", domain.TypeSkill)
+	if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "beta", "--harness", "stub", "--no-agents-md", "--yes", "--no-detect"); err != nil {
 		t.Fatalf("init: %q, %v", out, err)
 	}
 
@@ -500,15 +568,16 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("update preview: %q, %v", out, err)
 	}
 	out, err = runCLIAt(t, dir, "update", "--yes")
-	if err != nil || !strings.Contains(out, "Updated") {
+	if err != nil || !strings.Contains(out, "Updated 0 resource(s)") || !strings.Contains(out, "No files changed") {
 		t.Fatalf("update --yes: %q, %v", out, err)
 	}
 	out, err = runCLIAt(t, dir, "update", "alpha")
 	if err != nil || !strings.Contains(out, "alpha") {
 		t.Fatalf("update alpha: %q, %v", out, err)
 	}
+	// An unknown id is a typo, not a silent no-op.
 	out, err = runCLIAt(t, dir, "update", "zzz")
-	if err != nil || !strings.Contains(out, "no changes") {
+	if err == nil || !strings.Contains(err.Error(), "zzz") {
 		t.Fatalf("update zzz: %q, %v", out, err)
 	}
 
@@ -517,8 +586,87 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("sync preview: %q, %v", out, err)
 	}
 	out, err = runCLIAt(t, dir, "sync", "--yes")
-	if err != nil || !strings.Contains(out, "Synchronized") {
+	if err != nil || !strings.Contains(out, "Synchronized 0 resource(s)") || !strings.Contains(out, "No files changed") {
 		t.Fatalf("sync --yes: %q, %v", out, err)
+	}
+
+	// A missing managed file is repaired and counted as one changed resource.
+	managed := filepath.Join(dir, ".agents", "skills", "alpha", "SKILL.md")
+	if err := os.Remove(managed); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "sync", "--yes")
+	if err != nil || !strings.Contains(out, "Synchronized 1 resource(s)") || strings.Contains(out, "No files changed") {
+		t.Fatalf("sync repair: %q, %v", out, err)
+	}
+	if _, statErr := os.Stat(managed); statErr != nil {
+		t.Fatalf("managed file not restored: %v", statErr)
+	}
+
+	// Bumping one of two catalog resources and updating only that id must
+	// report one change, not the number of tracked resources.
+	manifestPath := filepath.Join(dir, "catalog", "general", "skills", "alpha", "manifest.yaml")
+	data, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bumped := strings.Replace(string(data), "version: 0.1.0", "version: 0.2.0", 1)
+	if bumped == string(data) {
+		t.Fatal("fixture version not found")
+	}
+	if err := os.WriteFile(manifestPath, []byte(bumped), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A real catalog update changes content as well, otherwise no file is
+	// written and the apply is (correctly) a no-op.
+	skillPath := filepath.Join(dir, "catalog", "general", "skills", "alpha", "SKILL.md")
+	skillData, err := os.ReadFile(skillPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(skillPath, append(skillData, []byte("\n<!-- v2 -->\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "update", "alpha", "--yes")
+	if err != nil || !strings.Contains(out, "Updated 1 resource(s)") {
+		t.Fatalf("update alpha bump: %q, %v", out, err)
+	}
+	if strings.Contains(out, "No files changed") {
+		t.Fatalf("update alpha bump claimed nothing changed: %q", out)
+	}
+
+	// Adapter-only changes (a new harness) are reported instead of
+	// "Nothing changed."
+	cfgPath := filepath.Join(dir, ".agents", "config.yaml")
+	cfgData, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfgText := strings.Replace(string(cfgData), "harnesses:\n    - stub", "harnesses:\n    - stub\n    - agentsmd", 1)
+	if cfgText == string(cfgData) {
+		t.Fatalf("harnesses section not found:\n%s", cfgData)
+	}
+	if err := os.WriteFile(cfgPath, []byte(cfgText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runCLIAt(t, dir, "sync", "--yes")
+	if err != nil || strings.Contains(out, "No files changed") || !strings.Contains(out, "harness file(s) updated") {
+		t.Fatalf("adapter-only sync: %q, %v", out, err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "AGENTS.md")); statErr != nil {
+		t.Fatalf("harness output missing: %v", statErr)
+	}
+}
+
+func TestExplicitMissingCatalogRejected(t *testing.T) {
+	dir := t.TempDir()
+	out, err := runCLIAt(t, dir, "browse", "--catalog", filepath.Join(dir, "nope"))
+	if err == nil || !strings.Contains(err.Error(), "catalog path") {
+		t.Fatalf("explicit missing catalog: %q, %v", out, err)
+	}
+	// The implicit <dir>/catalog default may be absent.
+	if out, err := runCLIAt(t, dir, "list"); err != nil || !strings.Contains(out, "No resources installed") {
+		t.Fatalf("implicit missing catalog: %q, %v", out, err)
 	}
 }
 
@@ -607,6 +755,7 @@ func TestProfileCommands(t *testing.T) {
 	dir := t.TempDir()
 	profiles := filepath.Join(dir, "catalog", "profiles")
 	writeProfile(t, profiles, "base", "Base", "base profile", []string{"alpha", "beta"}, nil)
+	appendFullResources(t, profiles, "base", []string{"delta"})
 	writeProfile(t, profiles, "extra", "Extra", "extra profile", []string{"beta", "gamma"}, []string{"base"})
 
 	out, err := runCLIAt(t, dir, "profile", "list", "--no-tui")
@@ -622,6 +771,13 @@ func TestProfileCommands(t *testing.T) {
 	out, err = runCLIAt(t, dir, "profile", "show", "base")
 	if err != nil || !strings.Contains(out, "Base: base profile") || !strings.Contains(out, "alpha") {
 		t.Fatalf("profile show: %q, %v", out, err)
+	}
+	if strings.Contains(out, "delta") || !strings.Contains(out, "1 more with --full") {
+		t.Errorf("profile show should hint at extras without listing them: %q", out)
+	}
+	out, err = runCLIAt(t, dir, "profile", "show", "base", "--full")
+	if err != nil || !strings.Contains(out, "With --full:") || !strings.Contains(out, "+ delta") {
+		t.Fatalf("profile show --full: %q, %v", out, err)
 	}
 
 	out, err = runCLIAt(t, dir, "profile", "compose", "extra")
@@ -675,9 +831,11 @@ func TestExportAndImport(t *testing.T) {
 			}
 		}
 
+		// There is no project configuration to export: say so instead of
+		// silently succeeding.
 		empty := t.TempDir()
 		out, err = runCLIAt(t, empty, "export", filepath.Join(empty, "out"))
-		if err != nil || strings.TrimSpace(out) != "" {
+		if err == nil || !strings.Contains(err.Error(), "not a bagent workspace") {
 			t.Fatalf("export empty project: %q, %v", out, err)
 		}
 	})
@@ -705,6 +863,18 @@ func TestExportAndImport(t *testing.T) {
 		if err != nil || !strings.Contains(out, "imported imported-skill") {
 			t.Fatalf("import skill: %q, %v", out, err)
 		}
+		// Re-importing into the same target replaces it with the new content.
+		if err := os.WriteFile(skill, []byte("---\nname: imported-skill\ndescription: replaced skill\n---\n# replaced\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, err = runCLIAt(t, dir, "import", skill, "--type", "skill", "--category", "custom")
+		if err != nil || !strings.Contains(out, "replaced imported-skill") {
+			t.Fatalf("re-import skill: %q, %v", out, err)
+		}
+		out, err = runCLIAt(t, dir, "browse", "--json")
+		if err != nil || !strings.Contains(out, `"description": "replaced skill"`) {
+			t.Fatalf("re-import did not replace content: %q, %v", out, err)
+		}
 		out, err = runCLIAt(t, dir, "import", agent, "--type", "agent", "--category", "custom")
 		if err != nil || !strings.Contains(out, "imported imported-agent") {
 			t.Fatalf("import agent: %q, %v", out, err)
@@ -715,7 +885,7 @@ func TestExportAndImport(t *testing.T) {
 		}
 		// The default type is skill.
 		out, err = runCLIAt(t, dir, "import", skill, "--category", "custom")
-		if err != nil || !strings.Contains(out, "imported imported-skill") {
+		if err != nil || !strings.Contains(out, "replaced imported-skill") {
 			t.Fatalf("import default type: %q, %v", out, err)
 		}
 
@@ -728,6 +898,78 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "unsupported import type") {
 			t.Fatalf("unsupported import type: %v", err)
 		}
+
+		// The same id must not be created under a different type/category.
+		_, err = runCLIAt(t, dir, "import", agent, "--type", "skill", "--category", "custom")
+		if err == nil || !strings.Contains(err.Error(), "already exists") {
+			t.Fatalf("cross-type duplicate: %v", err)
+		}
+		_, err = runCLIAt(t, dir, "import", skill, "--category", "other")
+		if err == nil || !strings.Contains(err.Error(), "already exists") {
+			t.Fatalf("cross-category duplicate: %v", err)
+		}
+		// Duplicates inside one invocation are rejected too, by id rather
+		// than by path.
+		dupA := filepath.Join(src, "dup-a.md")
+		dupB := filepath.Join(src, "dup-b.md")
+		for _, f := range []string{dupA, dupB} {
+			if err := os.WriteFile(f, []byte("---\nname: dup-skill\n---\n# dup\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, err = runCLIAt(t, dir, "import", dupA, dupB, "--category", "batch")
+		if err == nil || !strings.Contains(err.Error(), "duplicate resource id") {
+			t.Fatalf("in-batch duplicate: %v", err)
+		}
+		// A rejected batch must not leave partial writes behind.
+		if out, err := runCLIAt(t, dir, "browse", "--search=dup-skill"); err != nil || strings.Contains(out, "dup-skill") {
+			t.Fatalf("partial batch import: %q, %v", out, err)
+		}
+		// A target directory that holds a different resource is never
+		// overwritten.
+		squatter := writeCatalogResource(t, dir, "collide", "squatter", domain.TypeSkill)
+		if err := os.Rename(squatter, filepath.Join(filepath.Dir(squatter), "wanted")); err != nil {
+			t.Fatal(err)
+		}
+		wanted := filepath.Join(src, "wanted.md")
+		if err := os.WriteFile(wanted, []byte("---\nname: wanted\n---\n# wanted\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", wanted, "--category", "collide")
+		if err == nil || !strings.Contains(err.Error(), "refusing to overwrite") {
+			t.Fatalf("identity guard: %v", err)
+		}
+		// An id that would escape its category is rejected by the id pattern.
+		evil := filepath.Join(src, "evil.md")
+		if err := os.WriteFile(evil, []byte("---\nname: ../../evil\n---\n# evil\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", evil)
+		if err == nil || !strings.Contains(err.Error(), "must match") || !strings.Contains(err.Error(), "../../evil") {
+			t.Fatalf("id traversal: %v", err)
+		}
+		// Ids must be a single path element.
+		dot := filepath.Join(src, "dot.md")
+		if err := os.WriteFile(dot, []byte("---\nname: .\n---\n# dot\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", dot, "--category", "dotcat")
+		if err == nil || !strings.Contains(err.Error(), "must match") {
+			t.Fatalf("dot id: %v", err)
+		}
+		// Ids must satisfy the catalog-wide pattern.
+		badID := filepath.Join(src, "bad-id.md")
+		if err := os.WriteFile(badID, []byte("---\nname: Bad_ID\n---\n# bad\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err = runCLIAt(t, dir, "import", badID)
+		if err == nil || !strings.Contains(err.Error(), "must match") {
+			t.Fatalf("bad id: %v", err)
+		}
+		// The catalog must remain valid after all rejections.
+		if out, err := runCLIAt(t, dir, "validate"); err != nil || !strings.Contains(out, "OK") {
+			t.Fatalf("validate after import: %q, %v", out, err)
+		}
 	})
 }
 
@@ -738,6 +980,11 @@ func TestValidateResourceDir(t *testing.T) {
 	out, err := runCLIAt(t, dir, "validate", resDir)
 	if err != nil || !strings.Contains(out, "OK: alpha") {
 		t.Fatalf("validate resource dir: %q, %v", out, err)
+	}
+
+	badIDDir := writeCatalogResource(t, dir, "general", "Bad_ID", domain.TypeSkill)
+	if _, err := runCLIAt(t, dir, "validate", badIDDir); err == nil || !strings.Contains(err.Error(), "must match") {
+		t.Fatalf("validate bad id: %v", err)
 	}
 
 	_, err = runCLIAt(t, dir, "validate", filepath.Join(dir, "missing"))
@@ -761,6 +1008,13 @@ func TestValidateResourceDir(t *testing.T) {
 	out, err = runCLIAt(t, empty, "validate")
 	if err != nil || !strings.Contains(out, "OK: 0 resource(s) validated") {
 		t.Fatalf("validate empty catalog: %q, %v", out, err)
+	}
+
+	withProfile := t.TempDir()
+	writeCatalogResource(t, withProfile, "general", "alpha", domain.TypeSkill)
+	writeProfile(t, filepath.Join(withProfile, "catalog", "profiles"), "broken", "Broken", "references a ghost", []string{"ghost"}, nil)
+	if _, err := runCLIAt(t, withProfile, "validate"); err == nil || !strings.Contains(err.Error(), `references unknown resource "ghost"`) {
+		t.Fatalf("validate should reject a profile referencing an unknown resource: %v", err)
 	}
 }
 
@@ -830,5 +1084,72 @@ func TestListFiltersAndJSON(t *testing.T) {
 	}
 	if strings.Contains(out, "No resources installed") {
 		t.Fatalf("list without catalog reported empty:\n%s", out)
+	}
+}
+
+func TestCatalogEmptyMessage(t *testing.T) {
+	if got := catalogEmptyMessage("", domain.ListFilter{}); got != "Catalog is empty." {
+		t.Fatalf("empty catalog message = %q", got)
+	}
+	for _, filter := range []domain.ListFilter{{Category: "x"}, {Type: domain.TypeSkill}, {Tag: "x"}} {
+		if got := catalogEmptyMessage("", filter); got != "No resources match." {
+			t.Fatalf("filtered message for %+v = %q", filter, got)
+		}
+	}
+	if got := catalogEmptyMessage("query", domain.ListFilter{}); got != "No resources match." {
+		t.Fatalf("search message = %q", got)
+	}
+}
+
+func TestCatalogWriterMayCreateCatalog(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "x.md")
+	if err := os.WriteFile(src, []byte("---\nname: newcat-skill\n---\n# x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	newCat := filepath.Join(dir, "newcat")
+	if out, err := runCLIAt(t, dir, "import", src, "--catalog", newCat); err != nil {
+		t.Fatalf("import into new catalog: %q, %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(newCat, "general", "skills", "newcat-skill", "manifest.yaml")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInitWarnsOnUnmatchedExclude(t *testing.T) {
+	t.Run("unmatched", func(t *testing.T) {
+		dir := t.TempDir()
+		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+		out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--exclude", "not-selected", "--exclude", "not-selected", "--harness", "stub", "--yes", "--no-detect")
+		if err != nil || strings.Count(out, "Warning: excluded resource not-selected") != 1 {
+			t.Fatalf("exclude warning: %q, %v", out, err)
+		}
+	})
+	t.Run("matched", func(t *testing.T) {
+		dir := t.TempDir()
+		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+		writeCatalogResource(t, dir, "general", "beta", domain.TypeSkill)
+		out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--resource", "beta", "--exclude", "alpha", "--harness", "stub", "--yes", "--no-detect")
+		if err != nil || strings.Contains(out, "Warning: excluded") || !strings.Contains(out, "Excluded: alpha") {
+			t.Fatalf("matched exclude: %q, %v", out, err)
+		}
+	})
+}
+
+func TestCompletionUnknownShellFails(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := runCLI(t, dir, "completion", "tcsh"); err == nil || !strings.Contains(err.Error(), "unknown shell") {
+		t.Fatalf("completion tcsh err = %v", err)
+	}
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		if out, err := runCLI(t, dir, "completion", shell); err != nil || len(out) == 0 {
+			t.Fatalf("completion %s: len=%d, %v", shell, len(out), err)
+		}
+	}
+	if out, err := runCLI(t, dir, "completion"); err != nil || !strings.Contains(out, "Usage") {
+		t.Fatalf("bare completion: %q, %v", out, err)
+	}
+	if _, err := runCLI(t, dir, "completion", "help"); err != nil {
+		t.Fatalf("completion help: %v", err)
 	}
 }

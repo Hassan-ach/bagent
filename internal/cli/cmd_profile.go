@@ -16,9 +16,10 @@ func newProfileCommand() *cobra.Command {
 		Short: "Inspect and compose predefined resource profiles",
 	}
 	list := &cobra.Command{
-		Use:   "list",
+		Use:   "list [query]",
 		Short: "List available profiles",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Args:  maxOneQuery,
+		RunE: func(cmd *cobra.Command, args []string) error {
 			pmap, err := loadProfiles(cmd)
 			if err != nil {
 				return err
@@ -28,7 +29,10 @@ func newProfileCommand() *cobra.Command {
 				ids = append(ids, id)
 			}
 			sort.Strings(ids)
-			q := profileListQuery(cmd)
+			q, err := profileListQuery(cmd, args)
+			if err != nil {
+				return err
+			}
 			if pickerEnabled(cmd) {
 				if len(ids) == 0 {
 					out(cmd, "No profiles found.\n")
@@ -53,6 +57,14 @@ func newProfileCommand() *cobra.Command {
 				}
 				ids = kept
 			}
+			if len(ids) == 0 {
+				if len(pmap) == 0 {
+					out(cmd, "No profiles found.\n")
+				} else {
+					out(cmd, "No profiles match.\n")
+				}
+				return nil
+			}
 			for _, id := range ids {
 				out(cmd, "%-24s %s\n", id, pmap[id].Description)
 			}
@@ -72,10 +84,7 @@ func newProfileCommand() *cobra.Command {
 			if !ok {
 				return fmt.Errorf("%w: profile %s", domain.ErrNotFound, args[0])
 			}
-			out(cmd, "%s: %s\n", p.Name, p.Description)
-			for _, id := range p.Resources {
-				out(cmd, "  %s\n", id)
-			}
+			printProfile(cmd, p, boolFlag(cmd, "full"))
 			return nil
 		},
 	}
@@ -88,7 +97,7 @@ func newProfileCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ids, err := profile.Compose(pmap, args)
+			ids, err := profile.Compose(pmap, args, boolFlag(cmd, "full"))
 			if err != nil {
 				return err
 			}
@@ -99,7 +108,30 @@ func newProfileCommand() *cobra.Command {
 		},
 	}
 	list.Flags().String("search", "", "filter profiles by id or description, or seed the interactive picker")
+	list.Flags().Lookup("search").NoOptDefVal = searchNoValue
 	list.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
+	show.Flags().Bool("full", false, "list the full_resources extras")
+	compose.Flags().Bool("full", false, "include full_resources extras")
 	cmd.AddCommand(list, show, compose)
 	return cmd
+}
+
+// printProfile prints one profile. With full set it lists the extras that
+// --full adds; otherwise it only hints at how many there are.
+func printProfile(cmd *cobra.Command, p profile.Profile, full bool) {
+	out(cmd, "%s: %s\n", p.Name, p.Description)
+	for _, id := range p.Resources {
+		out(cmd, "  %s\n", id)
+	}
+	if len(p.FullResources) == 0 {
+		return
+	}
+	if !full {
+		out(cmd, "  (%d more with --full)\n", len(p.FullResources))
+		return
+	}
+	out(cmd, "  With --full:\n")
+	for _, id := range p.FullResources {
+		out(cmd, "    + %s\n", id)
+	}
 }

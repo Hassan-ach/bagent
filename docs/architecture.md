@@ -99,7 +99,8 @@ Every command (except `config`) runs `PersistentPreRunE`:
 1. Resolve project `--dir` (default `.`).
 2. Load user config (`config.LoadPath`).
 3. Resolve catalog: flag → env/config → `<dir>/catalog`.
-4. `app.New(..., bootstrap.Adapters()...)`.
+4. Layer the project-local catalog (`<dir>/.agents/fetched`, from `fetch --to project`) over it when present.
+5. `app.New(..., bootstrap.Adapters()...)`.
 
 Built-in adapters (fixed order in `internal/bootstrap/adapters.go`): `agentsmd`, `opencode`, `claude`, `codex`, `cursor`, `gemini`.
 
@@ -146,10 +147,13 @@ sequenceDiagram
 | `internal/detect` | Project detection helpers |
 | `tests/e2e` | Black-box CLI tests |
 
-`bagent fetch --to project` stages the imported resources in a temporary
-catalog and layers it over the project catalog with `catalog.Multi` (staged
-resources win on duplicate IDs), so adapters can resolve both new and
-already-installed resources in one render pass.
+`bagent fetch --to project` imports into the project-local catalog
+(`.agents/fetched/`) and layers it over the resolved catalog with
+`catalog.Multi` (project resources win on duplicate IDs). The same layer is
+applied on later invocations, so `list`, `sync`, `update` and `doctor` keep
+resolving fetched resources instead of treating them as missing. Installed
+entries from this path are marked `local` in `.agents/manifest.json`, and
+removing one deletes its local manifests.
 
 ## Extension points
 

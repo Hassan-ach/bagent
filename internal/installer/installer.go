@@ -6,7 +6,9 @@ package installer
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -18,6 +20,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/hash"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
@@ -30,6 +33,7 @@ type Installer struct {
 	registry   *adapters.Registry
 	harnesses  []string
 	agentsOnly bool
+	log        logging.Logger
 }
 
 var _ domain.Installer = (*Installer)(nil)
@@ -69,37 +73,75 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	if policy == "" {
 		policy = domain.ConflictFail
 	}
+	if !policy.Valid() {
+		return result, domain.NewInvalidManifest(fmt.Sprintf("invalid conflict policy %q: use fail, skip, backup or force", policy)).
+			WithContext("policy", string(policy))
+	}
 	agentsRoot := filepath.Join(i.root, agentsDir)
 	entries, err := manifest.LoadInstalled(filepath.Join(agentsRoot, manifest.InstalledFile))
 	if err != nil {
 		return result, err
 	}
-	lock, err := manifest.LoadLockfile(filepath.Join(agentsRoot, manifest.LockFile))
+	lockPath := filepath.Join(agentsRoot, manifest.LockFile)
+	lockAbsent := !fsx.Exists(lockPath)
+	lockMissing := lockAbsent
+	lock, err := manifest.LoadLockfile(lockPath)
 	if err != nil {
 		return result, err
 	}
+	// An empty lockfile (truncated, hand-edited, botched merge) proves as
+	// little as a deleted one when manifest.json still records installs.
+	if len(lock.Resources) == 0 && len(entries) > 0 {
+		lockMissing = true
+	}
 	locked := lockedFiles(lock)
+	// With the whole lockfile gone, manifest.json is the only ownership
+	// record left. A partial lockfile stays conservative: an untracked path
+	// is still treated as unmanaged.
+	adopted := map[string]bool{}
+	if lockMissing {
+		adopted = adoptedFiles(entries)
+	}
+	// Removal is destructive, so it only trusts manifest.json when the
+	// lockfile is truly gone, not merely empty.
+	removeAdopted := adopted
+	if !lockAbsent {
+		removeAdopted = map[string]bool{}
+	}
 	byID := make(map[string]domain.InstalledEntry, len(entries))
 	for _, e := range entries {
 		byID[e.ID] = e
+	}
+	ignored := map[string]bool{}
+	// The local marker is derived state: reconcile it from the project-local
+	// catalog on every apply so repairs and keeps cannot clear or miss it.
+	for id, e := range byID {
+		local, err := isProjectLocal(i.root, id)
+		if err != nil {
+			return result, err
+		}
+		e.Local = local
+		byID[id] = e
 	}
 
 	for _, action := range plan.Actions {
 		switch action.Kind {
 		case domain.ActionRemove:
-			if err := i.remove(ctx, action.ID, byID, locked, policy, &result); err != nil {
+			if err := i.remove(ctx, action.ID, byID, locked, removeAdopted, policy, &result); err != nil {
 				return result, err
 			}
 		case domain.ActionAdd, domain.ActionUpgrade, domain.ActionDowngrade:
-			if err := i.install(ctx, action, byID, locked, policy, &result); err != nil {
+			if err := i.install(ctx, action, byID, locked, adopted, policy, ignored, &result); err != nil {
 				return result, err
 			}
 		case domain.ActionKeep:
-			// nothing to write
+			if err := i.verifyKeep(ctx, action, byID, locked, adopted, policy, ignored, &result); err != nil {
+				return result, err
+			}
 		}
 	}
 
-	if err := i.renderAdapters(ctx, byID, lock, policy, &result); err != nil {
+	if err := i.renderAdapters(ctx, byID, locked, adopted, policy, ignored, &result); err != nil {
 		return result, err
 	}
 
@@ -120,6 +162,7 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	lock.Version = 1
 	lock.GeneratedAt = time.Now().UTC()
 	lock.Resources = make(map[string]domain.LockedResource, len(byID))
+	skipped := skippedPaths(result.Conflicts)
 	for _, e := range installed {
 		r, err := i.catalog.Get(ctx, e.ID)
 		if err != nil {
@@ -131,11 +174,13 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 		}
 		files := make([]domain.LockedFile, 0, len(e.Files))
 		for _, rel := range e.Files {
-			sum, err := hash.File(filepath.Join(i.root, filepath.FromSlash(rel)))
+			path, err := fsx.SafePath(i.root, rel)
 			if err != nil {
-				return result, fmt.Errorf("hash installed file %s: %w", rel, err)
+				return result, err
 			}
-			files = append(files, domain.LockedFile{Path: rel, SHA256: sum})
+			if err := writeLockedFile(&files, path, rel, locked, skipped); err != nil {
+				return result, err
+			}
 		}
 		lock.Resources[e.ID] = domain.LockedResource{
 			ID: e.ID, Version: e.Version, Checksum: e.Checksum,
@@ -150,83 +195,326 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	return result, nil
 }
 
-func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy, ignored map[string]bool, result *domain.ApplyResult) error {
 	r, err := i.catalog.Get(ctx, action.ID)
 	if err != nil {
 		return err
 	}
 	if existing, ok := byID[r.Manifest.ID]; ok && existing.Checksum == r.Origin.Checksum && action.Kind == domain.ActionAdd {
+		allTracked := true
 		for _, rel := range existing.Files {
 			expected, tracked := locked[rel]
 			if !tracked {
-				continue
+				// Let the normal install loop decide: with a wholly missing
+				// lockfile it checks content before adopting, otherwise the
+				// path stays unmanaged.
+				allTracked = false
+				break
 			}
 			actual, err := hash.File(filepath.Join(i.root, filepath.FromSlash(rel)))
 			if err != nil {
-				return fmt.Errorf("%w: %s is missing: %v", domain.ErrManagedFileModified, rel, err)
+				if errors.Is(err, fs.ErrNotExist) {
+					return domain.NewManagedFileModified(rel)
+				}
+				return domain.ErrReadFailed(rel, err)
 			}
 			if actual != expected {
-				return fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+				return domain.NewManagedFileModified(rel)
 			}
 		}
-		return nil
+		if allTracked {
+			return nil
+		}
 	}
 	files := append([]string(nil), r.Manifest.Files...)
 	sort.Strings(files)
+	var existingFiles []string
+	if existing, ok := byID[r.Manifest.ID]; ok {
+		existingFiles = existing.Files
+	}
 	written := make([]string, 0, len(files))
+	wrote := false
 	for _, name := range files {
 		data, ok := r.Content.Files[name]
 		if !ok {
-			return fmt.Errorf("resource %s is missing file %s", r.Manifest.ID, name)
+			return domain.NewInvalidManifest(fmt.Sprintf("resource %q is missing file %s", r.Manifest.ID, name))
 		}
 		rel := filepath.ToSlash(filepath.Join(agentsDir, r.Manifest.Type.Plural(), r.Manifest.ID, filepath.FromSlash(name)))
-		conflict, err := checkWrite(i.root, rel, data, locked, policy)
+		if ignored[rel] {
+			continue
+		}
+		conflict, err := checkWrite(i.root, rel, data, locked, adopted, policy)
 		if err != nil {
 			return err
 		}
 		if conflict != nil {
-			result.Conflicts = append(result.Conflicts, *conflict)
+			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
+				// Keep the file tracked only if it already was; an unmanaged
+				// file stays unmanaged and is never adopted.
+				if contains(existingFiles, rel) {
+					written = append(written, rel)
+				}
 				continue
 			}
+		}
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
+			return err
+		}
+		if current, readErr := os.ReadFile(path); readErr == nil {
+			if string(current) == string(data) {
+				written = append(written, rel)
+				continue
+			}
+		} else if !errors.Is(readErr, fs.ErrNotExist) {
+			return readErr
 		}
 		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
 			return err
 		}
+		wrote = true
+		// Register the file as managed for this apply so adapter rendering in
+		// the same run can write to the same path without being mistaken for
+		// an unmanaged collision.
+		locked[rel] = hash.Bytes(data)
 		written = append(written, rel)
+	}
+	direct := true
+	versionChanged := false
+	if existing, ok := byID[r.Manifest.ID]; ok {
+		direct = existing.Direct
+		versionChanged = existing.Version != r.Manifest.Version
+	}
+	// A pinned version change is a change to the project even when the
+	// payload bytes are identical.
+	if wrote || versionChanged {
+		result.Changed++
+	}
+	local, err := isProjectLocal(i.root, r.Manifest.ID)
+	if err != nil {
+		return err
+	}
+	for _, h := range unique(i.harnessNames()) {
+		for _, cap := range r.Manifest.Compatibility.Harnesses {
+			if cap.Name == h && cap.Strategy == domain.StrategyUnsupported {
+				result.Unmanaged = append(result.Unmanaged, fmt.Sprintf("resource %s declares harness %s as unsupported", r.Manifest.ID, h))
+			}
+		}
 	}
 	byID[r.Manifest.ID] = domain.InstalledEntry{
 		ID: r.Manifest.ID, Version: r.Manifest.Version, Checksum: r.Origin.Checksum,
-		Catalog: r.Origin.Catalog, Files: written, Direct: true,
+		Catalog: r.Origin.Catalog, Files: written, Direct: direct, Local: local,
 	}
 	return nil
 }
 
-func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.InstalledEntry, locked map[string]string, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+// verifyKeep checks the managed files of a resource that is not being
+// reinstalled. Missing files trigger a repair install; modified files follow
+// the project conflict policy so a sync or update never silently adopts user
+// edits into the lockfile.
+func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, byID map[string]domain.InstalledEntry, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy, ignored map[string]bool, result *domain.ApplyResult) error {
+	entry, ok := byID[action.ID]
+	if !ok {
+		return nil
+	}
+	repair := false
+	var untracked []string
+	for _, rel := range entry.Files {
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
+			return domain.NewPathTraversal(rel, err)
+		}
+		actual, err := hash.File(path)
+		if err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				return domain.ErrReadFailed(rel, err)
+			}
+			repair = true
+			continue
+		}
+		expected, tracked := locked[rel]
+		if !tracked {
+			if adopted[rel] {
+				// The whole lockfile is gone but manifest.json says this
+				// path is ours. Reinstall through checkWrite, which adopts
+				// identical content and applies the conflict policy to
+				// anything that may hold user edits.
+				repair = true
+				continue
+			}
+			// A managed path with no lockfile entry is an unmanaged file as
+			// far as the installer can prove: never adopt its content.
+			switch policy {
+			case domain.ConflictForce:
+				repair = true
+			case domain.ConflictSkip:
+				addConflict(result, domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)})
+				ignored[rel] = true
+				untracked = append(untracked, rel)
+			default:
+				return domain.NewUnmanagedCollision(rel)
+			}
+			continue
+		}
+		if actual == expected {
+			continue
+		}
+		switch policy {
+		case domain.ConflictFail:
+			return domain.NewManagedFileModified(rel)
+		case domain.ConflictSkip:
+			// Record the conflict so the lockfile refresh preserves the old
+			// hash instead of re-baselining the user's edit.
+			addConflict(result, domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)})
+		default: // backup, force
+			repair = true
+		}
+	}
+	if repair {
+		if err := i.install(ctx, domain.PlanAction{Kind: domain.ActionUpgrade, ID: action.ID}, byID, locked, adopted, policy, ignored, result); err != nil {
+			return fmt.Errorf("repair %s: %w", action.ID, err)
+		}
+	}
+	if len(untracked) > 0 {
+		e := byID[action.ID]
+		kept := e.Files[:0]
+		for _, rel := range e.Files {
+			if !contains(untracked, rel) {
+				kept = append(kept, rel)
+			}
+		}
+		e.Files = kept
+		byID[action.ID] = e
+	}
+	return nil
+}
+
+// A skipped file keeps its previous hash so the lockfile never silently
+// adopts user edits; a vanished file keeps its old hash instead of aborting
+// the apply.
+func writeLockedFile(files *[]domain.LockedFile, path, rel string, locked map[string]string, skipped map[string]bool) error {
+	sum, err := hash.File(path)
+	if err != nil {
+		if old, ok := locked[rel]; ok && errors.Is(err, fs.ErrNotExist) {
+			*files = append(*files, domain.LockedFile{Path: rel, SHA256: old})
+			return nil
+		}
+		return domain.ErrReadFailed(rel, err)
+	}
+	if old, ok := locked[rel]; ok && skipped[rel] {
+		sum = old
+	}
+	*files = append(*files, domain.LockedFile{Path: rel, SHA256: sum})
+	return nil
+}
+
+func addConflict(result *domain.ApplyResult, c domain.Conflict) {
+	for _, existing := range result.Conflicts {
+		if existing.Path == c.Path && existing.Kind == c.Kind {
+			return
+		}
+	}
+	result.Conflicts = append(result.Conflicts, c)
+}
+
+func skippedPaths(conflicts []domain.Conflict) map[string]bool {
+	out := map[string]bool{}
+	for _, c := range conflicts {
+		if c.Resolution == string(domain.ConflictSkip) {
+			out[c.Path] = true
+		}
+	}
+	return out
+}
+
+func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.InstalledEntry, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
 	entry, ok := byID[id]
 	if !ok {
 		return nil
 	}
+	removed := false
+	skipped := false
 	for _, rel := range entry.Files {
-		conflict, err := checkRemove(i.root, rel, locked, policy)
+		conflict, err := checkRemove(i.root, rel, locked, adopted, policy)
 		if err != nil {
 			return err
 		}
 		if conflict != nil {
-			result.Conflicts = append(result.Conflicts, *conflict)
+			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
+				skipped = true
 				continue
 			}
 		}
 		if err := fsx.Remove(i.root, rel); err != nil {
 			return err
 		}
+		removed = true
 	}
-	delete(byID, id)
+	if entry.Local && skipped {
+		// Keep the entry so a later removal can finish; the files and the
+		// local manifests are still there.
+		byID[id] = entry
+	} else {
+		delete(byID, id)
+	}
+	if removed {
+		result.Changed++
+	}
+	if entry.Local && !skipped {
+		if err := removeLocalCatalogEntry(i.root, id); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
-func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, lock domain.Lockfile, policy domain.ConflictPolicy, result *domain.ApplyResult) error {
+// Only the catalog layout <category>/<plural>/<id> counts, and the manifest
+// must really carry that id: a fetched resource may bundle example resources
+// with the same directory name.
+func findLocalManifests(base, id string) ([]string, error) {
+	if !fsx.Exists(base) {
+		return nil, nil
+	}
+	var matches []string
+	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() || d.Name() != id {
+			return nil
+		}
+		// A directory that merely shares the name may be a category
+		// component; only the catalog layout counts, and only then prune.
+		if r, err := manifest.LoadResource(path); err == nil && r.Manifest.ID == id && filepath.Base(filepath.Dir(path)) == r.Manifest.Type.Plural() {
+			matches = append(matches, path)
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	return matches, err
+}
+
+func isProjectLocal(root, id string) (bool, error) {
+	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
+	return len(matches) > 0, err
+}
+
+func removeLocalCatalogEntry(root, id string) error {
+	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
+	if err != nil {
+		return err
+	}
+	for _, path := range matches {
+		if err := os.RemoveAll(path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.InstalledEntry, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy, ignored map[string]bool, result *domain.ApplyResult) error {
 	ids := make([]string, 0, len(byID))
 	for id := range byID {
 		ids = append(ids, id)
@@ -272,7 +560,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 				if len(supported) > 0 {
 					outputs, err := batch.RenderAll(ctx, supported, domain.RenderConfig{ProjectRoot: i.root})
 					if err != nil {
-						return fmt.Errorf("adapter %s rendering batch: %w", name, err)
+						return domain.NewAdapterRenderFailed(name, err)
 					}
 					for _, file := range outputs {
 						if !file.Managed {
@@ -298,7 +586,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 					}
 					outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
 					if err != nil {
-						return fmt.Errorf("adapter %s rendering %s: %w", name, r.Manifest.ID, err)
+						return domain.NewAdapterRenderFailed(name, err)
 					}
 					for _, file := range outputs {
 						if file.Managed {
@@ -309,12 +597,15 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			}
 		}
 		for _, r := range resources {
-			if r.Manifest.Type != domain.TypeAutomation {
+			// "agentsmd" is the AGENTS.md entrypoint adapter, not a harness:
+			// rendering harness automation formats for it would scatter
+			// unrelated configs into every project.
+			if r.Manifest.Type != domain.TypeAutomation || name == "agentsmd" {
 				continue
 			}
 			outputs, err := automation.Render(r, name)
 			if err != nil {
-				return fmt.Errorf("adapter %s rendering automation %s: %w", name, r.Manifest.ID, err)
+				return domain.NewAdapterRenderFailed(name, err)
 			}
 			for _, file := range outputs {
 				if file.Managed {
@@ -323,26 +614,39 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			}
 		}
 	}
-	locked := lockedFiles(lock)
 	paths := make([]string, 0, len(desired))
 	for path := range desired {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
 	for _, rel := range paths {
+		if ignored[rel] {
+			continue
+		}
 		data := desired[rel]
-		conflict, err := checkWrite(i.root, rel, data, locked, policy)
+		conflict, err := checkWrite(i.root, rel, data, locked, adopted, policy)
 		if err != nil {
 			return err
 		}
 		if conflict != nil {
-			result.Conflicts = append(result.Conflicts, *conflict)
+			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
 				continue
 			}
 		}
-		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
 			return err
+		}
+		current, readErr := os.ReadFile(path)
+		if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
+			return readErr
+		}
+		if readErr != nil || string(current) != string(data) {
+			if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
+				return err
+			}
+			result.Rendered++
 		}
 		for id := range producers[rel] {
 			e := byID[id]
@@ -355,9 +659,8 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 	return nil
 }
 
-// mergeContent combines two generations of the same managed file. JSON
-// objects are deep-merged (so settings.json can hold both mcpServers and
-// hooks); everything else is appended in order.
+// JSON objects are deep-merged so settings.json can hold both mcpServers
+// and hooks; everything else is appended in order.
 func mergeContent(existing, incoming []byte) []byte {
 	if len(existing) == 0 {
 		return append([]byte(nil), incoming...)
@@ -401,9 +704,8 @@ func deepMerge(a, b map[string]interface{}) map[string]interface{} {
 	return out
 }
 
-// harnessNames returns the configured harnesses, defaulting to all registered
-// adapters when the CLI has not set an explicit list. Agents-only installs skip
-// harness projections and render just the AGENTS.md entrypoint.
+// Defaults to all registered adapters when unset; agents-only installs
+// render just the AGENTS.md entrypoint.
 func (i *Installer) harnessNames() []string {
 	if i.agentsOnly {
 		return []string{"agentsmd"}
@@ -420,7 +722,10 @@ func (i *Installer) SetHarnesses(names []string) { i.harnesses = append([]string
 // SetAgentsOnly limits rendering to .agents/ and AGENTS.md.
 func (i *Installer) SetAgentsOnly(v bool) { i.agentsOnly = v }
 
-func checkWrite(root, rel string, data []byte, locked map[string]string, policy domain.ConflictPolicy) (*domain.Conflict, error) {
+// SetLogger sets the structured logger for the installer.
+func (i *Installer) SetLogger(l logging.Logger) { i.log = l }
+
+func checkWrite(root, rel string, data []byte, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy) (*domain.Conflict, error) {
 	path, err := fsx.SafePath(root, rel)
 	if err != nil {
 		return nil, err
@@ -430,11 +735,42 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, policy 
 	}
 	expected, tracked := locked[rel]
 	if !tracked {
-		c := &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}
-		if policy == domain.ConflictForce {
+		if adopted[rel] {
+			// The path is ours per manifest.json but its hash was lost (for
+			// example the lockfile was deleted). Adopt it only when the file
+			// is exactly what we are about to write; otherwise it may hold
+			// user edits and follows the conflict policy.
+			current, readErr := os.ReadFile(path)
+			if readErr == nil && string(current) == string(data) {
+				return nil, nil
+			}
+			if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
+				return nil, readErr
+			}
+		} else {
+			c := &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}
+			if policy == domain.ConflictForce {
+				return c, nil
+			}
+			return c, domain.NewUnmanagedCollision(rel)
+		}
+		c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
+		switch policy {
+		case domain.ConflictFail:
+			return c, domain.NewManagedFileModified(rel)
+		case domain.ConflictSkip:
+			// Record what we wanted to write, not the user's edit, so the
+			// conflict resurfaces on the next run instead of being adopted.
+			locked[rel] = hash.Bytes(data)
+			return c, nil
+		case domain.ConflictBackup:
+			if err := os.Rename(path, path+".bak"); err != nil {
+				return nil, err
+			}
+			return c, nil
+		default:
 			return c, nil
 		}
-		return c, fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
 	}
 	actual, err := hash.File(path)
 	if err != nil {
@@ -446,7 +782,7 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, policy 
 	c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 	switch policy {
 	case domain.ConflictFail:
-		return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+		return c, domain.NewManagedFileModified(rel)
 	case domain.ConflictSkip:
 		return c, nil
 	case domain.ConflictBackup:
@@ -459,7 +795,7 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, policy 
 	}
 }
 
-func checkRemove(root, rel string, locked map[string]string, policy domain.ConflictPolicy) (*domain.Conflict, error) {
+func checkRemove(root, rel string, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy) (*domain.Conflict, error) {
 	path, err := fsx.SafePath(root, rel)
 	if err != nil {
 		return nil, err
@@ -469,7 +805,16 @@ func checkRemove(root, rel string, locked map[string]string, policy domain.Confl
 	}
 	expected, tracked := locked[rel]
 	if !tracked {
-		return &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}, fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+		if adopted[rel] {
+			// Ours per manifest.json but without a hash: let the policy
+			// decide instead of pretending it is somebody else's file.
+			c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
+			if policy == domain.ConflictFail {
+				return c, domain.NewManagedFileModified(rel)
+			}
+			return c, nil
+		}
+		return &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}, domain.NewUnmanagedCollision(rel)
 	}
 	actual, err := hash.File(path)
 	if err != nil {
@@ -480,9 +825,21 @@ func checkRemove(root, rel string, locked map[string]string, policy domain.Confl
 	}
 	c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 	if policy == domain.ConflictFail {
-		return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+		return c, domain.NewManagedFileModified(rel)
 	}
 	return c, nil
+}
+
+// They stay ours even when the lockfile lost their hashes, so repairs do not
+// mistake them for unmanaged files.
+func adoptedFiles(entries []domain.InstalledEntry) map[string]bool {
+	out := map[string]bool{}
+	for _, e := range entries {
+		for _, rel := range e.Files {
+			out[rel] = true
+		}
+	}
+	return out
 }
 
 func lockedFiles(l domain.Lockfile) map[string]string {

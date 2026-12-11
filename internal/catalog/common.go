@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
@@ -15,10 +14,10 @@ func matchVersion(r domain.Resource, constraint string) (domain.Resource, error)
 	}
 	ok, err := semver.Matches(r.Manifest.Version, constraint)
 	if err != nil {
-		return domain.Resource{}, fmt.Errorf("%w: %s", domain.ErrVersionConflict, err)
+		return domain.Resource{}, domain.NewVersionConflict(r.Manifest.ID, r.Manifest.Version, constraint).WithCause(err)
 	}
 	if !ok {
-		return domain.Resource{}, fmt.Errorf("%w: %s version %s does not satisfy %s", domain.ErrVersionConflict, r.Manifest.ID, r.Manifest.Version, constraint)
+		return domain.Resource{}, domain.NewVersionConflict(r.Manifest.ID, r.Manifest.Version, constraint)
 	}
 	return r, nil
 }
@@ -78,15 +77,6 @@ func matchesFilter(r domain.Resource, f domain.ListFilter) bool {
 		return false
 	}
 	return true
-}
-
-func sortedResources(m map[string]domain.Resource) []domain.Resource {
-	out := make([]domain.Resource, 0, len(m))
-	for _, r := range m {
-		out = append(out, r)
-	}
-	sortByID(out)
-	return out
 }
 
 func sortByID(resources []domain.Resource) {

@@ -29,6 +29,7 @@ flowchart LR
 - If `ids` empty → all selected resources
 - For each ID: compare locked version to current catalog manifest
 - Emits `add` (not in lock), `keep`, `upgrade`, or `downgrade`
+- An explicitly requested ID that is not installed is an error, not a silent no-op
 
 Does not automatically drop resources removed from the catalog; `doctor` reports `missing-resource` instead.
 
@@ -51,6 +52,10 @@ Use after:
 
 Then run with `--yes` to apply.
 
+When `.agents/bagent.lock.json` is missing or empty, `sync` rebuilds it from
+`.agents/manifest.json` (the ownership record): content-identical files are
+adopted, and edited files still follow the conflict policy.
+
 ## Doctor
 
 `Doctor(ctx, harnesses)` returns structured issues:
@@ -61,6 +66,7 @@ Then run with `--yes` to apply.
 | `missing-file` | Locked path missing on disk |
 | `modified-file` | SHA-256 differs from lock |
 | `missing-adapter` | Harness in config but not registered in binary |
+| `missing-lockfile` | `.agents/bagent.lock.json` is missing or empty; `bagent sync` rebuilds it |
 | `invalid-version` | Reserved for version parsing problems |
 
 Harness list comes from project config; compared to adapters compiled into `bootstrap.Adapters()`.
@@ -75,11 +81,11 @@ flowchart TD
   HF -->|missing| MIS[missing-file issue]
 ```
 
-Doctor does **not** auto-repair; use `sync` or `update` after fixing catalog paths or reverting edits.
+Doctor does **not** auto-repair; use `sync` or `update` after fixing catalog paths or reverting edits. A missing lockfile is the exception in practice: `sync` (or a re-`init`) rebuilds it from `manifest.json`.
 
 ## Export / import
 
-**Export** snapshots project state for sharing or backup (config + metadata).
+**Export** snapshots project state for sharing or backup (config + metadata) and requires an initialized workspace.
 
 **Import** brings third-party resources into the catalog or project via `internal/importer` — use when absorbing external skills rather than re-seeding entire trees.
 

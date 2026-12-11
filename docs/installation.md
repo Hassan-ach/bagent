@@ -45,7 +45,7 @@ Transitive IDs accumulate **reasons** (`direct:foo`, `transitive:parent:child`).
 
 - **add / upgrade / downgrade** — copy each file in `manifest.files` to `.agents/<plural>/<id>/...`
 - **remove** — delete managed paths (respect conflict policy)
-- **keep** — no file writes
+- **keep** — verify managed files: missing files are repaired from the catalog, modified files follow the conflict policy (`fail` aborts, `skip` leaves the file and preserves its old lockfile hash, `backup`/`force` reinstall it)
 
 Each write goes through `checkWrite` against known hashes from the lockfile.
 
@@ -78,7 +78,7 @@ When syncing config, the installer marks which selections are still **direct** u
 
 ## Removal guard
 
-`Resolver.CanRemove` walks **dependents** in project config. If another selected resource lists the ID in `dependencies`, `remove` fails unless you remove the dependent first.
+`Resolver.CanRemove` walks **dependents** in project config. If a resource that stays installed lists the ID in `dependencies`, `remove` fails and names it. Removing the dependent and the dependency in the same command is allowed: the check runs against the project that remains after the batch.
 
 ```mermaid
 flowchart TD
@@ -97,7 +97,7 @@ flowchart TD
 Before resolve, `init` uses `setup` to combine:
 
 1. Facet expansion (languages/strategies)
-2. Baseline IDs (unless disabled)
+2. Baseline IDs (unless disabled) — only when facets or the interactive flow are used; an explicit `--resource`/`--profile` selection is exact
 3. Explicit `--resource`, `--profile`, `--exclude` flags
 
 Then `normalizeProjectConfig` sets default harness (`opencode` if empty) and appends `agentsmd` when generating `AGENTS.md`.

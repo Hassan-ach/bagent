@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Hassan-ach/bagent/internal/lifecycle"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/spf13/cobra"
 )
 
@@ -14,6 +15,10 @@ func newDoctorCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			a, err := currentApp(cmd)
 			if err != nil {
+				return err
+			}
+			a.Log.Info("doctor started", logging.Op("doctor"), logging.Path(a.Root))
+			if err := requireWorkspace(a.Root); err != nil {
 				return err
 			}
 			cfg, err := loadConfig(a)

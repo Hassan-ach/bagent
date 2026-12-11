@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// installedRow is one installed resource row for list/remove pickers.
 type installedRow struct {
 	ID       string `json:"id"`
 	Version  string `json:"version"`
@@ -22,7 +21,6 @@ type installedRow struct {
 	Direct   bool   `json:"direct"`
 }
 
-// installedRows builds sorted install rows, optionally filtered by type/category flags.
 func installedRows(ctx context.Context, a *app.App, cmd *cobra.Command, entries []domain.InstalledEntry) []installedRow {
 	typeFilter := stringFlag(cmd, "type")
 	categoryFilter := stringFlag(cmd, "category")
@@ -61,7 +59,6 @@ func ensureHarnessDefaults(harnesses []string, withAgentsMD bool) []string {
 	return harnesses
 }
 
-// normalizeProjectConfig fills missing version, project name, conflict, and harness defaults.
 func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD bool) {
 	if cfg.Version == 0 {
 		cfg.Version = 1
@@ -107,7 +104,6 @@ func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
 	return false, nil
 }
 
-// previewAndApply resolves cfg.Resources, previews, confirms, then installs.
 func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, useTUI, assumeYes, shortResult bool) error {
 	return previewAndApplyWithHarnesses(cmd, a, cfg, nil, useTUI, assumeYes, shortResult)
 }
@@ -140,9 +136,9 @@ func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.Pro
 		return err
 	}
 	if shortResult {
-		out(cmd, "Installed %d resource(s)\n", len(result.Installed))
+		reportApply(cmd, result, "Installed %d resource(s)\n")
 	} else {
-		out(cmd, "Installed %d resource(s) into %s\n", len(result.Installed), a.Root+"/"+agentsDir)
+		reportApply(cmd, result, "Installed %d resource(s) into %s\n", a.Root+"/"+agentsDir)
 		if containsString(cfg.Harnesses, "agentsmd") || containsString(cfg.Harnesses, "generic") {
 			out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
 		}
@@ -150,7 +146,6 @@ func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.Pro
 	return nil
 }
 
-// addResourcesAndApply merges newIDs into the project config and installs.
 func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTUIConfirm, assumeYes bool) error {
 	return addResourcesAndApplyWithHarnesses(cmd, a, newIDs, nil, useTUIConfirm, assumeYes)
 }
@@ -170,7 +165,6 @@ func addResourcesAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, newIDs, r
 	return previewAndApplyWithHarnesses(cmd, a, cfg, renderHarnesses, useTUIConfirm, assumeYes, true)
 }
 
-// runLifecycleApply previews an existing plan and applies it when confirmed.
 func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, assumeYes bool, appliedFmt string) error {
 	cfg, err := loadConfig(a)
 	if err != nil {
@@ -188,8 +182,36 @@ func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, 
 	if err != nil {
 		return err
 	}
-	out(cmd, appliedFmt, len(result.Installed))
+	reportApply(cmd, result, appliedFmt)
 	return nil
+}
+
+// reportApply prints what an apply actually changed: resources, harness
+// projections, and any conflicts handled by the policy.
+func reportApply(cmd *cobra.Command, result domain.ApplyResult, appliedFmt string, args ...interface{}) {
+	out(cmd, appliedFmt, append([]interface{}{result.Changed}, args...)...)
+	if result.Rendered > 0 {
+		out(cmd, "%d harness file(s) updated.\n", result.Rendered)
+	}
+	if len(result.Conflicts) > 0 {
+		skipped := 0
+		for _, c := range result.Conflicts {
+			if c.Resolution == string(domain.ConflictSkip) {
+				skipped++
+			}
+		}
+		out(cmd, "%d conflict(s): %d skipped, %d resolved by policy.\n",
+			len(result.Conflicts), skipped, len(result.Conflicts)-skipped)
+		for _, c := range result.Conflicts {
+			out(cmd, "  %s %s\n", c.Resolution, c.Path)
+		}
+	}
+	for _, note := range result.Unmanaged {
+		out(cmd, "  note  %s\n", note)
+	}
+	if result.Changed == 0 && result.Rendered == 0 && len(result.Conflicts) == 0 && len(result.Unmanaged) == 0 {
+		out(cmd, "No files changed.\n")
+	}
 }
 
 func containsString(list []string, want string) bool {

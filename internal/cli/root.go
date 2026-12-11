@@ -8,14 +8,17 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/config"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/spf13/cobra"
 )
@@ -30,6 +33,8 @@ const (
 type appKey struct{}
 
 // NewRootCommand builds the CLI tree. Adapters are injected by the binary.
+// Completion-command customization happens in RunWithInput, after the output
+// writer is attached.
 func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root := &cobra.Command{
 		Use:           AppName,
@@ -42,6 +47,14 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			if isConfigCommand(cmd) {
 				return nil
 			}
+			// Set up structured logging before anything else so every subsequent
+			// operation can be logged with context.
+			debug, _ := cmd.Flags().GetBool("debug")
+			level := logging.LevelWarn
+			if debug {
+				level = logging.LevelDebug
+			}
+			l := logging.NewText(cmd.ErrOrStderr(), level)
 			dir, _ := cmd.Flags().GetString("dir")
 			if dir == "" {
 				dir = "."
@@ -55,17 +68,23 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 				return err
 			}
 			cat, _ := cmd.Flags().GetString("catalog")
-			resolvedCat, err := resolveCatalog(dir, cat, userCfg)
+			resolvedCat, err := resolveCatalog(dir, cat, userCfg, catalogMayBeCreated(cmd))
 			if err != nil {
 				return err
 			}
-			a, err := app.New(dir, resolvedCat, adapters...)
+			c, err := projectCatalog(cmd, dir, resolvedCat)
 			if err != nil {
 				return err
 			}
+			a, err := app.NewWithCatalog(dir, c, adapters...)
+			if err != nil {
+				return err
+			}
+			a.CatalogDir = resolvedCat
 			a.AgentsOnly = userCfg.Install.AgentsOnly
 			a.Installer.SetAgentsOnly(a.AgentsOnly)
-			cmd.SetContext(context.WithValue(cmd.Context(), appKey{}, a))
+			a.SetLogger(l)
+			cmd.SetContext(logging.WithContext(context.WithValue(cmd.Context(), appKey{}, a), l))
 			return nil
 		},
 	}
@@ -74,6 +93,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root.PersistentFlags().String("config", "", "config file path (default: $BAGENT_CONFIG or user config dir)")
 	root.PersistentFlags().String("profiles-dir", "", "profiles directory (default: <catalog>/profiles)")
 	root.PersistentFlags().Bool("json", false, "emit machine-readable JSON where supported")
+	root.PersistentFlags().Bool("debug", false, "emit structured debug logs to stderr")
 	root.AddCommand(
 		newInitCommand(), newBrowseCommand(), newSearchCommand(), newAddCommand(),
 		newRemoveCommand(), newListCommand(), newUpdateCommand(), newSyncCommand(),
@@ -95,8 +115,64 @@ func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adap
 	cmd.SetIn(stdin)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
+	configureCompletion(cmd)
 	cmd.SetArgs(args)
 	return cmd.Execute()
+}
+
+// projectCatalog layers the project's fetched-resource catalog over the
+// resolved catalog, so resources imported with `fetch --to project` keep
+// resolving for list, sync, update and doctor.
+func projectCatalog(cmd *cobra.Command, projectDir, catalogDir string) (domain.Catalog, error) {
+	base, err := catalog.NewFS(catalogDir)
+	if err != nil {
+		return nil, err
+	}
+	local := filepath.Join(projectDir, agentsDir, "fetched")
+	if info, err := os.Stat(local); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return base, nil
+		}
+		return nil, err
+	} else if !info.IsDir() {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: not a directory\n", local)
+		return base, nil
+	}
+	extra, err := catalog.NewFS(local)
+	if err != nil {
+		// A broken project-local catalog must not take down every command;
+		// the command that wrote it reports the real error.
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", local, err)
+		return base, nil
+	}
+	return catalog.NewMulti("project", extra, base), nil
+}
+
+// configureCompletion makes an unknown shell a real error instead of help
+// with exit 0. It must run after the command's output writer is set, because
+// cobra captures that writer when it builds the completion subcommands.
+func configureCompletion(root *cobra.Command) {
+	root.InitDefaultCompletionCmd()
+	for _, c := range root.Commands() {
+		if c.Name() != "completion" {
+			continue
+		}
+		c.Args = cobra.MaximumNArgs(1)
+		runE := c.RunE
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				if args[0] == "help" {
+					return cmd.Help()
+				}
+				return fmt.Errorf("unknown shell %q: use bash, zsh, fish or powershell", args[0])
+			}
+			if runE != nil {
+				return runE(cmd, args)
+			}
+			return cmd.Help()
+		}
+		return
+	}
 }
 
 func currentApp(cmd *cobra.Command) (*app.App, error) {
@@ -134,17 +210,52 @@ func loadInstalled(a *app.App) ([]domain.InstalledEntry, error) {
 //  1. --catalog flag (explicit path)
 //  2. BAGENT_CATALOG env / config.catalog
 //  3. <dir>/catalog (project-local default)
-func resolveCatalog(projectDir, flag string, cfg config.Config) (string, error) {
+func resolveCatalog(projectDir, flag string, cfg config.Config, mayCreate bool) (string, error) {
 	flag = strings.TrimSpace(flag)
 	if flag != "" {
-		return config.ExpandHome(flag), nil
+		path := config.ExpandHome(flag)
+		if !mayCreate {
+			if err := requireCatalogDir(path); err != nil {
+				return "", err
+			}
+		}
+		return path, nil
 	}
 	if p, ok, err := cfg.ResolveCatalogPath(); err != nil {
 		return "", err
 	} else if ok {
+		if !mayCreate {
+			if err := requireCatalogDir(p); err != nil {
+				return "", err
+			}
+		}
 		return p, nil
 	}
 	return filepath.Join(projectDir, "catalog"), nil
+}
+
+// catalogMayBeCreated reports whether the command writes into the catalog
+// and may therefore create its directory.
+func catalogMayBeCreated(cmd *cobra.Command) bool {
+	switch cmd.Name() {
+	case "fetch", "seed", "import":
+		return true
+	}
+	return false
+}
+
+// requireCatalogDir rejects an explicitly configured catalog path that does
+// not exist, instead of silently treating it as an empty catalog. The implicit
+// <project>/catalog default is allowed to be absent.
+func requireCatalogDir(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("catalog path %s: %w", path, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("catalog path %s is not a directory", path)
+	}
+	return nil
 }
 
 // resolveProfilesDir returns the directory of profile YAML files. An explicit

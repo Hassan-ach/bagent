@@ -1,0 +1,13 @@
+id: mattpocock-writing-fragments
+name: writing-fragments
+version: 0.1.0
+type: skill
+category: engineering
+description: 'Writing, explore: mine raw fragments, no structure yet.'
+tags:
+- framework
+- mattpocock
+- skill
+files:
+- SKILL.md
+- agents/openai.yaml

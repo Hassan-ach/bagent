@@ -145,7 +145,6 @@ func filterType(resources []domain.Resource, typ domain.ResourceType) []domain.R
 	return out
 }
 
-// pathOf returns the canonical installed path of a resource's primary file.
 func pathOf(r domain.Resource) string {
 	primary := ""
 	if len(r.Manifest.Files) > 0 {

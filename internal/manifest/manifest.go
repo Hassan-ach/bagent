@@ -31,6 +31,23 @@ type sourceDoc struct {
 	Revision string `yaml:"revision,omitempty"`
 }
 
+// LoadSource reads the provenance recorded next to an imported resource.
+// A missing source.yaml yields an empty ref.
+func LoadSource(dir string) (domain.SourceRef, error) {
+	var src sourceDoc
+	data, err := os.ReadFile(filepath.Join(dir, SourceFile))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return domain.SourceRef{}, nil
+		}
+		return domain.SourceRef{}, err
+	}
+	if err := yaml.Unmarshal(data, &src); err != nil {
+		return domain.SourceRef{}, fmt.Errorf("parse %s: %w", SourceFile, err)
+	}
+	return domain.SourceRef{Catalog: src.Catalog, Path: src.Path, URL: src.URL, Revision: src.Revision}, nil
+}
+
 // LoadResource loads one canonical resource from dir.
 func LoadResource(dir string) (domain.Resource, error) {
 	var r domain.Resource

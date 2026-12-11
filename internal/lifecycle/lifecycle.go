@@ -4,11 +4,15 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"sort"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/hash"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
@@ -21,6 +25,7 @@ const (
 	IssueModifiedFile    IssueKind = "modified-file"
 	IssueMissingAdapter  IssueKind = "missing-adapter"
 	IssueInvalidVersion  IssueKind = "invalid-version"
+	IssueMissingLockfile IssueKind = "missing-lockfile"
 )
 
 // Issue is one doctor finding.
@@ -37,12 +42,16 @@ type Manager struct {
 	installer  domain.Installer
 	root       string
 	registered map[string]bool
+	log        logging.Logger
 }
 
 // New creates a lifecycle manager.
 func New(c domain.Catalog, inst domain.Installer, root string) *Manager {
 	return &Manager{catalog: c, installer: inst, root: root, registered: map[string]bool{}}
 }
+
+// SetLogger sets the structured logger for the lifecycle manager.
+func (m *Manager) SetLogger(l logging.Logger) { m.log = l }
 
 // SetAdapters records the registered adapter names for doctor checks.
 func (m *Manager) SetAdapters(names []string) {
@@ -100,6 +109,17 @@ func (m *Manager) UpdatePlan(ctx context.Context, ids []string) (domain.InstallP
 			kind = domain.ActionDowngrade
 		}
 		plan.Actions = append(plan.Actions, domain.PlanAction{Kind: kind, ID: sel.ID, From: locked.Version, To: r.Manifest.Version, Because: "catalog version differs"})
+	}
+	if len(ids) > 0 {
+		planned := map[string]bool{}
+		for _, action := range plan.Actions {
+			planned[action.ID] = true
+		}
+		for _, id := range ids {
+			if !planned[id] {
+				return plan, fmt.Errorf("resource %s is not installed", id)
+			}
+		}
 	}
 	return plan, nil
 }
@@ -166,6 +186,11 @@ func (m *Manager) Doctor(ctx context.Context, harnesses []string) ([]Issue, erro
 		return nil, err
 	}
 	var issues []Issue
+	lockPath := agentsPath(m.root) + "/" + manifest.LockFile
+	_, statErr := os.Stat(lockPath)
+	if errors.Is(statErr, fs.ErrNotExist) || (statErr == nil && len(lock.Resources) == 0 && len(cfg.Resources) > 0) {
+		issues = append(issues, Issue{Kind: IssueMissingLockfile, Path: ".agents/" + manifest.LockFile, Message: "lockfile is missing or empty; run bagent sync to rebuild it"})
+	}
 	for _, sel := range cfg.Resources {
 		if _, err := m.catalog.Get(ctx, sel.ID); err != nil {
 			issues = append(issues, Issue{Kind: IssueMissingResource, ID: sel.ID, Message: "resource is not in the catalog"})

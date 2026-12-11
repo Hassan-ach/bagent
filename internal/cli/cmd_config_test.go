@@ -27,6 +27,9 @@ func TestConfigSetLocalCatalogAndShow(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.yaml")
 	catDir := filepath.Join(dir, "mycatalog")
+	if err := os.MkdirAll(catDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	out, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", catDir)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +82,7 @@ func TestConfigCatalogUsedByDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	// init uses the configured catalog without --catalog
-	if out, err := runCLIWithConfig(t, project, cfgPath, "init", "--resource", "skill-a", "--harness", "opencode", "--yes", "--no-detect"); err != nil {
+	if out, err := runCLIWithConfig(t, project, cfgPath, "init", "--resource", "skill-a", "--harness", "stub", "--yes", "--no-detect"); err != nil {
 		t.Fatalf("init: %v\n%s", err, out)
 	}
 	out, err := runCLIWithConfig(t, project, cfgPath, "list")
@@ -101,7 +104,7 @@ func TestCatalogFlagOverridesConfig(t *testing.T) {
 	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
 	// Explicit --catalog should win.
 	project := t.TempDir()
-	out, err := runCLIWithConfig(t, project, cfgPath, "--catalog", filepath.Join(dir, "catalog"), "init", "--resource", "skill-a", "--harness", "opencode", "--yes", "--no-detect")
+	out, err := runCLIWithConfig(t, project, cfgPath, "--catalog", filepath.Join(dir, "catalog"), "init", "--resource", "skill-a", "--harness", "stub", "--yes", "--no-detect")
 	if err != nil {
 		t.Fatalf("init with --catalog override: %v\n%s", err, out)
 	}
@@ -141,3 +144,70 @@ type stringsBuilder struct{ b strings.Builder }
 
 func (s *stringsBuilder) Write(p []byte) (int, error) { return s.b.Write(p) }
 func (s *stringsBuilder) String() string              { return s.b.String() }
+
+func TestConfigSetCatalogRejectsMissingPath(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", filepath.Join(dir, "missing")); err == nil || !strings.Contains(err.Error(), "catalog path") {
+		t.Fatalf("missing path err = %v", err)
+	}
+	if _, err := os.Stat(cfgPath); !os.IsNotExist(err) {
+		t.Fatalf("config written despite rejection: %v", err)
+	}
+	file := filepath.Join(dir, "file.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", file); err == nil || !strings.Contains(err.Error(), "not a directory") {
+		t.Fatalf("file path err = %v", err)
+	}
+}
+
+// A relative catalog path is resolved against the cwd at set time; storing it
+// verbatim would silently break the same config from another directory.
+func TestConfigSetCatalogStoresAbsolutePath(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	catDir := filepath.Join(dir, "mycatalog")
+	if err := os.MkdirAll(catDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := filepath.Rel(cwd, catDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", rel); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(cfg.Catalog.Path) || cfg.Catalog.Path != catDir {
+		t.Fatalf("stored path = %q, want absolute %q", cfg.Catalog.Path, catDir)
+	}
+}
+
+func TestConfigSetCatalogKeepsHomeRelativePath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.MkdirAll(filepath.Join(home, "catalog"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", "~/catalog"); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Catalog.Path != "~/catalog" {
+		t.Fatalf("stored path = %q, want ~/catalog", cfg.Catalog.Path)
+	}
+}

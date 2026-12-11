@@ -1,0 +1,63 @@
+id: pstack
+name: pstack
+description: 'pstack''s plugin setup: 47 rigorous engineering skills plus the poteto-agent
+  and Comment Sicko subagents, with the upstream MIT license notice. Pass --full for
+  the benny triage pack, MCP endpoint and server, hookify rules and benny automation.'
+resources:
+- pstack-architect
+- pstack-arena
+- pstack-automate-me
+- pstack-blast-radius
+- pstack-bro
+- pstack-create-verification-skill
+- pstack-figure-it-out
+- pstack-how
+- pstack-interrogate
+- pstack-maintain-verification-skill
+- pstack-make-bot-ui
+- pstack-no-comments
+- pstack-poteto-mode
+- pstack-principle-attack-the-premise
+- pstack-principle-boundary-discipline
+- pstack-principle-build-the-lever
+- pstack-principle-encode-lessons-in-structure
+- pstack-principle-exhaust-the-design-space
+- pstack-principle-experience-first
+- pstack-principle-fix-root-causes
+- pstack-principle-foundational-thinking
+- pstack-principle-guard-the-context-window
+- pstack-principle-laziness-protocol
+- pstack-principle-make-operations-idempotent
+- pstack-principle-migrate-callers-then-delete-legacy-apis
+- pstack-principle-minimize-reader-load
+- pstack-principle-model-the-domain
+- pstack-principle-never-block-on-the-human
+- pstack-principle-outcome-oriented-execution
+- pstack-principle-prove-it-works
+- pstack-principle-redesign-from-first-principles
+- pstack-principle-separate-before-serializing-shared-state
+- pstack-principle-sequence-verifiable-units
+- pstack-principle-subtract-before-you-add
+- pstack-principle-test-behavior-not-implementation
+- pstack-principle-type-system-discipline
+- pstack-recall
+- pstack-reflect
+- pstack-setup-pstack
+- pstack-show-me-your-work
+- pstack-swarm
+- pstack-tdd
+- pstack-teach
+- pstack-technical-writing
+- pstack-typescript-best-practices
+- pstack-unslop
+- pstack-why
+- pstack-comment-sicko
+- pstack-poteto-agent
+- pstack-license
+full_resources:
+- pstack-reproduce-and-fix-issues
+- pstack-setup-benny
+- pstack-triage-issue-reports
+- pstack-benny
+- pstack-hookify
+- pstack-mcp

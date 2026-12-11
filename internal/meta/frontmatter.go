@@ -63,7 +63,6 @@ func SplitLenient(data []byte) (map[string]interface{}, string) {
 	return Fallback(fm), body
 }
 
-// Fallback parses simple `key: value` frontmatter when YAML fails.
 func Fallback(fm string) map[string]interface{} {
 	fields := map[string]interface{}{}
 	key := ""
@@ -88,7 +87,6 @@ func Fallback(fm string) map[string]interface{} {
 	return fields
 }
 
-// Name returns the frontmatter name field when it is a string.
 func Name(data []byte) string {
 	fields, _ := SplitLenient(data)
 	s, _ := fields["name"].(string)

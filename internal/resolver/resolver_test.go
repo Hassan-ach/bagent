@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
 func res(id, version string, deps ...domain.Dependency) domain.Resource {
@@ -29,7 +29,7 @@ func dep(id, constraint string) domain.Dependency {
 }
 
 func TestResolveAddsTransitiveDependencies(t *testing.T) {
-	c := catalog.NewMemory(
+	c := testcatalog.NewMemory(
 		res("a", "0.1.0", dep("b", ">=0.1.0"), dep("c", ">=0.1.0")),
 		res("b", "0.1.0", dep("c", ">=0.1.0")),
 		res("c", "0.1.0"),
@@ -54,7 +54,7 @@ func TestResolveAddsTransitiveDependencies(t *testing.T) {
 }
 
 func TestResolveDetectsCycle(t *testing.T) {
-	c := catalog.NewMemory(res("a", "0.1.0", dep("b", "")), res("b", "0.1.0", dep("a", "")))
+	c := testcatalog.NewMemory(res("a", "0.1.0", dep("b", "")), res("b", "0.1.0", dep("a", "")))
 	_, err := New().Resolve(context.Background(), []string{"a"}, nil, c)
 	if !errors.Is(err, domain.ErrCycle) {
 		t.Fatalf("expected ErrCycle, got %v", err)
@@ -62,7 +62,7 @@ func TestResolveDetectsCycle(t *testing.T) {
 }
 
 func TestResolveDetectsVersionConflict(t *testing.T) {
-	c := catalog.NewMemory(res("a", "0.1.0", dep("b", ">=2.0.0")), res("b", "0.1.0"))
+	c := testcatalog.NewMemory(res("a", "0.1.0", dep("b", ">=2.0.0")), res("b", "0.1.0"))
 	_, err := New().Resolve(context.Background(), []string{"a"}, nil, c)
 	if !errors.Is(err, domain.ErrVersionConflict) {
 		t.Fatalf("expected ErrVersionConflict, got %v", err)
@@ -70,7 +70,7 @@ func TestResolveDetectsVersionConflict(t *testing.T) {
 }
 
 func TestResolveSkipsInstalled(t *testing.T) {
-	c := catalog.NewMemory(res("a", "0.1.0"))
+	c := testcatalog.NewMemory(res("a", "0.1.0"))
 	installed := []domain.InstalledEntry{{ID: "a", Version: "0.1.0", Direct: true}}
 	p, err := New().Resolve(context.Background(), []string{"a"}, installed, c)
 	if err != nil {

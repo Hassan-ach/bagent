@@ -13,6 +13,11 @@ type ApplyResult struct {
 	Installed []InstalledEntry
 	Conflicts []Conflict
 	Unmanaged []string
+	// Changed counts resources whose managed files were written or removed,
+	// or whose pinned version changed, during this apply.
+	Changed int
+	// Rendered counts harness projection files whose content changed.
+	Rendered int
 }
 
 // InstalledEntry records an installed resource and its exact state.
@@ -23,6 +28,9 @@ type InstalledEntry struct {
 	Catalog  string   `yaml:"catalog" json:"catalog"`
 	Files    []string `yaml:"files" json:"files"`
 	Direct   bool     `yaml:"direct" json:"direct"`
+	// Local marks resources installed from a project-local source (fetch
+	// --to project) rather than the shared catalog.
+	Local bool `yaml:"local,omitempty" json:"local,omitempty"`
 }
 
 // Conflict describes a path that could not be safely written or removed.

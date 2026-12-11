@@ -1,0 +1,15 @@
+id: pstack-triage-issue-reports
+name: triage-issue-reports
+version: 0.1.0
+type: skill
+category: engineering
+description: Triage Slack issue reports with one thread-only verdict, evidence review,
+  cause-aware routing, tracker dedupe, and fail-closed ticket creation. Use only from
+  the configured Benny triage automation.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md
+- references/routing.example.md

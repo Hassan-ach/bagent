@@ -61,7 +61,6 @@ type Report struct {
 	ByType     map[string]int    `json:"by_type"`
 }
 
-// entry is one resource discovered in a source tree.
 type entry struct {
 	sourceName  string
 	root        string
@@ -74,8 +73,8 @@ type entry struct {
 	tags        []string
 	bodyName    string // primary markdown file, relative to path for dirs
 	keepName    bool   // preserve the source file name (non-markdown payloads)
-	url         string // remote provenance
-	revision    string // remote revision
+	url         string
+	revision    string
 	sanitized   int    // model-specific lines removed from markdown payloads
 	duplicateOf string // id of an already-identical catalog resource
 	categoryFix string // explicit category instead of classification
@@ -126,14 +125,14 @@ func Run(opts Options) (Report, error) {
 	}
 	for i := range entries {
 		e := &entries[i]
-		report.ByType[string(e.typ)]++
-		report.ByCategory[e.category]++
 		if e.duplicateOf != "" {
 			report.Skipped = append(report.Skipped, e.relDir()+" is identical to "+e.duplicateOf)
 			continue
 		}
 		if opts.DryRun {
 			report.Written = append(report.Written, e.id)
+			report.ByType[string(e.typ)]++
+			report.ByCategory[e.category]++
 			continue
 		}
 		written, skip, err := writeEntry(opts.OutputDir, e, tracked)
@@ -145,6 +144,8 @@ func Run(opts Options) (Report, error) {
 			continue
 		}
 		report.Written = append(report.Written, e.id)
+		report.ByType[string(e.typ)]++
+		report.ByCategory[e.category]++
 		if e.sanitized > 0 {
 			report.Sanitized[e.id] = e.sanitized
 		}
@@ -263,7 +264,6 @@ func existingSignatures(outputDir string) (map[string]string, error) {
 	return sigs, err
 }
 
-// entrySignature hashes the payload an entry would write.
 func entrySignature(e entry) (string, error) {
 	content, _, err := prepareFiles(e)
 	if err != nil {
@@ -437,6 +437,17 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 				e.categoryFix = "rules/" + g.Name()
 				add(e)
 			}
+		}
+		files, err := markdownFiles(filepath.Join(src.Root, discovery.RulesDir))
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			meta, _ := readMeta(f)
+			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+			e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
+			e.categoryFix = "rules"
+			add(e)
 		}
 	}
 	if want(domain.TypeRule) && allowed(discovery.ContextsDir) {
@@ -748,7 +759,6 @@ func prepareFiles(e entry) (map[string][]byte, string, error) {
 	return out, primaryTarget, nil
 }
 
-// hasher builds a stable payload signature.
 type hasher struct {
 	parts []string
 }
@@ -777,8 +787,6 @@ func sortedCopy(values []string) []string {
 	return out
 }
 
-// sourceFiles maps target file names to absolute source paths and returns the
-// primary target name.
 func sourceFiles(e entry) (map[string]string, string, error) {
 	sources := map[string]string{}
 	if !e.isDir {
@@ -824,7 +832,6 @@ func sourceFiles(e entry) (map[string]string, string, error) {
 	return sources, e.bodyName, nil
 }
 
-// modelName matches a token naming a specific model or model family.
 var modelName = regexp.MustCompile(`(?i)\b(opus|sonnet|haiku|fable|gpt-?[0-9][\w.-]*|o[134](-mini)?|gemini[- ]?[0-9][\w.-]*|claude-[\w.-]+|llama[- ]?[0-9][\w.-]*|mistral[\w.-]*|deepseek[\w.-]*|command-r[\w.-]*)\b`)
 
 // modelAssignment matches an inline model pin such as `model: "opencode/x"`.

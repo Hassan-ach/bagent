@@ -93,7 +93,7 @@ erDiagram
   SELECTED_RESOURCE }o--|| CATALOG_RESOURCE : references
 ```
 
-**Installed index** — `.agents/manifest.json` (installed entries with file lists) complements the lockfile for fast installer loads.
+**Installed index** — `.agents/manifest.json` (installed entries with file lists) complements the lockfile for fast installer loads, and is the ownership record used to rebuild a missing lockfile.
 
 ## Install plan actions
 
@@ -114,10 +114,12 @@ When a managed path exists and content or hash differs:
 
 | Policy | Behavior |
 |--------|----------|
-| `fail` (default) | Abort with `ErrManagedFileModified` |
-| `skip` | Leave file; record conflict in result |
-| `backup` | Write `.bagent.bak` then overwrite |
+| `fail` (default) | Abort with `ErrManagedFileModified` (or `ErrUnmanagedCollision` for untracked paths) |
+| `skip` | Leave file; record conflict in result and keep its previous lockfile hash (untracked paths stay on disk but leave the managed index) |
+| `backup` | Rename the file to `<path>.bak` then overwrite (untracked paths still abort unless `force`) |
 | `force` | Overwrite |
+
+An invalid policy value is rejected when the installer applies a plan.
 
 The policy is read from `conflict_policy` in `.agents/config.yaml`; there is no
 CLI flag to override it per command.

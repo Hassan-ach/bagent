@@ -16,12 +16,12 @@ type RunOptions struct {
 	Ref         string
 	Refresh     bool
 	CacheDir    string // clone cache override (tests)
-	To          string // catalog or project (non-interactive default)
-	Yes         bool   // select every finding without prompting
-	JSON        bool   // list findings only unless Yes is set
-	CatalogDir  string // shared catalog for the catalog destination
-	ProjectRoot string // project root for the project destination
-	Workspace   bool   // project destination is allowed
+	To          string
+	Yes         bool
+	JSON        bool
+	CatalogDir  string
+	ProjectRoot string
+	Workspace   bool
 
 	// Pick selects findings interactively and returns the destination.
 	Pick func(findings []Finding) ([]Finding, string, error)
@@ -38,7 +38,7 @@ type RunResult struct {
 	Dest           string // catalog, project, preview, cancel
 	DryRun         bool
 	Selected       int
-	InstallCatalog string // staged catalog to install from (project destination)
+	InstallCatalog string // project-local catalog to install from (project destination)
 	TempDir        string // staged directory the caller must remove
 	Report         ImportReport
 	ListOnly       bool
@@ -106,12 +106,15 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 		if !opts.Workspace {
 			return res, fmt.Errorf("%s is not a bagent workspace (missing .agents/config.yaml); run `bagent init` first", opts.ProjectRoot)
 		}
-		tmp, err := os.MkdirTemp("", "bagent-project-*")
-		if err != nil {
-			return res, err
-		}
-		res.InstallCatalog, res.TempDir = tmp, tmp
-		importOpts.CatalogDir = tmp
+		// Keep the imported manifests with the project: the install needs
+		// them for adapter rendering, and later sync/update/doctor runs need
+		// them to keep resolving the resources.
+		local := filepath.Join(opts.ProjectRoot, ".agents", "fetched")
+		res.InstallCatalog = local
+		importOpts.CatalogDir = local
+		// The project owns this catalog, so a re-fetch of the same source
+		// updates its resources instead of writing -src duplicates.
+		importOpts.ReplaceSameOrigin = true
 	case "catalog":
 		category := "general"
 		if opts.ChooseCategory != nil {
@@ -141,7 +144,6 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	return res, nil
 }
 
-// ParseSelection parses "1,3-5" or "all" into findings.
 func ParseSelection(line string, findings []Finding) ([]Finding, error) {
 	line = strings.ToLower(strings.TrimSpace(line))
 	if line == "" {

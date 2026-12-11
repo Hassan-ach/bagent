@@ -1,0 +1,12 @@
+id: addyosmani-license
+name: Addy Osmani agent skills license
+version: 0.1.0
+type: rule
+category: engineering
+description: MIT license and copyright notice for the vendored Addy Osmani agent skills
+tags:
+- framework
+- license
+- addyosmani
+files:
+- LICENSE

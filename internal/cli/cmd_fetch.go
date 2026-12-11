@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -22,8 +23,8 @@ func newFetchCommand() *cobra.Command {
 		Long: "Clone a repository into a temporary directory, scan it for skills,\n" +
 			"agents, commands, rules, hooks, scripts and other resources, then let\n" +
 			"you pick what to import and where it should live:\n\n" +
-			"  Project  import into <project>/catalog and install into .agents/\n" +
-			"           (requires an initialized workspace)\n" +
+			"  Project  keep in the project's local catalog (.agents/fetched)\n" +
+			"           and install into .agents/ (requires an initialized workspace)\n" +
 			"  Catalog  add to the shared catalog",
 		Args: cobra.ExactArgs(1),
 		RunE: runFetch,
@@ -92,19 +93,26 @@ func runFetch(cmd *cobra.Command, args []string) error {
 		}
 		destShown := a.CatalogDir
 		if res.InstallCatalog != "" {
-			destShown = filepath.Join(a.Root, agentsDir)
+			destShown = res.InstallCatalog
 		}
 		return printJSON(cmd, fetchApplyResult(res.Clone, destShown, res.DryRun, res.Report))
 	}
 	shownDir := a.CatalogDir
 	if res.InstallCatalog != "" {
-		shownDir = filepath.Join(a.Root, agentsDir)
+		shownDir = res.InstallCatalog
 	}
 	printFetchReport(cmd, res.Clone, shownDir, res.DryRun, res.Report)
 	if res.InstallCatalog != "" && len(res.Report.WrittenIDs()) > 0 {
 		return installFetched(cmd, a, res.InstallCatalog, res.Report.WrittenIDs())
 	}
 	return nil
+}
+
+func requireWorkspace(root string) error {
+	if isBagentWorkspace(root) {
+		return nil
+	}
+	return fmt.Errorf("%s is not a bagent workspace (missing .agents/config.yaml); run `bagent init` first", root)
 }
 
 func isBagentWorkspace(root string) bool {
@@ -139,7 +147,6 @@ func installFetched(cmd *cobra.Command, a *app.App, extraCatalogDir string, ids 
 	return addResourcesAndApplyWithHarnesses(cmd, projectApp, ids, nil, false, true)
 }
 
-// chooseCategory lets the user pick or create a catalog category.
 func chooseCategory(cmd *cobra.Command, a *app.App) (string, error) {
 	if !interactiveTTY(cmd) || boolFlag(cmd, "no-tui") || boolFlag(cmd, "json") {
 		raw := strings.TrimSpace(stringFlag(cmd, "category"))

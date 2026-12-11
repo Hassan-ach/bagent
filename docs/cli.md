@@ -63,7 +63,7 @@ final confirmation is `--yes`, or the non-interactive
 |----|---------|
 | Multi-select checklist | `init` facets, baseline |
 | Single select | Final write/preview/cancel |
-| Live search list | `search`, `browse --search`, `add`, `list --search` |
+| Live search list | `search`, `browse --search`, `add`, `remove`, `list --search` |
 
 Controls: ↑/↓ move, space toggle, type filter, enter confirm, esc cancel.
 
@@ -90,9 +90,10 @@ Notable flags:
 |------|--------|
 | `--language` / `--strategy` | Repeatable facet selection |
 | `--profile` | Load profile resource IDs |
+| `--full` | Also include the selected profiles' `full_resources` extras (requires `--profile`) |
 | `--resource` | Explicit ID |
 | `--exclude` | Remove ID from expanded set |
-| `--harness` | Repeatable harness names |
+| `--harness` | Repeatable harness names; re-running `init` merges them with the configured list (unknown names are rejected) |
 | `--no-baseline` | Skip baseline.yaml |
 | `--no-agents-md` | Skip agentsmd harness |
 | `--no-detect` | Skip project detection recommendations |
@@ -105,7 +106,7 @@ Independent of catalog resolution (`isConfigCommand` skips `PersistentPreRunE` a
 
 - `config show` — effective path, catalog source, and `install.agents_only`; honors `--json`
 - `config set-catalog <source>` — persist the default catalog source:
-  - `/path/to/catalog` (or `~/catalog`) — local directory
+  - `/path/to/catalog` (or `~/catalog`) — local directory (must already exist); relative paths are stored absolute, `~` paths keep `~`
   - `github:owner/repo[@ref]` — GitHub coordinates
   - `git:https://host/repo.git[@ref]` — generic git URL
 - `config set-agents-only <true|false>` — project installs render only `.agents/` + `AGENTS.md`
@@ -127,18 +128,19 @@ Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
   `--type skill|agent|command` selects the parser (default `skill`), and
   `--category` sets the target category (default `general`). Each input becomes
   `<catalog>/<category>/<type-plural>/<id>/` with `manifest.yaml` and the
-  imported file.
+  imported file. Re-importing the same ID replaces the existing resource
+  (stale files from the previous version are removed) and says `replaced`.
 - `bagent export <dest>` copies project state into `<dest>`: `config.yaml`,
   `manifest.json`, and `bagent.lock.json` when present. Missing state files are
-  skipped.
+  skipped. It requires an initialized workspace (`.agents/config.yaml`).
 
 ## `profile`
 
 Profiles are YAML bundles under `<catalog>/profiles` (override with `--profiles-dir`):
 
 - `profile list` — table, or an interactive picker in a TTY (`--search` filters or seeds it, `--no-tui` forces the table)
-- `profile show <id>` — name, description, and resource IDs
-- `profile compose <id>...` — resolve `extends` into one deduplicated ID list
+- `profile show <id>` — name, description, and resource IDs; `--full` lists the `full_resources` extras
+- `profile compose <id>...` — resolve `extends` into one deduplicated ID list; `--full` appends each composed profile's `full_resources`
 
 ## `fetch` (remote resources)
 
@@ -153,7 +155,7 @@ Flow:
 3. Checkbox selector: choose what to import.
 4. Destination selector: Project, Catalog, Preview only, or Cancel.
 
-Project destination installs the chosen resources directly into `.agents/` (and the configured harness outputs, regenerating `AGENTS.md`); it never creates a project catalog and requires an initialized workspace (`.agents/config.yaml`). Set `bagent config set-agents-only true` to render only `.agents/` + `AGENTS.md` and skip harness projections. Catalog destination adds them to the shared catalog after you pick an existing category or create a new one.
+Project destination keeps the chosen resources in the project's local catalog (`.agents/fetched/`, layered over the configured catalog for that project only) and installs them into `.agents/` and the configured harness outputs, regenerating `AGENTS.md`. It never creates a `<project>/catalog` directory and requires an initialized workspace (`.agents/config.yaml`). Set `bagent config set-agents-only true` to render only `.agents/` + `AGENTS.md` and skip harness projections. Catalog destination adds them to the shared catalog after you pick an existing category or create a new one.
 
 Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--category` (non-interactive catalog category, default `general`), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 
@@ -175,7 +177,7 @@ description > tags > category); browse and list filter without ranking. See
 | `config show` | Effective config path, catalog source and resolution, `agents_only` |
 | `list` | Installed rows (`id`, `version`, `type`, `category`, `direct`) |
 | `browse` | Catalog rows (id, name, version, type, category, description, tags) |
-| `search <query>` | Ranked matches with `score`; requires a query |
+| `search` | Ranked matches with `score`; a filter-only search (`--type`/`--category`/`--tag`) lists matches with score `0` |
 | `fetch` | Findings only, unless `--yes` applies them; then the import report |
 | `doctor` | Array of issues (`kind`, `id`, `path`, `message`); exit status stays non-zero when issues exist |
 

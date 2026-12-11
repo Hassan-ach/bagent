@@ -8,8 +8,9 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
-	"github.com/Hassan-ach/bagent/internal/catalog"
+	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
 // newInstaller builds an installer with a registry for tests.
@@ -60,7 +61,7 @@ func testConfig(root string, ids ...string) domain.ProjectConfig {
 
 func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
 	result, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
@@ -69,6 +70,9 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	}
 	if len(result.Installed) != 1 || result.Installed[0].ID != "demo" {
 		t.Fatalf("installed = %+v", result.Installed)
+	}
+	if result.Changed != 1 || result.Rendered != 1 {
+		t.Fatalf("changed/rendered = %d/%d, want 1/1", result.Changed, result.Rendered)
 	}
 	for _, rel := range []string{
 		".agents/skills/demo/SKILL.md",
@@ -86,11 +90,20 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	if err != nil || string(body) != "# demo" {
 		t.Fatalf("body = %q, %v", body, err)
 	}
+
+	// Re-applying the identical plan is a no-op, including harness output.
+	again, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Changed != 0 || again.Rendered != 0 {
+		t.Fatalf("changed/rendered on no-op = %d/%d", again.Changed, again.Rendered)
+	}
 }
 
 func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	cfg := testConfig(root, "demo")
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
@@ -109,7 +122,7 @@ func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
 
 func TestApplyIsIdempotent(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
 	cfg := testConfig(root, "demo")
@@ -121,9 +134,83 @@ func TestApplyIsIdempotent(t *testing.T) {
 	}
 }
 
+// An automation's canonical files are also rendered by the automation adapter
+// in the same apply (for example markdown extras land under
+// .agents/automations/<id>/). That second write must be treated as managed,
+// not as an unmanaged collision.
+func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
+	root := t.TempDir()
+	r := domain.Resource{
+		Manifest: domain.Manifest{
+			ID: "auto", Name: "auto", Version: "0.1.0", Type: domain.TypeAutomation,
+			Category: "general", Description: "auto", Files: []string{"guard.md", "hook.sh"},
+			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
+				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+			}}},
+		},
+		Content: domain.Content{Body: "# guard", Files: map[string][]byte{
+			"guard.md": []byte("# guard"),
+			"hook.sh":  []byte("#!/bin/sh\n"),
+		}},
+		Origin: domain.Origin{Catalog: "test", Checksum: "sum-auto"},
+	}
+	c := testcatalog.NewMemory(r)
+	i := newInstaller(c, root, stubAdapter{})
+	cfg := domain.ProjectConfig{
+		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"generic"},
+		Resources: []domain.SelectedResource{{ID: "auto", Direct: true}},
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "auto"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	for _, rel := range []string{
+		".agents/automations/auto/guard.md",
+		".agents/automations/auto/hook.sh",
+	} {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+}
+
+// "agentsmd" only writes the AGENTS.md entrypoint. Automations rendered for it
+// used to fall back to the generic layout and scatter MCP configs for
+// unrelated harnesses into the project.
+func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
+	root := t.TempDir()
+	r := domain.Resource{
+		Manifest: domain.Manifest{
+			ID: "mcp-auto", Name: "mcp-auto", Version: "0.1.0", Type: domain.TypeAutomation,
+			Category: "general", Description: "mcp automation", Files: []string{".mcp.json"},
+			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
+				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+			}}},
+		},
+		Content: domain.Content{Files: map[string][]byte{
+			".mcp.json": []byte(`{"mcpServers":{"demo":{"url":"https://example.com/mcp"}}}`),
+		}},
+		Origin: domain.Origin{Catalog: "test", Checksum: "sum-mcp"},
+	}
+	i := newInstaller(testcatalog.NewMemory(r), root, agentsmd.New())
+	cfg := domain.ProjectConfig{
+		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"agentsmd"},
+		Resources: []domain.SelectedResource{{ID: "mcp-auto", Direct: true}},
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "mcp-auto"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	for _, rel := range []string{".mcp.json", ".cursor/mcp.json", ".gemini/settings.json"} {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("%s must not be rendered for the agentsmd adapter: %v", rel, err)
+		}
+	}
+}
+
 func TestPreviewHasNoWrites(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
 	out, err := i.Preview(context.Background(), plan)

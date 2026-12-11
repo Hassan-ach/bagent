@@ -46,7 +46,7 @@ bagent init
 
 **Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`, or `generic` for many clients at once). Only **automations** (MCP servers, hooks, plugins) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere. Details: [`docs/automations.md`](docs/automations.md).
 
-**Baseline & facets** — `catalog/baseline.yaml` lists resources included on every `init` unless you skip them (`--no-baseline` or uncheck in the UI). `catalog/facets.yaml` maps language and strategy names to catalog IDs for the init picker.
+**Baseline & facets** — `catalog/baseline.yaml` lists resources added by facet-based or interactive `init` unless you skip them (`--no-baseline` or uncheck in the UI); an explicit `--resource`/`--profile` selection is installed exactly as given. `catalog/facets.yaml` maps language and strategy names to catalog IDs for the init picker.
 
 ## Configuration
 
@@ -63,7 +63,9 @@ Commands: `bagent config show`, `bagent config set-catalog <path|github:owner/re
 
 1. `--catalog <dir>`
 2. `BAGENT_CATALOG` or user config `catalog.path`
-3. `<project>/catalog` if present
+3. `<project>/catalog` (implicit default; may be absent)
+
+A project-local catalog at `.agents/fetched/` (from `fetch --to project`) is layered on top of the resolved catalog, so its resources win on duplicate IDs.
 
 **Global flags** (most commands): `--dir` (project root, default `.`), `--config`, `--json`, `--profiles-dir`.
 
@@ -80,13 +82,15 @@ bagent init --language go --strategy tdd --harness opencode --yes
 
 bagent init --profile go-backend --harness cursor --yes
 
+bagent init --profile pstack --full --harness opencode --yes  # profile plus its extras
+
 bagent init --resource golang-patterns --harness generic --yes
 
 bagent init --language go --exclude security-review --yes
 
-bagent init --no-tui --yes          # numbered prompts instead of TUI
-bagent init --no-agents-md --yes    # skip AGENTS.md generation
-bagent init --no-detect --yes       # skip project detection recommendations
+bagent init --no-tui --language go --yes   # numbered prompts instead of TUI
+bagent init --no-agents-md --language go --yes  # skip AGENTS.md generation
+bagent init --no-detect --language go --yes     # skip project detection recommendations
 ```
 
 `--harness generic` writes MCP and hook shapes into the common locations most clients read (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, etc.).
@@ -98,16 +102,16 @@ bagent init --no-detect --yes       # skip project detection recommendations
 | `init` | First-time setup: facets + baseline → install |
 | `browse` | List catalog by category; live picker in a TTY (`--search`) |
 | `search` | Fuzzy find resources; empty query opens live search → install pick |
-| `add` / `remove` | Change installed set; picker without ID in a TTY; removal blocked if others depend on a resource |
+| `add` / `remove` | Change installed set; picker without ID in a TTY; removal is blocked only when a still-installed resource depends on it (remove dependent and dependency together to drop both) |
 | `list` | Installed resources; `--search` can open picker to remove |
 | `update` | Apply newer catalog versions to the lockfile |
 | `sync` | Reconcile disk with config after clone or manual edits |
 | `doctor` | Missing resources, changed managed files, missing adapters |
-| `profile list\|show\|compose` | Predefined bundles under `profiles/` |
+| `profile list\|show\|compose` | Predefined bundles under `profiles/`; add `--full` on `init`/`compose` for a profile's extras |
 | `import` / `export` | Bring in third-party resources or dump project state |
 | `fetch` | Clone a repo and pick resources to import into the catalog or project |
 | `seed` | Bulk-import external config trees into the catalog (maintainers) |
-| `validate` | Check one manifest or the whole catalog |
+| `validate` | Check one manifest, or the whole catalog and its profiles |
 
 ## Output layout (typical project)
 

@@ -1,0 +1,48 @@
+id: mattpocock-skills
+name: Matt Pocock Skills
+description: The 27 engineering and productivity skills Matt Pocock ships in his plugin,
+  with the upstream MIT license notice. Pass --full for all 40 (misc and in-progress
+  included).
+resources:
+- mattpocock-ask-matt
+- mattpocock-code-review
+- mattpocock-codebase-design
+- mattpocock-diagnosing-bugs
+- mattpocock-domain-modeling
+- mattpocock-grill-me
+- mattpocock-grill-with-docs
+- mattpocock-grilling
+- mattpocock-handoff
+- mattpocock-implement
+- mattpocock-implement-spec
+- mattpocock-improve-codebase-architecture
+- mattpocock-pr
+- mattpocock-prototype
+- mattpocock-research
+- mattpocock-retro
+- mattpocock-setup-matt-pocock-skills
+- mattpocock-tdd
+- mattpocock-teach
+- mattpocock-to-questionnaire
+- mattpocock-to-spec
+- mattpocock-to-tickets
+- mattpocock-triage
+- mattpocock-wait-what
+- mattpocock-wayfinder
+- mattpocock-wizard
+- mattpocock-writing-for-agents
+- mattpocock-license
+full_resources:
+- mattpocock-chief-of-staff
+- mattpocock-claude-handoff
+- mattpocock-git-guardrails-claude-code
+- mattpocock-loop-me
+- mattpocock-migrate-to-shoehorn
+- mattpocock-perfect-docs
+- mattpocock-scaffold-exercises
+- mattpocock-setup-pre-commit
+- mattpocock-setup-ts-deep-modules
+- mattpocock-software-factory
+- mattpocock-writing-beats
+- mattpocock-writing-fragments
+- mattpocock-writing-shape

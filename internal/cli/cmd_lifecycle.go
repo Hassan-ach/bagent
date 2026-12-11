@@ -1,6 +1,9 @@
 package cli
 
-import "github.com/spf13/cobra"
+import (
+	"github.com/Hassan-ach/bagent/internal/logging"
+	"github.com/spf13/cobra"
+)
 
 func newUpdateCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -11,6 +14,8 @@ func newUpdateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			a.Log.Info("update started", logging.Op("update"), logging.Path(a.Root),
+				logging.Attr("resources", ids))
 			plan, err := a.Lifecycle.UpdatePlan(cmd.Context(), ids)
 			if err != nil {
 				return err
@@ -31,6 +36,7 @@ func newSyncCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			a.Log.Info("sync started", logging.Op("sync"), logging.Path(a.Root))
 			plan, err := a.Lifecycle.SyncPlan(cmd.Context())
 			if err != nil {
 				return err

@@ -1,0 +1,14 @@
+id: pstack-principle-experience-first
+name: principle-experience-first
+version: 0.1.0
+type: skill
+category: engineering
+description: Apply when product, UX, or feature-scope tradeoffs come up. Choose user
+  delight over implementation convenience; ship fewer polished features over more
+  rough ones.
+tags:
+- framework
+- pstack
+- skill
+files:
+- SKILL.md

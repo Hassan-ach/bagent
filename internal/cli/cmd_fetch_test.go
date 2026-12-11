@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,9 +14,20 @@ import (
 	"github.com/Hassan-ach/bagent/internal/config"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fetch"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
 func newFetchGitRepo(t *testing.T) string {
+	t.Helper()
+	return newFetchGitRepoFiles(t, map[string]string{
+		"skills/foo/SKILL.md": "---\nname: foo\ndescription: Foo skill\n---\n# foo\n",
+		"agents/reviewer.md":  "---\nname: reviewer\ndescription: Reviewer agent\n---\n# reviewer\n",
+		"scripts/build.sh":    "#!/bin/sh\necho build\n",
+		"AGENTS.md":           "# repo agents\n",
+	})
+}
+
+func newFetchGitRepoFiles(t *testing.T, files map[string]string) string {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
@@ -45,10 +57,9 @@ func newFetchGitRepo(t *testing.T) string {
 			t.Fatal(err)
 		}
 	}
-	write("skills/foo/SKILL.md", "---\nname: foo\ndescription: Foo skill\n---\n# foo\n")
-	write("agents/reviewer.md", "---\nname: reviewer\ndescription: Reviewer agent\n---\n# reviewer\n")
-	write("scripts/build.sh", "#!/bin/sh\necho build\n")
-	write("AGENTS.md", "# repo agents\n")
+	for rel, content := range files {
+		write(rel, content)
+	}
 	run("add", ".")
 	run("commit", "-q", "-m", "init")
 	return dir
@@ -145,6 +156,13 @@ func TestFetchCommandProjectInstall(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(projectDir, "catalog")); !os.IsNotExist(err) {
 		t.Fatalf("project catalog should not be created: %v", err)
 	}
+	if _, err := os.Stat(filepath.Join(projectDir, ".agents", "fetched")); err != nil {
+		t.Fatalf("project-local fetched catalog missing: %v", err)
+	}
+	if !strings.Contains(out, ".agents/fetched") {
+		t.Fatalf("import destination not shown: %q", out)
+	}
+	verifyFetchedProject(t, projectDir, catalogDir, []string{"foo", "reviewer"}, nil)
 	agentsMD, err := os.ReadFile(filepath.Join(projectDir, "AGENTS.md"))
 	if err != nil || !strings.Contains(string(agentsMD), "foo") {
 		t.Fatalf("AGENTS.md was not regenerated: %q, %v", agentsMD, err)
@@ -173,6 +191,63 @@ func TestFetchCommandCatalogCategory(t *testing.T) {
 	})
 	if len(outside) > 0 {
 		t.Fatalf("resources outside the chosen category: %v", outside)
+	}
+}
+
+// verifyFetchedProject checks that resources fetched into a project stay
+// manageable: list resolves their metadata, sync and doctor succeed, and the
+// local marker is set exactly for the fetched entries.
+func verifyFetchedProject(t *testing.T, projectDir, catalogDir string, wantLocal, wantShared []string) {
+	t.Helper()
+	out, err := runCLI(t, projectDir, "list", "--no-tui", "--json", "--catalog", catalogDir)
+	if err != nil {
+		t.Fatalf("list after fetch: %q, %v", out, err)
+	}
+	var rows []struct {
+		ID       string `json:"id"`
+		Type     string `json:"type"`
+		Category string `json:"category"`
+	}
+	if err := json.Unmarshal([]byte(out), &rows); err != nil {
+		t.Fatalf("list --json = %q: %v", out, err)
+	}
+	byID := map[string]struct{ Type, Category string }{}
+	for _, row := range rows {
+		byID[row.ID] = struct{ Type, Category string }{row.Type, row.Category}
+	}
+	for _, id := range wantLocal {
+		row, ok := byID[id]
+		// installedRows prints "-" when the catalog cannot resolve an id.
+		if !ok || row.Type == "-" || row.Category == "-" {
+			t.Fatalf("fetched %s has no catalog metadata: %+v (rows %+v)", id, row, rows)
+		}
+	}
+	if out, err := runCLI(t, projectDir, "sync", "--yes", "--catalog", catalogDir); err != nil {
+		t.Fatalf("sync after fetch: %q, %v", out, err)
+	}
+	if out, err := runCLI(t, projectDir, "doctor", "--catalog", catalogDir); err != nil {
+		t.Fatalf("doctor after fetch: %q, %v", out, err)
+	}
+	entries, err := manifest.LoadInstalled(filepath.Join(projectDir, ".agents", "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := map[string]bool{}
+	for _, e := range entries {
+		local[e.ID] = e.Local
+	}
+	for _, id := range wantLocal {
+		if !local[id] {
+			t.Fatalf("fetched entry %s is not marked local: %+v", id, entries)
+		}
+	}
+	for _, id := range wantShared {
+		if _, ok := local[id]; !ok {
+			t.Fatalf("shared entry %s is missing: %+v", id, entries)
+		}
+		if local[id] {
+			t.Fatalf("catalog entry %s should not be marked local: %+v", id, entries)
+		}
 	}
 }
 
@@ -219,6 +294,13 @@ func TestFetchCommandProjectInstallWithExistingResources(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(projectDir, "catalog")); !os.IsNotExist(err) {
 		t.Fatalf("project catalog should not be created: %v", err)
 	}
+	if _, err := os.Stat(filepath.Join(projectDir, ".agents", "fetched")); err != nil {
+		t.Fatalf("project-local fetched catalog missing: %v", err)
+	}
+	if !strings.Contains(out, ".agents/fetched") {
+		t.Fatalf("import destination not shown: %q", out)
+	}
+	verifyFetchedProject(t, projectDir, catalogDir, []string{"foo", "reviewer"}, []string{"existing"})
 }
 
 func TestFetchCommandAgentsOnlySetting(t *testing.T) {
@@ -322,5 +404,107 @@ func TestParseFindingSelection(t *testing.T) {
 		if _, err := fetch.ParseSelection(bad, findings); err == nil {
 			t.Errorf("parse %q expected an error", bad)
 		}
+	}
+}
+
+func writeFetchWorkspace(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, ".agents"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := "version: 1\nproject: test\nresources: []\nharnesses: [stub]\nconflict_policy: fail\n"
+	if err := os.WriteFile(filepath.Join(dir, ".agents", "config.yaml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func gitCommitAll(t *testing.T, dir, msg string) {
+	t.Helper()
+	for _, args := range [][]string{{"add", "."}, {"commit", "-qm", msg}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+}
+
+// Two findings with the same name from different type directories must not
+// produce an unloadable project catalog.
+func TestFetchCommandProjectDuplicateIDs(t *testing.T) {
+	repo := newFetchGitRepoFiles(t, map[string]string{
+		"agents/foo.md":   "---\nname: foo\ndescription: agent foo\n---\n# agent\n",
+		"commands/foo.md": "---\nname: foo\ndescription: command foo\n---\n# command\n",
+	})
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	writeFetchWorkspace(t, projectDir)
+	out, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--yes", "--to", "project")
+	if err != nil {
+		t.Fatalf("duplicate ids should be renamed, not break the catalog: %q, %v", out, err)
+	}
+	if out, err := runCLI(t, projectDir, "doctor", "--catalog", catalogDir); err != nil {
+		t.Fatalf("doctor after duplicate fetch: %q, %v", out, err)
+	}
+}
+
+// A corrupt project-local catalog must not take down every command.
+func TestFetchProjectBrokenLocalCatalogDoesNotBrick(t *testing.T) {
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	writeFetchWorkspace(t, projectDir)
+	fetched := filepath.Join(projectDir, ".agents", "fetched")
+	writeCatalogResourceAt(t, fetched, "dup", domain.TypeSkill)
+	writeCatalogResourceAt(t, fetched, "dup", domain.TypeAgent)
+	if out, err := runCLI(t, projectDir, "list", "--no-tui", "--catalog", catalogDir); err != nil {
+		t.Fatalf("list should survive a broken local catalog: %q, %v", out, err)
+	}
+}
+
+func TestFetchCommandProjectLocalCatalogCleanup(t *testing.T) {
+	repo := newFetchGitRepo(t)
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	writeFetchWorkspace(t, projectDir)
+	if out, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--yes", "--to", "project"); err != nil {
+		t.Fatalf("fetch: %q, %v", out, err)
+	}
+	if out, err := runCLI(t, projectDir, "remove", "foo", "--yes"); err != nil {
+		t.Fatalf("remove: %q, %v", out, err)
+	}
+	matches, _ := filepath.Glob(filepath.Join(projectDir, ".agents", "fetched", "*", "skills", "foo"))
+	if len(matches) != 0 {
+		t.Fatalf("local manifests not cleaned up: %v", matches)
+	}
+	matches, _ = filepath.Glob(filepath.Join(projectDir, ".agents", "fetched", "*", "agents", "reviewer"))
+	if len(matches) != 1 {
+		t.Fatalf("unrelated local manifest was removed: %v", matches)
+	}
+}
+
+// Re-fetching an updated resource from the same source updates it in place
+// instead of creating a -src duplicate.
+func TestFetchCommandProjectRefetchUpdatesInPlace(t *testing.T) {
+	repo := newFetchGitRepo(t)
+	projectDir, catalogDir := t.TempDir(), t.TempDir()
+	writeFetchWorkspace(t, projectDir)
+	if out, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--yes", "--to", "project"); err != nil {
+		t.Fatalf("fetch: %q, %v", out, err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "agents", "reviewer.md"), []byte("---\nname: reviewer\ndescription: Reviewer v2\n---\n# v2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitCommitAll(t, repo, "v2")
+	if out, err := runCLI(t, projectDir, "fetch", "file://"+repo, "--catalog", catalogDir, "--refresh", "--yes", "--to", "project"); err != nil {
+		t.Fatalf("re-fetch: %q, %v", out, err)
+	}
+	matches, _ := filepath.Glob(filepath.Join(projectDir, ".agents", "fetched", "*", "agents", "reviewer*"))
+	if len(matches) != 1 {
+		t.Fatalf("re-fetch created a duplicate: %v", matches)
+	}
+	body, err := os.ReadFile(filepath.Join(matches[0], "reviewer.md"))
+	if err != nil || !strings.Contains(string(body), "v2") {
+		t.Fatalf("local catalog resource was not updated: %q, %v", body, err)
 	}
 }

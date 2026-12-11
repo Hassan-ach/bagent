@@ -20,12 +20,18 @@ func newRemoveCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if len(ids) > 0 && cmd.Flags().Changed("search") {
+				return fmt.Errorf("pass resource IDs or --search, not both (use --search=value to seed the picker)")
+			}
 			cfg, err := loadConfig(a)
 			if err != nil {
 				return err
 			}
 			if len(ids) == 0 {
 				if !pickerEnabled(cmd) {
+					if cmd.Flags().Changed("search") {
+						return fmt.Errorf("%s: pass resource IDs instead of --search", pickerDisabledReason(cmd))
+					}
 					return fmt.Errorf("requires at least 1 resource ID (or run in a terminal to pick interactively)")
 				}
 				installed, err := loadInstalled(a)
@@ -51,24 +57,65 @@ func newRemoveCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if len(plan.Actions) == 0 {
+				return nil
+			}
 			apply, err := confirmApply(cmd, false, boolFlag(cmd, "yes"))
 			if err != nil || !apply {
 				return err
 			}
-			return applyRemoval(cmd, a, cfg, ids, plan)
+			return applyRemoval(cmd, a, cfg, plan)
 		},
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-tui", false, "disable the interactive picker when no ID is given")
-	cmd.Flags().String("search", "", "seed the picker filter (omit value to just open picker)")
-	cmd.Flags().Lookup("search").NoOptDefVal = " "
+	cmd.Flags().String("search", "", "seed the picker filter (use --search=value; cannot be combined with IDs)")
+	cmd.Flags().Lookup("search").NoOptDefVal = searchNoValue
 	return cmd
 }
 
 // prepareRemoval checks that nothing depends on ids and prints the remove plan.
+// Ids are deduplicated and unknown ids are reported instead of pretending to
+// remove them.
 func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string) (domain.InstallPlan, error) {
+	ids = appendUnique(nil, ids...)
+	entries, err := loadInstalled(a)
+	if err != nil {
+		return domain.InstallPlan{}, err
+	}
+	installed := map[string]bool{}
+	for _, e := range entries {
+		installed[e.ID] = true
+	}
+	present := make([]string, 0, len(ids))
 	for _, id := range ids {
-		deps, err := a.Resolver.CanRemove(cmd.Context(), id, cfg)
+		if installed[id] {
+			present = append(present, id)
+		} else {
+			out(cmd, "Warning: resource %s is not installed\n", id)
+		}
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{}, Reasons: map[string][]string{}}
+	if len(present) == 0 {
+		out(cmd, "Nothing to remove.\n")
+		return plan, nil
+	}
+	// Check dependents against the project that remains after this batch, so
+	// a resource can be removed together with what depends on it.
+	remaining := cfg.Clone()
+	drop := map[string]bool{}
+	for _, id := range present {
+		drop[id] = true
+	}
+	kept := remaining.Resources[:0]
+	for _, sel := range remaining.Resources {
+		if !drop[sel.ID] {
+			kept = append(kept, sel)
+		}
+	}
+	remaining.Resources = kept
+	for _, id := range present {
+		deps, err := a.Resolver.CanRemove(cmd.Context(), id, remaining)
 		if err != nil {
 			return domain.InstallPlan{}, err
 		}
@@ -76,8 +123,7 @@ func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, id
 			return domain.InstallPlan{}, fmt.Errorf("cannot remove %s: required by %s", id, strings.Join(deps, ", "))
 		}
 	}
-	plan := domain.InstallPlan{Actions: []domain.PlanAction{}, Reasons: map[string][]string{}}
-	for _, id := range ids {
+	for _, id := range present {
 		plan.Actions = append(plan.Actions, domain.PlanAction{Kind: domain.ActionRemove, ID: id, Because: "explicit removal"})
 	}
 	if err := planText(cmd, a, plan); err != nil {
@@ -86,11 +132,13 @@ func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, id
 	return plan, nil
 }
 
-// applyRemoval drops ids from the config and applies the removal plan.
-func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string, plan domain.InstallPlan) error {
+// applyRemoval drops the planned ids from the config and applies the removal plan.
+func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, plan domain.InstallPlan) error {
 	remove := map[string]bool{}
-	for _, id := range ids {
-		remove[id] = true
+	for _, action := range plan.Actions {
+		if action.Kind == domain.ActionRemove {
+			remove[action.ID] = true
+		}
 	}
 	kept := cfg.Resources[:0]
 	for _, sel := range cfg.Resources {
@@ -104,28 +152,46 @@ func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids 
 	if err != nil {
 		return err
 	}
-	out(cmd, "Removed %d resource(s); %d remain\n", len(ids), len(result.Installed))
+	out(cmd, "Removed %d resource(s); %d remain\n", len(remove), len(result.Installed))
 	return nil
+}
+
+// installedEmptyMessage distinguishes an empty project from an empty
+// filter or search result.
+func installedEmptyMessage(cmd *cobra.Command, q string) string {
+	if q != "" || stringFlag(cmd, "type") != "" || stringFlag(cmd, "category") != "" {
+		return "No resources match."
+	}
+	return "No resources installed."
 }
 
 func newListCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "list",
+		Use:   "list [query]",
 		Short: "List installed resources",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Args:  maxOneQuery,
+		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := currentApp(cmd)
 			if err != nil {
 				return err
+			}
+			if typ := stringFlag(cmd, "type"); typ != "" {
+				if _, err := domain.ParseResourceType(typ); err != nil {
+					return err
+				}
 			}
 			installed, err := loadInstalled(a)
 			if err != nil {
 				return err
 			}
 			rows := installedRows(cmd.Context(), a, cmd, installed)
-			q, searchOn := searchFlag(cmd)
+			q, searchOn, err := searchQuery(cmd, args)
+			if err != nil {
+				return err
+			}
 			if searchOn && pickerEnabled(cmd) {
 				if len(rows) == 0 {
-					out(cmd, "No resources installed.\n")
+					out(cmd, "%s\n", installedEmptyMessage(cmd, q))
 					return nil
 				}
 				id, ok, err := runPicker(cmd, "Installed resources", pickerPrompt, pickerControls,
@@ -151,7 +217,7 @@ func newListCommand() *cobra.Command {
 				return printJSON(cmd, rows)
 			}
 			if len(rows) == 0 {
-				out(cmd, "No resources installed.\n")
+				out(cmd, "%s\n", installedEmptyMessage(cmd, q))
 				return nil
 			}
 			unknown := 0
@@ -169,8 +235,8 @@ func newListCommand() *cobra.Command {
 	}
 	cmd.Flags().String("type", "", "filter by resource type")
 	cmd.Flags().String("category", "", "filter by category")
-	cmd.Flags().String("search", "", "filter by text (id, type, category); omit value to open the interactive picker")
-	cmd.Flags().Lookup("search").NoOptDefVal = " "
+	cmd.Flags().String("search", "", "filter by text (id, type, category); --search=text and --search text are equivalent")
+	cmd.Flags().Lookup("search").NoOptDefVal = searchNoValue
 	cmd.Flags().Bool("no-tui", false, "print the table instead of opening the interactive picker")
 	return cmd
 }

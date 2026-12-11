@@ -1,0 +1,17 @@
+id: mattpocock-teach
+name: teach
+version: 0.1.0
+type: skill
+category: engineering
+description: Teach the user a new skill or concept, within this workspace.
+tags:
+- framework
+- mattpocock
+- productivity
+- skill
+files:
+- SKILL.md
+- LEARNING-RECORD-FORMAT.md
+- MISSION-FORMAT.md
+- RESOURCES-FORMAT.md
+- agents/openai.yaml

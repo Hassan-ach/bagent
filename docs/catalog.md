@@ -8,9 +8,10 @@ Resources are grouped by **category** (language, engineering, contexts, etc.), t
 
 ```text
 catalog/
-  baseline.yaml          # default resource IDs for every init
+  baseline.yaml          # default resource IDs for facet-based and interactive init
   facets.yaml            # language/strategy → resource ID lists
   profiles/              # optional profile YAML (or use --profiles-dir)
+  licenses/              # vendored framework licenses (see licenses/README.md)
   <category>/
     .../
       skills/<id>/
@@ -23,7 +24,7 @@ catalog/
       automations/<id>/
 ```
 
-Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog.
+Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog and match `^[a-z0-9][a-z0-9-]*$` (lowercase letters, digits and hyphens; must start with a letter or digit).
 
 **Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add` and the right `--harness`. See [Automations (MCP, hooks, scripts)](automations.md).
 
@@ -53,7 +54,7 @@ Selecting a facet name expands to a set of catalog IDs. Multiple facets union th
 
 ## Baseline (`baseline.yaml`)
 
-Lists resources that **init includes by default** (engineering hygiene, common rules, core agents). Users can:
+Lists resources that **facet-based and interactive init include by default** (engineering hygiene, common rules, core agents). An explicit `--resource`/`--profile` selection is exact and does not add the baseline; combine it with `--language`/`--strategy` (or the interactive flow) to get both. Users can:
 
 - Uncheck entries in interactive baseline review
 - Pass `init --no-baseline`
@@ -81,17 +82,21 @@ An empty query returns every resource with score `0.5`. `browse` and `list`
 reuse the same matcher without ranking. CLI commands:
 
 - `browse` — category-grouped listing; TTY live picker with `--search`
-- `search` — ranked find; empty query opens the incremental search UI
+- `search` — ranked find; an empty query opens the incremental search UI in a
+  terminal, and with `--type`/`--category`/`--tag` it prints a plain listing
+  (score `0` in JSON)
 
 Filtering: `--type`, `--category`, and `--tag` on `search`; `browse` supports
-`--type` and `--category`.
+`--type` and `--category`; `list` supports `--type` and `--category` for
+installed resources (an invalid `--type` is an error).
 
 ## Validation
 
 `bagent validate`:
 
 - Single resource directory — manifest + files integrity
-- Whole catalog — duplicate IDs, schema rules, broken references
+- Whole catalog — duplicate IDs, schema rules, broken references, dependency
+  cycles (the error names the cycle)
 
 JSON Schemas under [`schemas/`](../schemas/) are the contract for manifests, project config, and lockfile.
 
@@ -108,7 +113,7 @@ bagent fetch https://github.com/owner/repo --yes --to catalog
 
 The repository is shallow-cloned into `<tmp>/bagent/repos` (reused on later runs, cleared on reboot; `--refresh` re-fetches) and scanned for `manifest.yaml` resources and conventional agent trees (`skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/`, `scripts/`, including harness directories such as `.claude/`). Root `AGENTS.md` files are not imported because they are project-specific entrypoints. A checkbox selector picks the findings; a second selector chooses where they are persisted:
 
-- **Project** — installed directly into `<project>/.agents/` plus the harness outputs; `AGENTS.md` is regenerated. No project catalog is created, and the workspace must already be initialized. `bagent config set-agents-only true` limits the install to `.agents/` + `AGENTS.md`.
+- **Project** — kept in the project's local catalog (`<project>/.agents/fetched/`, layered over the configured catalog for that project only) and installed into `<project>/.agents/` plus the harness outputs; `AGENTS.md` is regenerated and the entries are marked `local` in `manifest.json`. No `<project>/catalog` directory is created, and the workspace must already be initialized. `bagent config set-agents-only true` limits the install to `.agents/` + `AGENTS.md`.
 - **Catalog** — the resolved shared catalog. You pick an existing category or create a new one first.
 - **Preview only** / **Cancel**.
 
@@ -155,11 +160,38 @@ YAML files (default `catalog/profiles/*.yaml`) define named bundles:
 ```yaml
 id: go-backend
 name: Go backend
+description: Idiomatic Go services with testing and review discipline.
 resources: [golang-patterns, ...]
-extends: [other-profile-id]   # optional composition
+full_resources: [extra-id, ...] # optional extras, only selected with --full
+extends: [other-profile-id]    # optional composition
 ```
 
-`profile compose` resolves `extends` into a flat ID list before install.
+Profiles are keyed by their `id` field, not by file name. Loading rejects
+duplicate ids, unknown fields, and entries repeated within one list or across
+`resources`/`full_resources`.
+
+`profile compose` resolves `extends` into one deduplicated ID list; `init
+--profile` installs that list. `full_resources` holds only extras: entries
+already in `resources` must not be repeated there. Without `--full` a profile
+composes just `resources`; with `--full` (on `init` or `profile compose`)
+every composed profile, including ones reached through `extends`, also
+contributes its `full_resources`. `bagent validate` checks every profile and
+that the resources it references exist in the catalog.
+
+Framework profiles reconstruct a third-party agent framework from ordinary
+catalog resources: skills, agents, commands and rules land in the normal
+category trees (for example `engineering/skills/` and
+`engineering/rules/`), and the profile is the only place that groups them
+into a framework. The shipped ones are `pstack`, `mattpocock-skills` and
+`addyosmani-agent-skills`; each default set carries the upstream license
+notice as a rule, and `catalog/licenses/` keeps the license copies with a
+source index. Plugin manifests are not imported. Upstream Markdown
+frontmatter moves into each resource's `manifest.yaml`, and provenance
+(repository URL, revision) is kept in `source.yaml`. Runtime assets such as
+MCP configs and hook scripts are stored as `automation` resources, so bagent
+can render their native shape for the harness you select. A `--full` set can
+therefore include executable automations (hook scripts, MCP endpoints) as well
+as passive content; review the plan preview before applying.
 
 ## Checksums
 

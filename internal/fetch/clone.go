@@ -19,7 +19,7 @@ type CloneOptions struct {
 	Ref       string // overrides the ref from the link
 	GitBinary string // empty means "git" from PATH
 	CacheDir  string // empty means <tmp>/bagent/repos
-	Refresh   bool   // discard any cached clone and fetch again
+	Refresh   bool
 }
 
 // CloneResult is a shallow clone in the local repository cache.
@@ -27,7 +27,7 @@ type CloneResult struct {
 	Source   Source
 	Dir      string
 	Revision string
-	Cached   bool // true when an existing clone was reused
+	Cached   bool
 }
 
 // Clone shallow-clones the repository behind rawURL into the clone cache.
@@ -84,7 +84,6 @@ func cloneCacheDir(opts CloneOptions) string {
 	return filepath.Join(os.TempDir(), "bagent", "repos")
 }
 
-// cacheKey is a readable name plus a short hash of the clone URL and ref.
 func cacheKey(src Source) string {
 	sum := sha256.Sum256([]byte(src.CloneURL + "\x00" + src.Ref))
 	name := meta.NormalizeID(strings.ReplaceAll(src.Name(), "/", "-"))
@@ -102,7 +101,6 @@ func isGitRepo(dir string) bool {
 	return err == nil && info.IsDir()
 }
 
-// cloneGit performs a shallow clone and returns the checked-out commit.
 func cloneGit(ctx context.Context, src Source, dest string, gitBinary string) (string, error) {
 	if gitBinary == "" {
 		gitBinary = "git"
@@ -158,12 +156,10 @@ func gitRevision(ctx context.Context, dir, gitBinary string) (string, error) {
 
 var credentialRE = regexp.MustCompile(`://[^/@\s]+@`)
 
-// redactText strips userinfo credentials from free-form command output.
 func redactText(s string) string {
 	return credentialRE.ReplaceAllString(s, "://***@")
 }
 
-// redactURL removes credentials from a URL before it is printed.
 func redactURL(raw string) string {
 	return credentialRE.ReplaceAllString(raw, "://***@")
 }

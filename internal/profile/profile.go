@@ -2,6 +2,7 @@
 package profile
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -15,13 +16,16 @@ import (
 
 // Profile is a named, reusable collection of canonical resource IDs. A
 // profile may extend other profiles; their resources are appended during
-// composition.
+// composition. FullResources holds extra resources that are only selected
+// when composition is asked for the full profile (--full); entries already
+// in Resources must not be repeated there.
 type Profile struct {
-	ID          string   `yaml:"id"`
-	Name        string   `yaml:"name"`
-	Description string   `yaml:"description"`
-	Resources   []string `yaml:"resources"`
-	Extends     []string `yaml:"extends,omitempty"`
+	ID            string   `yaml:"id"`
+	Name          string   `yaml:"name"`
+	Description   string   `yaml:"description"`
+	Resources     []string `yaml:"resources"`
+	FullResources []string `yaml:"full_resources,omitempty"`
+	Extends       []string `yaml:"extends,omitempty"`
 }
 
 // Load reads every *.yaml file in dir. A missing dir yields an empty map.
@@ -58,8 +62,16 @@ func loadDir(dir string, requireDir bool) (map[string]Profile, error) {
 			return nil, fmt.Errorf("load profile %q: %w", path, err)
 		}
 		var p Profile
-		if err := yaml.Unmarshal(data, &p); err != nil {
+		dec := yaml.NewDecoder(bytes.NewReader(data))
+		dec.KnownFields(true)
+		if err := dec.Decode(&p); err != nil {
 			return nil, fmt.Errorf("parse profile %q: %w", path, err)
+		}
+		if err := Validate(p); err != nil {
+			return nil, fmt.Errorf("load profile %q: %w", path, err)
+		}
+		if _, dup := out[p.ID]; dup {
+			return nil, fmt.Errorf("load profile %q: duplicate profile id %q", path, p.ID)
 		}
 		out[p.ID] = clone(p)
 	}
@@ -68,15 +80,17 @@ func loadDir(dir string, requireDir bool) (map[string]Profile, error) {
 
 func clone(p Profile) Profile {
 	p.Resources = append([]string(nil), p.Resources...)
+	p.FullResources = append([]string(nil), p.FullResources...)
 	p.Extends = append([]string(nil), p.Extends...)
 	return p
 }
 
 // Compose expands the selected profile IDs into a deduplicated list of
-// resource IDs. Explicitly selected profiles are emitted first, in id order;
-// resources inherited through Extends follow in declaration order. Cycles and
-// unknown references are reported as errors.
-func Compose(profiles map[string]Profile, ids []string) ([]string, error) {
+// resource IDs. Explicitly selected profiles are emitted first, in the order
+// given; resources inherited through Extends follow in declaration order. When
+// full is true each profile's FullResources are appended after its Resources.
+// Cycles and unknown references are reported as errors.
+func Compose(profiles map[string]Profile, ids []string, full bool) ([]string, error) {
 	out := make([]string, 0)
 	seenResources := make(map[string]struct{})
 	seenProfiles := make(map[string]struct{})
@@ -96,16 +110,22 @@ func Compose(profiles map[string]Profile, ids []string) ([]string, error) {
 		}
 
 		onStack[id] = struct{}{}
-		for _, resource := range p.Resources {
-			if _, ok := seenResources[resource]; ok {
-				continue
+		emit := func(resources []string) {
+			for _, resource := range resources {
+				if _, ok := seenResources[resource]; ok {
+					continue
+				}
+				seenResources[resource] = struct{}{}
+				out = append(out, resource)
 			}
-			seenResources[resource] = struct{}{}
-			out = append(out, resource)
+		}
+		emit(p.Resources)
+		if full {
+			emit(p.FullResources)
 		}
 		for _, parent := range p.Extends {
 			if err := visit(parent); err != nil {
-				return err
+				return fmt.Errorf("profile %q extends %q: %w", id, parent, err)
 			}
 		}
 		delete(onStack, id)
@@ -121,9 +141,10 @@ func Compose(profiles map[string]Profile, ids []string) ([]string, error) {
 	return out, nil
 }
 
-// Validate checks a profile in isolation: it must have an ID and must not
-// repeat a resource ID. Extends references require the full profile map and
-// are checked by ValidateAll.
+// Validate checks a profile in isolation: it must have an ID, must not
+// repeat a resource ID, and FullResources must not repeat Resources (they are
+// extras, not a restatement of the default set). Extends references require
+// the full profile map and are checked by ValidateAll.
 func Validate(p Profile) error {
 	if strings.TrimSpace(p.ID) == "" {
 		return errors.New("profile id is empty")
@@ -134,6 +155,16 @@ func Validate(p Profile) error {
 			return fmt.Errorf("profile %q: duplicate resource %q", p.ID, resource)
 		}
 		seen[resource] = struct{}{}
+	}
+	seenFull := make(map[string]struct{}, len(p.FullResources))
+	for _, resource := range p.FullResources {
+		if _, ok := seen[resource]; ok {
+			return fmt.Errorf("profile %q: resource %q is in both resources and full_resources", p.ID, resource)
+		}
+		if _, ok := seenFull[resource]; ok {
+			return fmt.Errorf("profile %q: duplicate full resource %q", p.ID, resource)
+		}
+		seenFull[resource] = struct{}{}
 	}
 	return nil
 }

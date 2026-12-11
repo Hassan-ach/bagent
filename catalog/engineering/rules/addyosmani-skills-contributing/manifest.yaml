@@ -1,0 +1,12 @@
+id: addyosmani-skills-contributing
+name: skills-contributing
+version: 0.1.0
+type: rule
+category: engineering
+description: Anti-duplication guardrail for adding or changing skills
+tags:
+- addyosmani
+- framework
+- rule
+files:
+- skills-contributing.md

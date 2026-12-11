@@ -16,18 +16,26 @@ import (
 const (
 	pickerPrompt   = "search> "
 	pickerControls = "type to filter · ↑/↓ scroll · enter select · esc cancel"
+	// searchNoValue is the NoOptDefVal sentinel for a bare --search.
+	searchNoValue = " "
 )
 
-// profileListQuery returns the table-filter or picker seed query for profile list.
-func profileListQuery(cmd *cobra.Command) string {
-	q, searchOn := searchFlag(cmd)
-	if searchOn {
-		return q
+// profileListQuery returns the table-filter or picker seed query for profile
+// list, accepting both `--search value` and a bare positional query.
+func profileListQuery(cmd *cobra.Command, args []string) (string, error) {
+	q, _, err := searchQuery(cmd, args)
+	return q, err
+}
+
+// pickerDisabledReason explains why the interactive picker is unavailable.
+func pickerDisabledReason(cmd *cobra.Command) string {
+	if boolFlag(cmd, "no-tui") {
+		return "the picker is disabled by --no-tui"
 	}
-	if !pickerEnabled(cmd) {
-		return strings.TrimSpace(stringFlag(cmd, "search"))
+	if boolFlag(cmd, "json") {
+		return "the picker is disabled by --json"
 	}
-	return ""
+	return "the interactive picker needs a terminal"
 }
 
 // searchFlag reports whether --search was provided and returns its query.
@@ -41,6 +49,34 @@ func searchFlag(cmd *cobra.Command) (string, bool) {
 	// When passed as `--search` with no value, NoOptDefVal gives a sentinel space.
 	q := strings.TrimSpace(stringFlag(cmd, "search"))
 	return q, true
+}
+
+// searchQuery combines --search with an optional positional query. pflag
+// leaves the value of an optional-value flag (`--search value`) as a
+// positional argument, so the positional fills in when the flag has no value.
+// Both forms with different values is ambiguous and rejected.
+func searchQuery(cmd *cobra.Command, args []string) (string, bool, error) {
+	q, searchOn := searchFlag(cmd)
+	if len(args) == 0 {
+		return q, searchOn, nil
+	}
+	arg := strings.TrimSpace(args[0])
+	if arg == "" {
+		return q, searchOn, nil
+	}
+	if q != "" && !strings.EqualFold(q, arg) {
+		return "", false, fmt.Errorf("ambiguous search: --search %q and argument %q", q, arg)
+	}
+	return arg, searchOn, nil
+}
+
+// maxOneQuery caps positional arguments for commands whose only positional
+// meaning is a search query.
+func maxOneQuery(cmd *cobra.Command, args []string) error {
+	if len(args) > 1 {
+		return fmt.Errorf("multi-word search must be quoted: %q", strings.Join(args, " "))
+	}
+	return nil
 }
 
 // pickerEnabled reports whether a command should open the interactive picker
@@ -120,23 +156,33 @@ func profileItems(pmap map[string]profile.Profile, ids []string) []tui.Item {
 		items = append(items, tui.Item{
 			ID:     id,
 			Label:  fmt.Sprintf("%-24s %s", id, p.Description),
-			Search: strings.Join([]string{id, p.Name, p.Description, strings.Join(p.Resources, " "), strings.Join(p.Extends, " ")}, " "),
+			Search: strings.Join([]string{id, p.Name, p.Description, strings.Join(p.Resources, " "), strings.Join(p.FullResources, " "), strings.Join(p.Extends, " ")}, " "),
 		})
 	}
 	return items
 }
 
-// loadProfiles reads profile definitions from the resolved profiles directory.
+// loadProfiles reads and validates profile definitions from the resolved
+// profiles directory.
 func loadProfiles(cmd *cobra.Command) (map[string]profile.Profile, error) {
 	a, err := currentApp(cmd)
 	if err != nil {
 		return nil, err
 	}
 	dir, explicit := resolveProfilesDir(cmd, a.CatalogDir)
+	var pmap map[string]profile.Profile
 	if explicit {
-		return profile.LoadRequired(dir)
+		pmap, err = profile.LoadRequired(dir)
+	} else {
+		pmap, err = profile.Load(dir)
 	}
-	return profile.Load(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := profile.ValidateAll(pmap); err != nil {
+		return nil, err
+	}
+	return pmap, nil
 }
 
 // installResources merges the pick into the project config and routes it
@@ -166,26 +212,22 @@ func removePicked(cmd *cobra.Command, a *app.App, id string) error {
 	if !ok || choice != "apply" {
 		return nil
 	}
-	return applyRemoval(cmd, a, cfg, []string{id}, plan)
-}
-
-// showProfile prints one profile the same way `profile show` does.
-func showProfile(cmd *cobra.Command, pmap map[string]profile.Profile, id string) {
-	p := pmap[id]
-	out(cmd, "%s: %s\n", p.Name, p.Description)
-	for _, resource := range p.Resources {
-		out(cmd, "  %s\n", resource)
-	}
+	return applyRemoval(cmd, a, cfg, plan)
 }
 
 // pickProfileAction shows the Show / Install / Cancel menu for one profile.
-// Install reuses installResources and the shared previewAndApply flow.
+// Install reuses installResources and the shared previewAndApply flow; a
+// profile with extras also offers installing them.
 func pickProfileAction(cmd *cobra.Command, pmap map[string]profile.Profile, id string) error {
-	action, ok, err := runPicker(cmd, "Profile "+id, "", "", "", []tui.Item{
+	items := []tui.Item{
 		{ID: "show", Label: "Show resources"},
 		{ID: "install", Label: "Install profile"},
-		{ID: "cancel", Label: "Cancel"},
-	})
+	}
+	if len(pmap[id].FullResources) > 0 {
+		items = append(items, tui.Item{ID: "install-full", Label: "Install profile with --full extras"})
+	}
+	items = append(items, tui.Item{ID: "cancel", Label: "Cancel"})
+	action, ok, err := runPicker(cmd, "Profile "+id, "", "", "", items)
 	if err != nil {
 		return err
 	}
@@ -194,13 +236,13 @@ func pickProfileAction(cmd *cobra.Command, pmap map[string]profile.Profile, id s
 	}
 	switch action {
 	case "show":
-		showProfile(cmd, pmap, id)
-	case "install":
+		printProfile(cmd, pmap[id], true)
+	case "install", "install-full":
 		a, err := currentApp(cmd)
 		if err != nil {
 			return err
 		}
-		ids, err := profile.Compose(pmap, []string{id})
+		ids, err := profile.Compose(pmap, []string{id}, action == "install-full")
 		if err != nil {
 			return err
 		}
