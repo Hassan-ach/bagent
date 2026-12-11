@@ -54,11 +54,14 @@ func newRemoveCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if len(plan.Actions) == 0 {
+				return nil
+			}
 			apply, err := confirmApply(cmd, false, boolFlag(cmd, "yes"))
 			if err != nil || !apply {
 				return err
 			}
-			return applyRemoval(cmd, a, cfg, ids, plan)
+			return applyRemoval(cmd, a, cfg, plan)
 		},
 	}
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
@@ -69,9 +72,47 @@ func newRemoveCommand() *cobra.Command {
 }
 
 // prepareRemoval checks that nothing depends on ids and prints the remove plan.
+// Ids are deduplicated and unknown ids are reported instead of pretending to
+// remove them.
 func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string) (domain.InstallPlan, error) {
+	ids = appendUnique(nil, ids...)
+	entries, err := loadInstalled(a)
+	if err != nil {
+		return domain.InstallPlan{}, err
+	}
+	installed := map[string]bool{}
+	for _, e := range entries {
+		installed[e.ID] = true
+	}
+	present := make([]string, 0, len(ids))
 	for _, id := range ids {
-		deps, err := a.Resolver.CanRemove(cmd.Context(), id, cfg)
+		if installed[id] {
+			present = append(present, id)
+		} else {
+			out(cmd, "Warning: resource %s is not installed\n", id)
+		}
+	}
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{}, Reasons: map[string][]string{}}
+	if len(present) == 0 {
+		out(cmd, "Nothing to remove.\n")
+		return plan, nil
+	}
+	// Check dependents against the project that remains after this batch, so
+	// a resource can be removed together with what depends on it.
+	remaining := cfg.Clone()
+	drop := map[string]bool{}
+	for _, id := range present {
+		drop[id] = true
+	}
+	kept := remaining.Resources[:0]
+	for _, sel := range remaining.Resources {
+		if !drop[sel.ID] {
+			kept = append(kept, sel)
+		}
+	}
+	remaining.Resources = kept
+	for _, id := range present {
+		deps, err := a.Resolver.CanRemove(cmd.Context(), id, remaining)
 		if err != nil {
 			return domain.InstallPlan{}, err
 		}
@@ -79,8 +120,7 @@ func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, id
 			return domain.InstallPlan{}, fmt.Errorf("cannot remove %s: required by %s", id, strings.Join(deps, ", "))
 		}
 	}
-	plan := domain.InstallPlan{Actions: []domain.PlanAction{}, Reasons: map[string][]string{}}
-	for _, id := range ids {
+	for _, id := range present {
 		plan.Actions = append(plan.Actions, domain.PlanAction{Kind: domain.ActionRemove, ID: id, Because: "explicit removal"})
 	}
 	if err := planText(cmd, a, plan); err != nil {
@@ -89,11 +129,13 @@ func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, id
 	return plan, nil
 }
 
-// applyRemoval drops ids from the config and applies the removal plan.
-func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string, plan domain.InstallPlan) error {
+// applyRemoval drops the planned ids from the config and applies the removal plan.
+func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, plan domain.InstallPlan) error {
 	remove := map[string]bool{}
-	for _, id := range ids {
-		remove[id] = true
+	for _, action := range plan.Actions {
+		if action.Kind == domain.ActionRemove {
+			remove[action.ID] = true
+		}
 	}
 	kept := cfg.Resources[:0]
 	for _, sel := range cfg.Resources {
@@ -107,7 +149,7 @@ func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids 
 	if err != nil {
 		return err
 	}
-	out(cmd, "Removed %d resource(s); %d remain\n", len(ids), len(result.Installed))
+	out(cmd, "Removed %d resource(s); %d remain\n", len(remove), len(result.Installed))
 	return nil
 }
 

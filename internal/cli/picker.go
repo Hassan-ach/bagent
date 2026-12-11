@@ -201,7 +201,7 @@ func removePicked(cmd *cobra.Command, a *app.App, id string) error {
 	if !ok || choice != "apply" {
 		return nil
 	}
-	return applyRemoval(cmd, a, cfg, []string{id}, plan)
+	return applyRemoval(cmd, a, cfg, plan)
 }
 
 // pickProfileAction shows the Show / Install / Cancel menu for one profile.
