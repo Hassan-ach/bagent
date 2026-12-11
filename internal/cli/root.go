@@ -18,6 +18,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/config"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/spf13/cobra"
 )
@@ -46,6 +47,14 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			if isConfigCommand(cmd) {
 				return nil
 			}
+			// Set up structured logging before anything else so every subsequent
+			// operation can be logged with context.
+			debug, _ := cmd.Flags().GetBool("debug")
+			level := logging.LevelWarn
+			if debug {
+				level = logging.LevelDebug
+			}
+			l := logging.NewText(cmd.ErrOrStderr(), level)
 			dir, _ := cmd.Flags().GetString("dir")
 			if dir == "" {
 				dir = "."
@@ -74,7 +83,8 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			a.CatalogDir = resolvedCat
 			a.AgentsOnly = userCfg.Install.AgentsOnly
 			a.Installer.SetAgentsOnly(a.AgentsOnly)
-			cmd.SetContext(context.WithValue(cmd.Context(), appKey{}, a))
+			a.SetLogger(l)
+			cmd.SetContext(logging.WithContext(context.WithValue(cmd.Context(), appKey{}, a), l))
 			return nil
 		},
 	}
@@ -83,6 +93,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root.PersistentFlags().String("config", "", "config file path (default: $BAGENT_CONFIG or user config dir)")
 	root.PersistentFlags().String("profiles-dir", "", "profiles directory (default: <catalog>/profiles)")
 	root.PersistentFlags().Bool("json", false, "emit machine-readable JSON where supported")
+	root.PersistentFlags().Bool("debug", false, "emit structured debug logs to stderr")
 	root.AddCommand(
 		newInitCommand(), newBrowseCommand(), newSearchCommand(), newAddCommand(),
 		newRemoveCommand(), newListCommand(), newUpdateCommand(), newSyncCommand(),

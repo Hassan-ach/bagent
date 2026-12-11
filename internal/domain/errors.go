@@ -153,7 +153,7 @@ const (
 // ErrResourceNotFound returns a not-found error for a resource id.
 func ErrResourceNotFound(id string) *Error {
 	return New(CodeResourceNotFound, CatNotFound,
-		fmt.Sprintf("resource %q not found in the catalog", id)).
+		fmt.Sprintf("resource not found: %q", id)).
 		WithContext("resource", id)
 }
 
