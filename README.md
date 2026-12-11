@@ -88,9 +88,9 @@ bagent init --resource golang-patterns --harness generic --yes
 
 bagent init --language go --exclude security-review --yes
 
-bagent init --no-tui --yes          # numbered prompts instead of TUI
-bagent init --no-agents-md --yes    # skip AGENTS.md generation
-bagent init --no-detect --yes       # skip project detection recommendations
+bagent init --no-tui --language go --yes   # numbered prompts instead of TUI
+bagent init --no-agents-md --language go --yes  # skip AGENTS.md generation
+bagent init --no-detect --language go --yes     # skip project detection recommendations
 ```
 
 `--harness generic` writes MCP and hook shapes into the common locations most clients read (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, etc.).
