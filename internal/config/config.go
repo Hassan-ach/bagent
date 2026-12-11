@@ -166,13 +166,17 @@ func (c Config) ResolveCatalogPath() (string, bool, error) {
 
 // ExpandHome expands a leading ~ or ~/ in a path.
 func ExpandHome(p string) string {
+	if !IsHomePath(p) {
+		return p
+	}
+	home, _ := os.UserHomeDir()
 	if p == "~" {
-		home, _ := os.UserHomeDir()
 		return home
 	}
-	if strings.HasPrefix(p, "~/") {
-		home, _ := os.UserHomeDir()
-		return filepath.Join(home, p[2:])
-	}
-	return p
+	return filepath.Join(home, p[2:])
+}
+
+// IsHomePath reports whether ExpandHome would expand p.
+func IsHomePath(p string) bool {
+	return p == "~" || strings.HasPrefix(p, "~/")
 }

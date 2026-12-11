@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -89,6 +90,15 @@ func newConfigSetCatalogCommand() *cobra.Command {
 			if src.Kind == config.KindLocal {
 				if err := requireCatalogDir(config.ExpandHome(src.Path)); err != nil {
 					return err
+				}
+				// Relative paths resolve against the cwd, so store them
+				// absolute; keep ~ for portability (it expands at use time).
+				if !config.IsHomePath(src.Path) && !filepath.IsAbs(src.Path) {
+					abs, err := filepath.Abs(src.Path)
+					if err != nil {
+						return err
+					}
+					src.Path = abs
 				}
 			}
 			cfg.Version = config.Version

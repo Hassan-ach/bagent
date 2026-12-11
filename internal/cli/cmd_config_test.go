@@ -162,3 +162,52 @@ func TestConfigSetCatalogRejectsMissingPath(t *testing.T) {
 		t.Fatalf("file path err = %v", err)
 	}
 }
+
+// A relative catalog path is resolved against the cwd at set time; storing it
+// verbatim would silently break the same config from another directory.
+func TestConfigSetCatalogStoresAbsolutePath(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	catDir := filepath.Join(dir, "mycatalog")
+	if err := os.MkdirAll(catDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := filepath.Rel(cwd, catDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", rel); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(cfg.Catalog.Path) || cfg.Catalog.Path != catDir {
+		t.Fatalf("stored path = %q, want absolute %q", cfg.Catalog.Path, catDir)
+	}
+}
+
+func TestConfigSetCatalogKeepsHomeRelativePath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.MkdirAll(filepath.Join(home, "catalog"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	if _, err := runCLIWithConfig(t, dir, cfgPath, "config", "set-catalog", "~/catalog"); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.LoadPath(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Catalog.Path != "~/catalog" {
+		t.Fatalf("stored path = %q, want ~/catalog", cfg.Catalog.Path)
+	}
+}
