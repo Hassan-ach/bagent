@@ -10,6 +10,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/app"
 	"github.com/Hassan-ach/bagent/internal/detect"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/Hassan-ach/bagent/internal/profile"
 	"github.com/Hassan-ach/bagent/internal/setup"
@@ -29,6 +30,7 @@ func newInitCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			a.Log.Info("init started", logging.Op("init"), logging.Path(a.Root))
 			ids := stringSliceFlag(cmd, "resource")
 			profiles := stringSliceFlag(cmd, "profile")
 			languages := stringSliceFlag(cmd, "language")
@@ -250,6 +252,8 @@ func newInitCommand() *cobra.Command {
 			for _, id := range ids {
 				cfg.Resources = append(cfg.Resources, domain.SelectedResource{ID: id, Direct: true})
 			}
+			a.Log.Info("init applying plan", logging.Op("init"), logging.Path(a.Root),
+				logging.Attr("resources", ids), logging.Attr("harnesses", cfg.Harnesses))
 			return previewAndApply(cmd, a, cfg, tuiMode, boolFlag(cmd, "yes"), false)
 		},
 	}

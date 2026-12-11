@@ -6,6 +6,7 @@ import (
 
 	"github.com/Hassan-ach/bagent/internal/app"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/Hassan-ach/bagent/internal/profile"
 	"github.com/Hassan-ach/bagent/internal/validation"
@@ -22,6 +23,7 @@ func newValidateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			a.Log.Info("validate started", logging.Op("validate"), logging.Path(a.Root))
 			if len(args) == 1 {
 				r, err := manifest.LoadResource(args[0])
 				if err != nil {

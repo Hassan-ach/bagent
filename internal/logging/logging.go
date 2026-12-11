@@ -143,3 +143,6 @@ func Harness(name string) any { return slog.String(AttrHarness, name) }
 
 // Path returns an attribute naming a file path.
 func Path(p string) any { return slog.String(AttrPath, p) }
+
+// Attr returns a generic log attribute with the given key and value.
+func Attr(key string, value any) any { return slog.Any(key, value) }

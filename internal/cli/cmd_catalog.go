@@ -6,6 +6,7 @@ import (
 
 	"github.com/Hassan-ach/bagent/internal/app"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/search"
 	"github.com/spf13/cobra"
 )
@@ -56,6 +57,8 @@ func newAddCommand() *cobra.Command {
 				ids = []string{id}
 				useTUIConfirm = interactiveTTY(cmd)
 			}
+			a.Log.Info("add resources", logging.Op("add"), logging.Path(a.Root),
+				logging.Attr("resources", ids))
 			return addResourcesAndApply(cmd, a, ids, useTUIConfirm, boolFlag(cmd, "yes"))
 		},
 	}
