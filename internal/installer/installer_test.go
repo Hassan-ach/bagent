@@ -9,8 +9,8 @@ import (
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
 	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
-	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
 // newInstaller builds an installer with a registry for tests.
@@ -61,7 +61,7 @@ func testConfig(root string, ids ...string) domain.ProjectConfig {
 
 func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
 	result, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
@@ -103,7 +103,7 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 
 func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	cfg := testConfig(root, "demo")
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
@@ -122,7 +122,7 @@ func TestApplyRefusesToOverwriteModifiedManagedFile(t *testing.T) {
 
 func TestApplyIsIdempotent(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo"}}}
 	cfg := testConfig(root, "demo")
@@ -154,7 +154,7 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 		}},
 		Origin: domain.Origin{Catalog: "test", Checksum: "sum-auto"},
 	}
-	c := catalog.NewMemory(r)
+	c := testcatalog.NewMemory(r)
 	i := newInstaller(c, root, stubAdapter{})
 	cfg := domain.ProjectConfig{
 		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"generic"},
@@ -192,7 +192,7 @@ func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
 		}},
 		Origin: domain.Origin{Catalog: "test", Checksum: "sum-mcp"},
 	}
-	i := newInstaller(catalog.NewMemory(r), root, agentsmd.New())
+	i := newInstaller(testcatalog.NewMemory(r), root, agentsmd.New())
 	cfg := domain.ProjectConfig{
 		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"agentsmd"},
 		Resources: []domain.SelectedResource{{ID: "mcp-auto", Direct: true}},
@@ -210,7 +210,7 @@ func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
 
 func TestPreviewHasNoWrites(t *testing.T) {
 	root := t.TempDir()
-	c := catalog.NewMemory(testResource("demo"))
+	c := testcatalog.NewMemory(testResource("demo"))
 	i := newInstaller(c, root, stubAdapter{})
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "demo", To: "0.1.0"}}}
 	out, err := i.Preview(context.Background(), plan)

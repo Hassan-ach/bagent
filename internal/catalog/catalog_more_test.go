@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
 func writeMoreResource(t *testing.T, root, id, category string, typ domain.ResourceType, tags ...string) {
@@ -222,7 +223,7 @@ func TestFSCatalogGetVersionCasesMore(t *testing.T) {
 
 func TestMemoryCatalogAddMore(t *testing.T) {
 	ctx := context.Background()
-	m := NewMemory()
+	m := testcatalog.NewMemory()
 	m.Add(resource("x", "0.1.0"))
 	if got, err := m.Get(ctx, "x"); err != nil || got.Manifest.Version != "0.1.0" {
 		t.Fatalf("Get = %+v, %v", got, err)

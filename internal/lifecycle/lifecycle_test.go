@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 	"gopkg.in/yaml.v3"
 )
 
@@ -38,7 +38,7 @@ func TestUpdatePlanDetectsNewVersions(t *testing.T) {
 		"a": {ID: "a", Version: "0.1.0", Checksum: "old"},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(resource("a", "0.2.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.2.0")), noopInstaller{}, root)
 	plan, err := m.UpdatePlan(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestSyncPlanReconcilesConfigAndLock(t *testing.T) {
 		"c": {ID: "c", Version: "0.1.0", Checksum: "old"},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(resource("a", "0.1.0"), resource("b", "0.1.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0"), resource("b", "0.1.0")), noopInstaller{}, root)
 	plan, err := m.SyncPlan(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -84,7 +84,7 @@ func TestDoctorReportsIssues(t *testing.T) {
 		"a": {ID: "a", Version: "0.1.0", Checksum: "sum-0.1.0", Files: []domain.LockedFile{{Path: ".agents/skills/a/SKILL.md", SHA256: "abc"}}},
 	}}
 	writeState(t, root, cfg, lock)
-	m := New(catalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
 	issues, err := m.Doctor(context.Background(), []string{"opencode"})
 	if err != nil {
 		t.Fatal(err)

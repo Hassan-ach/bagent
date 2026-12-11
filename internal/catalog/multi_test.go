@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
 func multiTestResource(id string, typ domain.ResourceType, category string) domain.Resource {
@@ -20,8 +21,8 @@ func multiTestResource(id string, typ domain.ResourceType, category string) doma
 
 func TestMultiCatalog(t *testing.T) {
 	ctx := context.Background()
-	first := NewMemory(multiTestResource("a", domain.TypeSkill, "cat1"), multiTestResource("dup", domain.TypeSkill, "cat1"))
-	second := NewMemory(multiTestResource("b", domain.TypeAgent, "cat2"), multiTestResource("dup", domain.TypeAgent, "cat2"))
+	first := testcatalog.NewMemory(multiTestResource("a", domain.TypeSkill, "cat1"), multiTestResource("dup", domain.TypeSkill, "cat1"))
+	second := testcatalog.NewMemory(multiTestResource("b", domain.TypeAgent, "cat2"), multiTestResource("dup", domain.TypeAgent, "cat2"))
 	m := NewMulti("merged", first, second)
 	if m.Name() != "merged" {
 		t.Fatalf("Name() = %q", m.Name())
