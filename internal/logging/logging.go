@@ -108,11 +108,11 @@ var Noop Logger = noopLogger{}
 
 type noopLogger struct{}
 
-func (noopLogger) Debug(string, ...any)               {}
-func (noopLogger) Info(string, ...any)                {}
-func (noopLogger) Warn(string, ...any)                {}
-func (noopLogger) Error(string, ...any)               {}
-func (noopLogger) With(...any) Logger                 { return Noop }
+func (noopLogger) Debug(string, ...any) {}
+func (noopLogger) Info(string, ...any)  {}
+func (noopLogger) Warn(string, ...any)  {}
+func (noopLogger) Error(string, ...any) {}
+func (noopLogger) With(...any) Logger   { return Noop }
 
 // discard is an io.Writer that discards all writes.
 type discard struct{}

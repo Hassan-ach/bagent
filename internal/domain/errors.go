@@ -24,27 +24,27 @@ var (
 type ErrorCategory string
 
 const (
-	CatValidation ErrorCategory = "validation"   // bad input: manifest, flag, config
-	CatNotFound   ErrorCategory = "not_found"    // resource, adapter, file missing
-	CatConflict   ErrorCategory = "conflict"     // managed file conflict, dependency cycle
-	CatConfig     ErrorCategory = "config"       // user configuration problem
-	CatIO         ErrorCategory = "io"           // filesystem, network, hash failure
-	CatCatalog    ErrorCategory = "catalog"      // catalog load/search/validation problem
-	CatAdapter    ErrorCategory = "adapter"      // harness render problem
-	CatSystem     ErrorCategory = "system"       // unexpected internal failure
+	CatValidation ErrorCategory = "validation" // bad input: manifest, flag, config
+	CatNotFound   ErrorCategory = "not_found"  // resource, adapter, file missing
+	CatConflict   ErrorCategory = "conflict"   // managed file conflict, dependency cycle
+	CatConfig     ErrorCategory = "config"     // user configuration problem
+	CatIO         ErrorCategory = "io"         // filesystem, network, hash failure
+	CatCatalog    ErrorCategory = "catalog"    // catalog load/search/validation problem
+	CatAdapter    ErrorCategory = "adapter"    // harness render problem
+	CatSystem     ErrorCategory = "system"     // unexpected internal failure
 )
 
 // Error is a structured bagent error. It carries a stable code, a
 // user-facing message, optional technical detail, and context for structured
 // logging. Zero value is valid but not useful; use New or the helpers below.
 type Error struct {
-	Code      string            `json:"code"`
-	Category  ErrorCategory     `json:"category"`
-	Message   string            `json:"message"`     // what happened + what to do
-	Detail    string            `json:"detail,omitempty"` // technical detail for --debug
-	Err       error             `json:"-"`            // wrapped cause
-	Retryable bool              `json:"retryable"`    // whether retrying may succeed
-	Context   map[string]any    `json:"context,omitempty"` // resource id, path, harness, etc.
+	Code      string         `json:"code"`
+	Category  ErrorCategory  `json:"category"`
+	Message   string         `json:"message"`           // what happened + what to do
+	Detail    string         `json:"detail,omitempty"`  // technical detail for --debug
+	Err       error          `json:"-"`                 // wrapped cause
+	Retryable bool           `json:"retryable"`         // whether retrying may succeed
+	Context   map[string]any `json:"context,omitempty"` // resource id, path, harness, etc.
 }
 
 var _ error = (*Error)(nil)
@@ -126,26 +126,26 @@ func (e *Error) Is(target error) bool {
 
 // format codes are stable across versions so callers can match on them.
 const (
-	CodeResourceNotFound      = "catalog.resource_not_found"
-	CodeAdapterNotFound       = "adapter.not_found"
-	CodeAdapterUnsupported    = "adapter.unsupported_feature"
-	CodeCatalogDuplicateID    = "catalog.duplicate_id"
-	CodeCatalogLoadFailed     = "catalog.load_failed"
-	CodeInvalidManifest       = "validation.invalid_manifest"
-	CodeInvalidResourceType   = "validation.invalid_resource_type"
-	CodeDependencyCycle       = "conflict.dependency_cycle"
-	CodeVersionConflict       = "conflict.version_conflict"
-	CodeManagedFileModified   = "conflict.managed_file_modified"
-	CodeUnmanagedCollision    = "conflict.unmanaged_file_collision"
-	CodePathTraversal         = "io.path_traversal"
-	CodeConfigMissing         = "config.missing"
-	CodeConfigInvalid         = "config.invalid"
-	CodeWriteFailed           = "io.write_failed"
-	CodeReadFailed            = "io.read_failed"
-	CodeHashFailed            = "io.hash_failed"
-	CodeNotInstalled          = "conflict.not_installed"
-	CodeUnknownSelection      = "validation.unknown_selection"
-	CodeSystem                = "system.unexpected"
+	CodeResourceNotFound    = "catalog.resource_not_found"
+	CodeAdapterNotFound     = "adapter.not_found"
+	CodeAdapterUnsupported  = "adapter.unsupported_feature"
+	CodeCatalogDuplicateID  = "catalog.duplicate_id"
+	CodeCatalogLoadFailed   = "catalog.load_failed"
+	CodeInvalidManifest     = "validation.invalid_manifest"
+	CodeInvalidResourceType = "validation.invalid_resource_type"
+	CodeDependencyCycle     = "conflict.dependency_cycle"
+	CodeVersionConflict     = "conflict.version_conflict"
+	CodeManagedFileModified = "conflict.managed_file_modified"
+	CodeUnmanagedCollision  = "conflict.unmanaged_file_collision"
+	CodePathTraversal       = "io.path_traversal"
+	CodeConfigMissing       = "config.missing"
+	CodeConfigInvalid       = "config.invalid"
+	CodeWriteFailed         = "io.write_failed"
+	CodeReadFailed          = "io.read_failed"
+	CodeHashFailed          = "io.hash_failed"
+	CodeNotInstalled        = "conflict.not_installed"
+	CodeUnknownSelection    = "validation.unknown_selection"
+	CodeSystem              = "system.unexpected"
 )
 
 // helpers produce structured errors for common situations.
