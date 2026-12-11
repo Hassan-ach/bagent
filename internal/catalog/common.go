@@ -80,15 +80,6 @@ func matchesFilter(r domain.Resource, f domain.ListFilter) bool {
 	return true
 }
 
-func sortedResources(m map[string]domain.Resource) []domain.Resource {
-	out := make([]domain.Resource, 0, len(m))
-	for _, r := range m {
-		out = append(out, r)
-	}
-	sortByID(out)
-	return out
-}
-
 func sortByID(resources []domain.Resource) {
 	for i := 1; i < len(resources); i++ {
 		for j := i; j > 0 && resources[j].Manifest.ID < resources[j-1].Manifest.ID; j-- {
