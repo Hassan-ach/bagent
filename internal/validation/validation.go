@@ -110,6 +110,64 @@ func Catalog(resources []domain.Resource) error {
 			}
 		}
 	}
+	// Dependency cycles pass the reference checks above but cannot be
+	// installed, so report them here too.
+	ids := make([]string, 0, len(byID))
+	for id := range byID {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	const (
+		unvisited = 0
+		visiting  = 1
+		done      = 2
+	)
+	state := make(map[string]int, len(byID))
+	reported := map[string]bool{}
+	var stack []string
+	var visit func(id string)
+	visit = func(id string) {
+		switch state[id] {
+		case visiting:
+			for i, s := range stack {
+				if s != id {
+					continue
+				}
+				members := append([]string(nil), stack[i:]...)
+				key := append([]string(nil), members...)
+				sort.Strings(key)
+				// One message per cycle, however many edges close it.
+				if !reported[strings.Join(key, ",")] {
+					reported[strings.Join(key, ",")] = true
+					cycle := append(members, id)
+					problems = append(problems, fmt.Sprintf("%s: dependency cycle %s", id, strings.Join(cycle, " -> ")))
+				}
+				break
+			}
+			return
+		case done:
+			return
+		}
+		state[id] = visiting
+		stack = append(stack, id)
+		deps := append([]domain.Dependency(nil), byID[id].Manifest.Dependencies...)
+		sort.Slice(deps, func(a, b int) bool { return deps[a].ID < deps[b].ID })
+		seen := map[string]bool{}
+		for _, d := range deps {
+			if seen[d.ID] {
+				continue
+			}
+			seen[d.ID] = true
+			if _, exists := byID[d.ID]; exists {
+				visit(d.ID)
+			}
+		}
+		stack = stack[:len(stack)-1]
+		state[id] = done
+	}
+	for _, id := range ids {
+		visit(id)
+	}
 	if len(problems) == 0 {
 		return nil
 	}
