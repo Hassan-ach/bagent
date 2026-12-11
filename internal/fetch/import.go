@@ -39,12 +39,12 @@ type ImportReport struct {
 
 // ImportOptions configures importing selected findings into a catalog.
 type ImportOptions struct {
-	Root       string // cloned repository root
+	Root       string
 	Source     Source
 	Revision   string
 	Findings   []Finding
 	CatalogDir string
-	Category   string // optional category override for every imported resource
+	Category   string
 	DryRun     bool
 	// ReplaceSameOrigin updates a resource in place when the existing copy
 	// came from the same source URL, instead of writing a -src duplicate.
@@ -327,7 +327,6 @@ func sameOrigin(dir string, origin domain.Origin) bool {
 	return err == nil && src.URL == origin.URL
 }
 
-// sameResource reports whether dir already holds the same payload as r.
 func sameResource(dir string, r domain.Resource) bool {
 	existing, err := manifest.LoadResource(dir)
 	if err != nil || existing.Manifest.Type != r.Manifest.Type {
@@ -398,7 +397,6 @@ func copyFile(src, dst string) error {
 	return os.WriteFile(dst, data, mode)
 }
 
-// WrittenIDs returns the IDs written by an import report.
 func (r ImportReport) WrittenIDs() []string {
 	ids := make([]string, 0, len(r.Written))
 	for _, item := range r.Written {

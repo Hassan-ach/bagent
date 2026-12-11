@@ -163,7 +163,6 @@ func catalogEmptyMessage(q string, filter domain.ListFilter) string {
 	return "Catalog is empty."
 }
 
-// filterResources keeps resources matching q across their metadata.
 func filterResources(resources []domain.Resource, q string) []domain.Resource {
 	out := make([]domain.Resource, 0, len(resources))
 	for _, r := range resources {
@@ -246,7 +245,6 @@ func newSearchCommand() *cobra.Command {
 	return cmd
 }
 
-// listFilterFor turns a search query's filters into a catalog list filter.
 func listFilterFor(q domain.Query) domain.ListFilter {
 	filter := domain.ListFilter{Category: q.Category, Tag: q.Tag}
 	if len(q.Types) > 0 {
@@ -255,8 +253,6 @@ func listFilterFor(q domain.Query) domain.ListFilter {
 	return filter
 }
 
-// listSearchFilters prints catalog resources matching type/category/tag
-// filters when no text query was given.
 func listSearchFilters(cmd *cobra.Command, a *app.App, q domain.Query) error {
 	resources, err := a.Catalog.List(cmd.Context(), listFilterFor(q))
 	if err != nil {
@@ -281,8 +277,6 @@ func listSearchFilters(cmd *cobra.Command, a *app.App, q domain.Query) error {
 	return nil
 }
 
-// interactiveSearch opens a live-filtering list of catalog resources and then
-// routes the chosen resource through the install/preview/cancel flow.
 func interactiveSearch(cmd *cobra.Command, a *app.App, q domain.Query) error {
 	filter := listFilterFor(q)
 	resources, err := a.Catalog.List(cmd.Context(), filter)

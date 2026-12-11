@@ -16,12 +16,12 @@ type RunOptions struct {
 	Ref         string
 	Refresh     bool
 	CacheDir    string // clone cache override (tests)
-	To          string // catalog or project (non-interactive default)
-	Yes         bool   // select every finding without prompting
-	JSON        bool   // list findings only unless Yes is set
-	CatalogDir  string // shared catalog for the catalog destination
-	ProjectRoot string // project root for the project destination
-	Workspace   bool   // project destination is allowed
+	To          string
+	Yes         bool
+	JSON        bool
+	CatalogDir  string
+	ProjectRoot string
+	Workspace   bool
 
 	// Pick selects findings interactively and returns the destination.
 	Pick func(findings []Finding) ([]Finding, string, error)
@@ -144,7 +144,6 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	return res, nil
 }
 
-// ParseSelection parses "1,3-5" or "all" into findings.
 func ParseSelection(line string, findings []Finding) ([]Finding, error) {
 	line = strings.ToLower(strings.TrimSpace(line))
 	if line == "" {

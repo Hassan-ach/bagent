@@ -84,10 +84,8 @@ func firstExisting(paths []string) (string, error) {
 	return "", os.ErrNotExist
 }
 
-// LanguageNames returns the selectable language names, sorted.
 func (f Facets) LanguageNames() []string { return sortedKeys(f.Languages) }
 
-// StrategyNames returns the selectable strategy names, sorted.
 func (f Facets) StrategyNames() []string { return sortedKeys(f.Strategies) }
 
 func sortedKeys(m map[string][]string) []string {

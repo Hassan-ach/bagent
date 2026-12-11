@@ -14,7 +14,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// pickFetchInteractive runs the checkbox selector followed by the destination menu.
 func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Finding) ([]fetch.Finding, string, error) {
 	in, ok := cmd.InOrStdin().(*os.File)
 	if !ok {

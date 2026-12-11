@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// installedRow is one installed resource row for list/remove pickers.
 type installedRow struct {
 	ID       string `json:"id"`
 	Version  string `json:"version"`
@@ -22,7 +21,6 @@ type installedRow struct {
 	Direct   bool   `json:"direct"`
 }
 
-// installedRows builds sorted install rows, optionally filtered by type/category flags.
 func installedRows(ctx context.Context, a *app.App, cmd *cobra.Command, entries []domain.InstalledEntry) []installedRow {
 	typeFilter := stringFlag(cmd, "type")
 	categoryFilter := stringFlag(cmd, "category")
@@ -61,7 +59,6 @@ func ensureHarnessDefaults(harnesses []string, withAgentsMD bool) []string {
 	return harnesses
 }
 
-// normalizeProjectConfig fills missing version, project name, conflict, and harness defaults.
 func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD bool) {
 	if cfg.Version == 0 {
 		cfg.Version = 1
@@ -107,7 +104,6 @@ func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
 	return false, nil
 }
 
-// previewAndApply resolves cfg.Resources, previews, confirms, then installs.
 func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, useTUI, assumeYes, shortResult bool) error {
 	return previewAndApplyWithHarnesses(cmd, a, cfg, nil, useTUI, assumeYes, shortResult)
 }
@@ -150,7 +146,6 @@ func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.Pro
 	return nil
 }
 
-// addResourcesAndApply merges newIDs into the project config and installs.
 func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTUIConfirm, assumeYes bool) error {
 	return addResourcesAndApplyWithHarnesses(cmd, a, newIDs, nil, useTUIConfirm, assumeYes)
 }
@@ -170,7 +165,6 @@ func addResourcesAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, newIDs, r
 	return previewAndApplyWithHarnesses(cmd, a, cfg, renderHarnesses, useTUIConfirm, assumeYes, true)
 }
 
-// runLifecycleApply previews an existing plan and applies it when confirmed.
 func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, assumeYes bool, appliedFmt string) error {
 	cfg, err := loadConfig(a)
 	if err != nil {

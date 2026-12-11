@@ -390,10 +390,9 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 	return nil
 }
 
-// writeLockedFile records the on-disk hash of one managed file. A file left
-// untouched by a skip conflict keeps its previous hash so the lockfile never
-// silently adopts user edits; a vanished file also keeps its old hash instead
-// of aborting the whole apply.
+// A skipped file keeps its previous hash so the lockfile never silently
+// adopts user edits; a vanished file keeps its old hash instead of aborting
+// the apply.
 func writeLockedFile(files *[]domain.LockedFile, path, rel string, locked map[string]string, skipped map[string]bool) error {
 	sum, err := hash.File(path)
 	if err != nil {
@@ -410,7 +409,6 @@ func writeLockedFile(files *[]domain.LockedFile, path, rel string, locked map[st
 	return nil
 }
 
-// addConflict records a conflict once per path and kind.
 func addConflict(result *domain.ApplyResult, c domain.Conflict) {
 	for _, existing := range result.Conflicts {
 		if existing.Path == c.Path && existing.Kind == c.Kind {
@@ -420,8 +418,6 @@ func addConflict(result *domain.ApplyResult, c domain.Conflict) {
 	result.Conflicts = append(result.Conflicts, c)
 }
 
-// skippedPaths returns the paths whose conflict was resolved with skip, so
-// their lockfile hashes can be preserved rather than re-baselined.
 func skippedPaths(conflicts []domain.Conflict) map[string]bool {
 	out := map[string]bool{}
 	for _, c := range conflicts {
@@ -474,10 +470,9 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 	return nil
 }
 
-// findLocalManifests returns the project-local catalog directories holding
-// id. Only the catalog layout <category>/<plural>/<id> counts, and the
-// manifest must really carry that id: a fetched resource may bundle example
-// resources with the same directory name.
+// Only the catalog layout <category>/<plural>/<id> counts, and the manifest
+// must really carry that id: a fetched resource may bundle example resources
+// with the same directory name.
 func findLocalManifests(base, id string) ([]string, error) {
 	if !fsx.Exists(base) {
 		return nil, nil
@@ -501,14 +496,11 @@ func findLocalManifests(base, id string) ([]string, error) {
 	return matches, err
 }
 
-// isProjectLocal reports whether id has a manifest in the project-local catalog.
 func isProjectLocal(root, id string) (bool, error) {
 	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
 	return len(matches) > 0, err
 }
 
-// removeLocalCatalogEntry drops the manifests of a fetched project-local
-// resource once it is fully removed, so it does not reappear in the catalog.
 func removeLocalCatalogEntry(root, id string) error {
 	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
 	if err != nil {
@@ -667,9 +659,8 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 	return nil
 }
 
-// mergeContent combines two generations of the same managed file. JSON
-// objects are deep-merged (so settings.json can hold both mcpServers and
-// hooks); everything else is appended in order.
+// JSON objects are deep-merged so settings.json can hold both mcpServers
+// and hooks; everything else is appended in order.
 func mergeContent(existing, incoming []byte) []byte {
 	if len(existing) == 0 {
 		return append([]byte(nil), incoming...)
@@ -713,9 +704,8 @@ func deepMerge(a, b map[string]interface{}) map[string]interface{} {
 	return out
 }
 
-// harnessNames returns the configured harnesses, defaulting to all registered
-// adapters when the CLI has not set an explicit list. Agents-only installs skip
-// harness projections and render just the AGENTS.md entrypoint.
+// Defaults to all registered adapters when unset; agents-only installs
+// render just the AGENTS.md entrypoint.
 func (i *Installer) harnessNames() []string {
 	if i.agentsOnly {
 		return []string{"agentsmd"}
@@ -840,9 +830,8 @@ func checkRemove(root, rel string, locked map[string]string, adopted map[string]
 	return c, nil
 }
 
-// adoptedFiles lists paths recorded in .agents/manifest.json. They stay ours
-// even when the lockfile lost their hashes, so repairs do not mistake them for
-// unmanaged files.
+// They stay ours even when the lockfile lost their hashes, so repairs do not
+// mistake them for unmanaged files.
 func adoptedFiles(entries []domain.InstalledEntry) map[string]bool {
 	out := map[string]bool{}
 	for _, e := range entries {

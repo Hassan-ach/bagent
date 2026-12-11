@@ -71,7 +71,7 @@ func newImportCommand() *cobra.Command {
 				return err
 			}
 			items := make([]importItem, 0, len(paths))
-			seen := map[string]string{} // id -> source path
+			seen := map[string]string{}
 			for _, path := range paths {
 				var r domain.Resource
 				switch typ {

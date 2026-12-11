@@ -39,7 +39,6 @@ type logger struct {
 // Compile-time interface check.
 var _ Logger = (*logger)(nil)
 
-// ctxKey is the type for context keys stored in logger context values.
 type ctxKey int
 
 const loggerCtxKey ctxKey = iota
@@ -65,22 +64,18 @@ func NewText(w io.Writer, level Level) Logger {
 	return &logger{slog.New(h)}
 }
 
-// Debug logs a debug message.
 func (l *logger) Debug(msg string, args ...any) {
 	l.Logger.Debug(msg, args...)
 }
 
-// Info logs an info message.
 func (l *logger) Info(msg string, args ...any) {
 	l.Logger.Info(msg, args...)
 }
 
-// Warn logs a warning message.
 func (l *logger) Warn(msg string, args ...any) {
 	l.Logger.Warn(msg, args...)
 }
 
-// Error logs an error message.
 func (l *logger) Error(msg string, args ...any) {
 	l.Logger.Error(msg, args...)
 }
@@ -114,12 +109,10 @@ func (noopLogger) Warn(string, ...any)  {}
 func (noopLogger) Error(string, ...any) {}
 func (noopLogger) With(...any) Logger   { return Noop }
 
-// discard is an io.Writer that discards all writes.
 type discard struct{}
 
 func (discard) Write(p []byte) (int, error) { return len(p), nil }
 
-// Common log attribute keys for consistent structured output.
 const (
 	AttrOp       = "op"
 	AttrResource = "resource"

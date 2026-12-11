@@ -316,7 +316,6 @@ func validateHarnesses(a *app.App, harnesses []string) error {
 	return nil
 }
 
-// namedItems builds selector items, checking those in selected.
 func namedItems(names []string, selected []string) []tui.Item {
 	items := make([]tui.Item, 0, len(names))
 	for _, name := range names {

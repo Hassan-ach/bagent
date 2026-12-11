@@ -52,8 +52,6 @@ func newValidateCommand() *cobra.Command {
 	return cmd
 }
 
-// validateProfiles checks every profile in the resolved profiles directory and
-// verifies that the resources it references exist in the catalog.
 func validateProfiles(cmd *cobra.Command, a *app.App, resources []domain.Resource) error {
 	dir, explicit := resolveProfilesDir(cmd, a.CatalogDir)
 	var pmap map[string]profile.Profile

@@ -40,11 +40,11 @@ const (
 type Error struct {
 	Code      string         `json:"code"`
 	Category  ErrorCategory  `json:"category"`
-	Message   string         `json:"message"`           // what happened + what to do
-	Detail    string         `json:"detail,omitempty"`  // technical detail for --debug
-	Err       error          `json:"-"`                 // wrapped cause
-	Retryable bool           `json:"retryable"`         // whether retrying may succeed
-	Context   map[string]any `json:"context,omitempty"` // resource id, path, harness, etc.
+	Message   string         `json:"message"`
+	Detail    string         `json:"detail,omitempty"`
+	Err       error          `json:"-"`
+	Retryable bool           `json:"retryable"`
+	Context   map[string]any `json:"context,omitempty"`
 }
 
 var _ error = (*Error)(nil)
@@ -147,8 +147,6 @@ const (
 	CodeUnknownSelection    = "validation.unknown_selection"
 	CodeSystem              = "system.unexpected"
 )
-
-// helpers produce structured errors for common situations.
 
 // ErrResourceNotFound returns a not-found error for a resource id.
 func ErrResourceNotFound(id string) *Error {
@@ -292,7 +290,6 @@ func ErrReadFailed(path string, err error) *Error {
 		WithContext("path", path)
 }
 
-// joinIDs joins a slice of strings with sep.
 func joinIDs(ids []string, sep string) string {
 	out := ""
 	for i, id := range ids {

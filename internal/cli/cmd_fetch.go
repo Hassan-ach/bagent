@@ -108,7 +108,6 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// requireWorkspace returns the standard error for an uninitialized project.
 func requireWorkspace(root string) error {
 	if isBagentWorkspace(root) {
 		return nil
@@ -148,7 +147,6 @@ func installFetched(cmd *cobra.Command, a *app.App, extraCatalogDir string, ids 
 	return addResourcesAndApplyWithHarnesses(cmd, projectApp, ids, nil, false, true)
 }
 
-// chooseCategory lets the user pick or create a catalog category.
 func chooseCategory(cmd *cobra.Command, a *app.App) (string, error) {
 	if !interactiveTTY(cmd) || boolFlag(cmd, "no-tui") || boolFlag(cmd, "json") {
 		raw := strings.TrimSpace(stringFlag(cmd, "category"))

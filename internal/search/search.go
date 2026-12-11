@@ -16,7 +16,6 @@ func Match(query string, fields ...string) bool {
 	return true
 }
 
-// FilterStrings keeps the items matching query against themselves.
 func FilterStrings(items []string, query string) []string {
 	if query == "" {
 		return append([]string(nil), items...)
