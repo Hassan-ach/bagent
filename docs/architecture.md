@@ -99,7 +99,8 @@ Every command (except `config`) runs `PersistentPreRunE`:
 1. Resolve project `--dir` (default `.`).
 2. Load user config (`config.LoadPath`).
 3. Resolve catalog: flag → env/config → `<dir>/catalog`.
-4. `app.New(..., bootstrap.Adapters()...)`.
+4. Layer the project-local catalog (`<dir>/.agents/fetched`, from `fetch --to project`) over it when present.
+5. `app.New(..., bootstrap.Adapters()...)`.
 
 Built-in adapters (fixed order in `internal/bootstrap/adapters.go`): `agentsmd`, `opencode`, `claude`, `codex`, `cursor`, `gemini`.
 

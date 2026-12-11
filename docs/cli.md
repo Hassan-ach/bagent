@@ -63,7 +63,7 @@ final confirmation is `--yes`, or the non-interactive
 |----|---------|
 | Multi-select checklist | `init` facets, baseline |
 | Single select | Final write/preview/cancel |
-| Live search list | `search`, `browse --search`, `add`, `list --search` |
+| Live search list | `search`, `browse --search`, `add`, `remove`, `list --search` |
 
 Controls: ↑/↓ move, space toggle, type filter, enter confirm, esc cancel.
 
@@ -93,7 +93,7 @@ Notable flags:
 | `--full` | Also include the selected profiles' `full_resources` extras (requires `--profile`) |
 | `--resource` | Explicit ID |
 | `--exclude` | Remove ID from expanded set |
-| `--harness` | Repeatable harness names |
+| `--harness` | Repeatable harness names; re-running `init` merges them with the configured list (unknown names are rejected) |
 | `--no-baseline` | Skip baseline.yaml |
 | `--no-agents-md` | Skip agentsmd harness |
 | `--no-detect` | Skip project detection recommendations |
@@ -106,7 +106,7 @@ Independent of catalog resolution (`isConfigCommand` skips `PersistentPreRunE` a
 
 - `config show` — effective path, catalog source, and `install.agents_only`; honors `--json`
 - `config set-catalog <source>` — persist the default catalog source:
-  - `/path/to/catalog` (or `~/catalog`) — local directory (must already exist)
+  - `/path/to/catalog` (or `~/catalog`) — local directory (must already exist); relative paths are stored absolute, `~` paths keep `~`
   - `github:owner/repo[@ref]` — GitHub coordinates
   - `git:https://host/repo.git[@ref]` — generic git URL
 - `config set-agents-only <true|false>` — project installs render only `.agents/` + `AGENTS.md`
@@ -128,10 +128,11 @@ Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
   `--type skill|agent|command` selects the parser (default `skill`), and
   `--category` sets the target category (default `general`). Each input becomes
   `<catalog>/<category>/<type-plural>/<id>/` with `manifest.yaml` and the
-  imported file.
+  imported file. Re-importing the same ID replaces the existing resource
+  (stale files from the previous version are removed) and says `replaced`.
 - `bagent export <dest>` copies project state into `<dest>`: `config.yaml`,
   `manifest.json`, and `bagent.lock.json` when present. Missing state files are
-  skipped.
+  skipped. It requires an initialized workspace (`.agents/config.yaml`).
 
 ## `profile`
 
@@ -176,7 +177,7 @@ description > tags > category); browse and list filter without ranking. See
 | `config show` | Effective config path, catalog source and resolution, `agents_only` |
 | `list` | Installed rows (`id`, `version`, `type`, `category`, `direct`) |
 | `browse` | Catalog rows (id, name, version, type, category, description, tags) |
-| `search <query>` | Ranked matches with `score`; requires a query |
+| `search` | Ranked matches with `score`; a filter-only search (`--type`/`--category`/`--tag`) lists matches with score `0` |
 | `fetch` | Findings only, unless `--yes` applies them; then the import report |
 | `doctor` | Array of issues (`kind`, `id`, `path`, `message`); exit status stays non-zero when issues exist |
 

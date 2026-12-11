@@ -24,7 +24,7 @@ catalog/
       automations/<id>/
 ```
 
-Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog.
+Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog and match `^[a-z0-9][a-z0-9-]*$` (lowercase letters, digits and hyphens; must start with a letter or digit).
 
 **Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add` and the right `--harness`. See [Automations (MCP, hooks, scripts)](automations.md).
 
@@ -54,7 +54,7 @@ Selecting a facet name expands to a set of catalog IDs. Multiple facets union th
 
 ## Baseline (`baseline.yaml`)
 
-Lists resources that **init includes by default** (engineering hygiene, common rules, core agents). Users can:
+Lists resources that **facet-based and interactive init include by default** (engineering hygiene, common rules, core agents). An explicit `--resource`/`--profile` selection is exact and does not add the baseline; combine it with `--language`/`--strategy` (or the interactive flow) to get both. Users can:
 
 - Uncheck entries in interactive baseline review
 - Pass `init --no-baseline`
@@ -82,17 +82,21 @@ An empty query returns every resource with score `0.5`. `browse` and `list`
 reuse the same matcher without ranking. CLI commands:
 
 - `browse` — category-grouped listing; TTY live picker with `--search`
-- `search` — ranked find; empty query opens the incremental search UI
+- `search` — ranked find; an empty query opens the incremental search UI in a
+  terminal, and with `--type`/`--category`/`--tag` it prints a plain listing
+  (score `0` in JSON)
 
 Filtering: `--type`, `--category`, and `--tag` on `search`; `browse` supports
-`--type` and `--category`.
+`--type` and `--category`; `list` supports `--type` and `--category` for
+installed resources (an invalid `--type` is an error).
 
 ## Validation
 
 `bagent validate`:
 
 - Single resource directory — manifest + files integrity
-- Whole catalog — duplicate IDs, schema rules, broken references
+- Whole catalog — duplicate IDs, schema rules, broken references, dependency
+  cycles (the error names the cycle)
 
 JSON Schemas under [`schemas/`](../schemas/) are the contract for manifests, project config, and lockfile.
 

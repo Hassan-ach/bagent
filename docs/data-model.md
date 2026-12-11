@@ -93,7 +93,7 @@ erDiagram
   SELECTED_RESOURCE }o--|| CATALOG_RESOURCE : references
 ```
 
-**Installed index** — `.agents/manifest.json` (installed entries with file lists) complements the lockfile for fast installer loads.
+**Installed index** — `.agents/manifest.json` (installed entries with file lists) complements the lockfile for fast installer loads, and is the ownership record used to rebuild a missing lockfile.
 
 ## Install plan actions
 

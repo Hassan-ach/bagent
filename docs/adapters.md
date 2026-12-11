@@ -58,7 +58,7 @@ Use when you want maximum portability without picking one vendor.
 
 ### Default harnesses on init
 
-If none specified, CLI defaults to `opencode`. When generating AGENTS.md, `agentsmd` is appended to the harness list unless `generic` or `agentsmd` is already present (`ensureHarnessDefaults`).
+If none specified, CLI defaults to `opencode`. When generating AGENTS.md, `agentsmd` is appended to the harness list unless `generic` or `agentsmd` is already present (`ensureHarnessDefaults`). Re-running `init` merges requested harnesses with the configured list instead of replacing it; `--no-agents-md` and `generic` still remove or replace `agentsmd`.
 
 ## Automations pipeline
 
@@ -74,7 +74,7 @@ When several automations contribute to the same JSON file, the installer merges 
 
 Each adapter reports `Capabilities.Types` and optional `Features`. If `RenderConfig.Strict` is true and a resource type is unsupported, render returns `ErrUnsupportedFeature`. Non-strict mode skips unsupported types.
 
-Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `degraded` / `unsupported`) for authors and docs — adapters enforce behavior at render time.
+Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `degraded` / `unsupported`) for authors and docs — adapters enforce behavior at render time, and installing on a harness the resource declares `unsupported` prints a note in the install result.
 
 ## AGENTS.md content shape
 
