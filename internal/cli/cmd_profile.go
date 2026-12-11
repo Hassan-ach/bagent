@@ -57,6 +57,14 @@ func newProfileCommand() *cobra.Command {
 				}
 				ids = kept
 			}
+			if len(ids) == 0 {
+				if len(pmap) == 0 {
+					out(cmd, "No profiles found.\n")
+				} else {
+					out(cmd, "No profiles match.\n")
+				}
+				return nil
+			}
 			for _, id := range ids {
 				out(cmd, "%-24s %s\n", id, pmap[id].Description)
 			}

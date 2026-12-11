@@ -172,6 +172,11 @@ func newListCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if typ := stringFlag(cmd, "type"); typ != "" {
+				if _, err := domain.ParseResourceType(typ); err != nil {
+					return err
+				}
+			}
 			installed, err := loadInstalled(a)
 			if err != nil {
 				return err

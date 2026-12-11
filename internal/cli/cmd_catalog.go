@@ -175,7 +175,9 @@ func newSearchCommand() *cobra.Command {
 		Short: "Fuzzy-search the catalog",
 		Long: "With a query, prints ranked matches. Without a query in a terminal,\n" +
 			"opens a live search bar: type to filter, scroll to browse, and pick a\n" +
-			"resource to install.",
+			"resource to install. Without a query and outside a terminal, --type,\n" +
+			"--category and --tag print every matching resource as a plain listing\n" +
+			"(the query path is capped at 20 ranked matches).",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := currentApp(cmd)
@@ -197,13 +199,16 @@ func newSearchCommand() *cobra.Command {
 			q.Tag = stringFlag(cmd, "tag")
 
 			if q.Text == "" {
+				if interactiveTTY(cmd) && !boolFlag(cmd, "json") {
+					return interactiveSearch(cmd, a, q)
+				}
+				if q.Category != "" || q.Tag != "" || len(q.Types) > 0 {
+					return listSearchFilters(cmd, a, q)
+				}
 				if boolFlag(cmd, "json") {
-					return fmt.Errorf("search --json needs a query")
+					return fmt.Errorf("search --json needs a query or filters")
 				}
-				if !interactiveTTY(cmd) {
-					return fmt.Errorf("search needs a query when not attached to a terminal")
-				}
-				return interactiveSearch(cmd, a, q)
+				return fmt.Errorf("search needs a query or filters when not attached to a terminal")
 			}
 
 			results, err := a.Catalog.Search(cmd.Context(), q)
@@ -235,13 +240,45 @@ func newSearchCommand() *cobra.Command {
 	return cmd
 }
 
-// interactiveSearch opens a live-filtering list of catalog resources and then
-// routes the chosen resource through the install/preview/cancel flow.
-func interactiveSearch(cmd *cobra.Command, a *app.App, q domain.Query) error {
+// listFilterFor turns a search query's filters into a catalog list filter.
+func listFilterFor(q domain.Query) domain.ListFilter {
 	filter := domain.ListFilter{Category: q.Category, Tag: q.Tag}
 	if len(q.Types) > 0 {
 		filter.Type = q.Types[0]
 	}
+	return filter
+}
+
+// listSearchFilters prints catalog resources matching type/category/tag
+// filters when no text query was given.
+func listSearchFilters(cmd *cobra.Command, a *app.App, q domain.Query) error {
+	resources, err := a.Catalog.List(cmd.Context(), listFilterFor(q))
+	if err != nil {
+		return err
+	}
+	if boolFlag(cmd, "json") {
+		rows := make([]map[string]interface{}, 0, len(resources))
+		for _, r := range resources {
+			rows = append(rows, map[string]interface{}{
+				"id": r.Manifest.ID, "score": 0,
+				"type": string(r.Manifest.Type), "category": r.Manifest.Category,
+			})
+		}
+		return printJSON(cmd, rows)
+	}
+	for _, r := range resources {
+		out(cmd, "%-28s %-8s %s\n", r.Manifest.ID, r.Manifest.Type, r.Manifest.Category)
+	}
+	if len(resources) == 0 {
+		out(cmd, "No resources match.\n")
+	}
+	return nil
+}
+
+// interactiveSearch opens a live-filtering list of catalog resources and then
+// routes the chosen resource through the install/preview/cancel flow.
+func interactiveSearch(cmd *cobra.Command, a *app.App, q domain.Query) error {
+	filter := listFilterFor(q)
 	resources, err := a.Catalog.List(cmd.Context(), filter)
 	if err != nil {
 		return err
