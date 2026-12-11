@@ -101,12 +101,15 @@ func TestRunCLIProjectDestination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(res.TempDir)
-	if res.InstallCatalog == "" || len(res.Report.Written) == 0 {
-		t.Fatalf("result = %+v", res)
+	if res.TempDir != "" {
+		t.Fatalf("project import must not use a temp dir: %q", res.TempDir)
+	}
+	want := filepath.Join(project, ".agents", "fetched")
+	if res.InstallCatalog != want || len(res.Report.Written) == 0 {
+		t.Fatalf("result = %+v, want install catalog %s", res, want)
 	}
 	if _, err := os.Stat(res.InstallCatalog); err != nil {
-		t.Fatalf("staged catalog missing: %v", err)
+		t.Fatalf("project-local catalog missing: %v", err)
 	}
 }
 

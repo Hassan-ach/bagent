@@ -146,10 +146,13 @@ sequenceDiagram
 | `internal/detect` | Project detection helpers |
 | `tests/e2e` | Black-box CLI tests |
 
-`bagent fetch --to project` stages the imported resources in a temporary
-catalog and layers it over the project catalog with `catalog.Multi` (staged
-resources win on duplicate IDs), so adapters can resolve both new and
-already-installed resources in one render pass.
+`bagent fetch --to project` imports into the project-local catalog
+(`.agents/fetched/`) and layers it over the resolved catalog with
+`catalog.Multi` (project resources win on duplicate IDs). The same layer is
+applied on later invocations, so `list`, `sync`, `update` and `doctor` keep
+resolving fetched resources instead of treating them as missing. Installed
+entries from this path are marked `local` in `.agents/manifest.json`, and
+removing one deletes its local manifests.
 
 ## Extension points
 

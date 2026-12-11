@@ -110,6 +110,16 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 		byID[e.ID] = e
 	}
 	ignored := map[string]bool{}
+	// The local marker is derived state: reconcile it from the project-local
+	// catalog on every apply so repairs and keeps cannot clear or miss it.
+	for id, e := range byID {
+		local, err := isProjectLocal(i.root, id)
+		if err != nil {
+			return result, err
+		}
+		e.Local = local
+		byID[id] = e
+	}
 
 	for _, action := range plan.Actions {
 		switch action.Kind {
@@ -271,9 +281,13 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 	if wrote {
 		result.Changed++
 	}
+	local, err := isProjectLocal(i.root, r.Manifest.ID)
+	if err != nil {
+		return err
+	}
 	byID[r.Manifest.ID] = domain.InstalledEntry{
 		ID: r.Manifest.ID, Version: r.Manifest.Version, Checksum: r.Origin.Checksum,
-		Catalog: r.Origin.Catalog, Files: written, Direct: direct,
+		Catalog: r.Origin.Catalog, Files: written, Direct: direct, Local: local,
 	}
 	return nil
 }
@@ -407,6 +421,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 		return nil
 	}
 	removed := false
+	skipped := false
 	for _, rel := range entry.Files {
 		conflict, err := checkRemove(i.root, rel, locked, adopted, policy)
 		if err != nil {
@@ -415,6 +430,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 		if conflict != nil {
 			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
+				skipped = true
 				continue
 			}
 		}
@@ -423,9 +439,68 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 		}
 		removed = true
 	}
-	delete(byID, id)
+	if entry.Local && skipped {
+		// Keep the entry so a later removal can finish; the files and the
+		// local manifests are still there.
+		byID[id] = entry
+	} else {
+		delete(byID, id)
+	}
 	if removed {
 		result.Changed++
+	}
+	if entry.Local && !skipped {
+		if err := removeLocalCatalogEntry(i.root, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// findLocalManifests returns the project-local catalog directories holding
+// id. Only the catalog layout <category>/<plural>/<id> counts, and the
+// manifest must really carry that id: a fetched resource may bundle example
+// resources with the same directory name.
+func findLocalManifests(base, id string) ([]string, error) {
+	if !fsx.Exists(base) {
+		return nil, nil
+	}
+	var matches []string
+	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() || d.Name() != id {
+			return nil
+		}
+		// A directory that merely shares the name may be a category
+		// component; only the catalog layout counts, and only then prune.
+		if r, err := manifest.LoadResource(path); err == nil && r.Manifest.ID == id && filepath.Base(filepath.Dir(path)) == r.Manifest.Type.Plural() {
+			matches = append(matches, path)
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	return matches, err
+}
+
+// isProjectLocal reports whether id has a manifest in the project-local catalog.
+func isProjectLocal(root, id string) (bool, error) {
+	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
+	return len(matches) > 0, err
+}
+
+// removeLocalCatalogEntry drops the manifests of a fetched project-local
+// resource once it is fully removed, so it does not reappear in the catalog.
+func removeLocalCatalogEntry(root, id string) error {
+	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
+	if err != nil {
+		return err
+	}
+	for _, path := range matches {
+		if err := os.RemoveAll(path); err != nil {
+			return err
+		}
 	}
 	return nil
 }

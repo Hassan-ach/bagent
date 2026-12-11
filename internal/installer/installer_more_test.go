@@ -1218,3 +1218,117 @@ func TestApplyKeepRecoversMissingLockfile(t *testing.T) {
 		}
 	})
 }
+
+// Only resources that really live in the project-local catalog are marked
+// local; dependencies resolved from the shared catalog are not.
+func TestMarkLocalOnlyForProjectCatalog(t *testing.T) {
+	root := t.TempDir()
+	localRes, sharedRes := testResource("local-one"), testResource("shared-one")
+	if err := manifest.SaveResource(filepath.Join(root, ".agents/fetched/general/skills/local-one"), localRes); err != nil {
+		t.Fatal(err)
+	}
+	i := newInstaller(catalog.NewMemory(localRes, sharedRes), root, stubAdapter{})
+	cfg := testConfig(root, "local-one", "shared-one")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{
+		{Kind: domain.ActionAdd, ID: "local-one"}, {Kind: domain.ActionAdd, ID: "shared-one"},
+	}}
+	mustApply(t, i, plan, cfg)
+	entries, err := manifest.LoadInstalled(filepath.Join(root, ".agents", "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]domain.InstalledEntry{}
+	for _, e := range entries {
+		byID[e.ID] = e
+	}
+	if !byID["local-one"].Local {
+		t.Fatalf("project resource not marked local: %+v", entries)
+	}
+	if byID["shared-one"].Local {
+		t.Fatalf("shared dependency marked local: %+v", entries)
+	}
+}
+
+func TestLocalRemovalCleansManifests(t *testing.T) {
+	root := t.TempDir()
+	localRes := testResource("local-one")
+	localDir := filepath.Join(root, ".agents/fetched/general/skills/local-one")
+	if err := manifest.SaveResource(localDir, localRes); err != nil {
+		t.Fatal(err)
+	}
+	i := newInstaller(catalog.NewMemory(localRes), root, stubAdapter{})
+	cfg := testConfig(root, "local-one")
+	mustApply(t, i, installPlan(domain.ActionAdd, "local-one"), cfg)
+	mustApply(t, i, installPlan(domain.ActionRemove, "local-one"), cfg)
+	if _, err := os.Stat(localDir); !os.IsNotExist(err) {
+		t.Fatalf("local manifest was not cleaned up: %v", err)
+	}
+}
+
+func TestSkippedLocalRemovalKeepsEntryAndManifest(t *testing.T) {
+	root := t.TempDir()
+	localRes := testResource("local-one")
+	localDir := filepath.Join(root, ".agents/fetched/general/skills/local-one")
+	if err := manifest.SaveResource(localDir, localRes); err != nil {
+		t.Fatal(err)
+	}
+	i := newInstaller(catalog.NewMemory(localRes), root, stubAdapter{})
+	cfg := testConfig(root, "local-one")
+	mustApply(t, i, installPlan(domain.ActionAdd, "local-one"), cfg)
+	path := filepath.Join(root, ".agents/skills/local-one/SKILL.md")
+	if err := os.WriteFile(path, []byte("user edit"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Conflict = domain.ConflictSkip
+	mustApply(t, i, installPlan(domain.ActionRemove, "local-one"), cfg)
+	entries, err := manifest.LoadInstalled(filepath.Join(root, ".agents", "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].ID != "local-one" {
+		t.Fatalf("skipped removal should keep the entry: %+v", entries)
+	}
+	if _, err := os.Stat(filepath.Join(localDir, "manifest.yaml")); err != nil {
+		t.Fatalf("local manifest should be kept: %v", err)
+	}
+}
+
+// The local marker is derived from the project-local catalog and reconciled on
+// every apply: a keep or a repair must neither clear nor miss it.
+func TestLocalMarkerReconciled(t *testing.T) {
+	root := t.TempDir()
+	res := testResource("demo")
+	i := newInstaller(catalog.NewMemory(res), root, stubAdapter{})
+	cfg := testConfig(root, "demo")
+	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
+	localDir := filepath.Join(root, ".agents/fetched/general/skills/demo")
+	if err := manifest.SaveResource(localDir, res); err != nil {
+		t.Fatal(err)
+	}
+	readLocal := func() bool {
+		t.Helper()
+		entries, err := manifest.LoadInstalled(filepath.Join(root, ".agents", "manifest.json"))
+		if err != nil || len(entries) != 1 {
+			t.Fatalf("entries = %+v, %v", entries, err)
+		}
+		return entries[0].Local
+	}
+	mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+	if !readLocal() {
+		t.Fatal("keep did not reconcile the local marker")
+	}
+	if err := os.Remove(filepath.Join(root, ".agents/skills/demo/SKILL.md")); err != nil {
+		t.Fatal(err)
+	}
+	mustApply(t, i, installPlan(domain.ActionUpgrade, "demo"), cfg)
+	if !readLocal() {
+		t.Fatal("repair cleared the local marker")
+	}
+	if err := os.RemoveAll(localDir); err != nil {
+		t.Fatal(err)
+	}
+	mustApply(t, i, installPlan(domain.ActionKeep, "demo"), cfg)
+	if readLocal() {
+		t.Fatal("marker was not cleared after the local manifest disappeared")
+	}
+}

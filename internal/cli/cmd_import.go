@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/importer"
@@ -55,6 +56,10 @@ func newImportCommand() *cobra.Command {
 			type importItem struct {
 				r   domain.Resource
 				dir string
+			}
+			targetCatalog, err := catalog.NewFS(a.CatalogDir)
+			if err != nil {
+				return err
 			}
 			items := make([]importItem, 0, len(paths))
 			seen := map[string]string{} // id -> source path
@@ -109,7 +114,7 @@ func newImportCommand() *cobra.Command {
 						return fmt.Errorf("target %s already holds resource %q; refusing to overwrite", dir, at.Manifest.ID)
 					}
 				}
-				existing, lookupErr := a.Catalog.Get(cmd.Context(), r.Manifest.ID)
+				existing, lookupErr := targetCatalog.Get(cmd.Context(), r.Manifest.ID)
 				switch {
 				case lookupErr == nil:
 					if !targetExists {

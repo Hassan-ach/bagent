@@ -2,6 +2,7 @@ package fetch
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io/fs"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/catalog/bulk"
 	"github.com/Hassan-ach/bagent/internal/discovery"
 	"github.com/Hassan-ach/bagent/internal/domain"
@@ -44,6 +46,10 @@ type ImportOptions struct {
 	CatalogDir string
 	Category   string // optional category override for every imported resource
 	DryRun     bool
+	// ReplaceSameOrigin updates a resource in place when the existing copy
+	// came from the same source URL, instead of writing a -src duplicate.
+	// Used for the project-local catalog, which the project owns.
+	ReplaceSameOrigin bool
 }
 
 // Import writes the selected findings into CatalogDir.
@@ -60,6 +66,21 @@ func Import(opts ImportOptions) (ImportReport, error) {
 	if opts.Root == "" {
 		return report, fmt.Errorf("repository root is required")
 	}
+	// IDs must stay unique across the whole catalog: two findings from
+	// different type directories can share a name and would otherwise produce
+	// a catalog that cannot be loaded at all.
+	used := map[string]bool{}
+	existing, err := catalog.NewFS(opts.CatalogDir)
+	if err != nil {
+		return report, err
+	}
+	list, err := existing.List(context.Background(), domain.ListFilter{})
+	if err != nil {
+		return report, err
+	}
+	for _, r := range list {
+		used[r.Manifest.ID] = true
+	}
 	var bulkFindings []Finding
 	for _, f := range opts.Findings {
 		var err error
@@ -67,11 +88,11 @@ func Import(opts ImportOptions) (ImportReport, error) {
 		case "skill", "hook", "plugin", "mcp":
 			bulkFindings = append(bulkFindings, f)
 		case "manifest":
-			err = importManifest(opts, f, &report)
+			err = importManifest(opts, f, &report, used)
 		case "agent", "command":
-			err = importMarkdown(opts, f, &report)
+			err = importMarkdown(opts, f, &report, used)
 		case "rule", "workflow", "script":
-			err = importFileResource(opts, f, &report)
+			err = importFileResource(opts, f, &report, used)
 		default:
 			err = fmt.Errorf("unsupported finding kind %q", f.Kind)
 		}
@@ -96,17 +117,17 @@ func originFor(opts ImportOptions, f Finding) domain.Origin {
 	}
 }
 
-func importManifest(opts ImportOptions, f Finding, report *ImportReport) error {
+func importManifest(opts ImportOptions, f Finding, report *ImportReport, used map[string]bool) error {
 	dir := filepath.Join(opts.Root, filepath.FromSlash(f.Path))
 	r, err := manifest.LoadResource(dir)
 	if err != nil {
 		return err
 	}
 	r.Origin = originFor(opts, f)
-	return writeResource(opts, r, report)
+	return writeResource(opts, r, report, used)
 }
 
-func importMarkdown(opts ImportOptions, f Finding, report *ImportReport) error {
+func importMarkdown(opts ImportOptions, f Finding, report *ImportReport, used map[string]bool) error {
 	p := filepath.Join(opts.Root, filepath.FromSlash(f.Path))
 	var r domain.Resource
 	var err error
@@ -120,12 +141,12 @@ func importMarkdown(opts ImportOptions, f Finding, report *ImportReport) error {
 		return err
 	}
 	r.Origin = originFor(opts, f)
-	return writeResource(opts, r, report)
+	return writeResource(opts, r, report, used)
 }
 
 // importFileResource wraps a single Markdown/script file as a canonical
 // resource (rules, workflows and scripts have no dedicated importer).
-func importFileResource(opts ImportOptions, f Finding, report *ImportReport) error {
+func importFileResource(opts ImportOptions, f Finding, report *ImportReport, used map[string]bool) error {
 	p := filepath.Join(opts.Root, filepath.FromSlash(f.Path))
 	data, err := os.ReadFile(p)
 	if err != nil {
@@ -145,7 +166,7 @@ func importFileResource(opts ImportOptions, f Finding, report *ImportReport) err
 		Content: domain.Content{Body: string(data), Files: map[string][]byte{name: data}},
 		Origin:  originFor(opts, f),
 	}
-	return writeResource(opts, r, report)
+	return writeResource(opts, r, report, used)
 }
 
 // importBulk stages skills and automation bundles in the layout the bulk
@@ -208,7 +229,7 @@ func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) er
 
 // writeResource places one resource in the catalog. Identical resources are
 // skipped and ID collisions are renamed with the source repo suffix.
-func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) error {
+func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport, used map[string]bool) error {
 	if r.Manifest.ID == "" {
 		return fmt.Errorf("resource has no id")
 	}
@@ -228,23 +249,55 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) 
 		suffix = "remote"
 	}
 	id := baseID
-	for n := 1; ; n++ {
+	for attempt := 0; ; attempt++ {
+		if attempt > 0 {
+			if attempt == 1 {
+				id = baseID + "-" + suffix
+			} else {
+				id = fmt.Sprintf("%s-%s-%d", baseID, suffix, attempt)
+			}
+		}
 		rel := filepath.ToSlash(filepath.Join(category, r.Manifest.Type.Plural(), id))
 		target := filepath.Join(opts.CatalogDir, filepath.FromSlash(rel))
-		_, err := os.Stat(target)
-		if err != nil && !os.IsNotExist(err) {
-			return err
+		_, statErr := os.Stat(target)
+		if statErr != nil && !os.IsNotExist(statErr) {
+			return statErr
 		}
-		if err == nil {
+		exists := statErr == nil
+		if exists {
 			if sameResource(target, r) {
 				report.Skipped = append(report.Skipped, rel+" already exists with identical content")
 				return nil
 			}
-			if n == 1 {
-				id = baseID + "-" + suffix
-			} else {
-				id = fmt.Sprintf("%s-%s-%d", baseID, suffix, n)
+			if opts.ReplaceSameOrigin && sameOrigin(target, r.Origin) {
+				// Re-fetching from the same source updates the resource in
+				// place instead of creating a -src duplicate.
+				r.Manifest.ID = id
+				r.Manifest.Category = category
+				if !opts.DryRun {
+					// Replace atomically: stage next to the target first so
+					// a failed save cannot destroy the previous version.
+					tmp := target + ".tmp"
+					if err := os.RemoveAll(tmp); err != nil {
+						return err
+					}
+					if err := manifest.SaveResource(tmp, r); err != nil {
+						_ = os.RemoveAll(tmp)
+						return err
+					}
+					if err := os.RemoveAll(target); err != nil {
+						return err
+					}
+					if err := os.Rename(tmp, target); err != nil {
+						return err
+					}
+				}
+				report.Written = append(report.Written, Imported{ID: id, Type: string(r.Manifest.Type), Category: category, Path: rel})
+				report.ByType[string(r.Manifest.Type)]++
+				return nil
 			}
+		}
+		if exists || used[id] {
 			continue
 		}
 		r.Manifest.ID = id
@@ -254,6 +307,7 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) 
 				return err
 			}
 		}
+		used[id] = true
 		if id != baseID {
 			report.Renamed[baseID] = id
 		}
@@ -261,6 +315,16 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport) 
 		report.ByType[string(r.Manifest.Type)]++
 		return nil
 	}
+}
+
+// sameOrigin reports whether the resource in dir was imported from the same
+// source URL as origin.
+func sameOrigin(dir string, origin domain.Origin) bool {
+	if origin.URL == "" {
+		return false
+	}
+	src, err := manifest.LoadSource(dir)
+	return err == nil && src.URL == origin.URL
 }
 
 // sameResource reports whether dir already holds the same payload as r.

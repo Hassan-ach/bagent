@@ -8,12 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/catalog"
 	"github.com/Hassan-ach/bagent/internal/config"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/manifest"
@@ -61,10 +63,15 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			a, err := app.New(dir, resolvedCat, adapters...)
+			c, err := projectCatalog(cmd, dir, resolvedCat)
 			if err != nil {
 				return err
 			}
+			a, err := app.NewWithCatalog(dir, c, adapters...)
+			if err != nil {
+				return err
+			}
+			a.CatalogDir = resolvedCat
 			a.AgentsOnly = userCfg.Install.AgentsOnly
 			a.Installer.SetAgentsOnly(a.AgentsOnly)
 			cmd.SetContext(context.WithValue(cmd.Context(), appKey{}, a))
@@ -100,6 +107,34 @@ func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adap
 	configureCompletion(cmd)
 	cmd.SetArgs(args)
 	return cmd.Execute()
+}
+
+// projectCatalog layers the project's fetched-resource catalog over the
+// resolved catalog, so resources imported with `fetch --to project` keep
+// resolving for list, sync, update and doctor.
+func projectCatalog(cmd *cobra.Command, projectDir, catalogDir string) (domain.Catalog, error) {
+	base, err := catalog.NewFS(catalogDir)
+	if err != nil {
+		return nil, err
+	}
+	local := filepath.Join(projectDir, agentsDir, "fetched")
+	if info, err := os.Stat(local); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return base, nil
+		}
+		return nil, err
+	} else if !info.IsDir() {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: not a directory\n", local)
+		return base, nil
+	}
+	extra, err := catalog.NewFS(local)
+	if err != nil {
+		// A broken project-local catalog must not take down every command;
+		// the command that wrote it reports the real error.
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", local, err)
+		return base, nil
+	}
+	return catalog.NewMulti("project", extra, base), nil
 }
 
 // configureCompletion makes an unknown shell a real error instead of help

@@ -22,8 +22,8 @@ func newFetchCommand() *cobra.Command {
 		Long: "Clone a repository into a temporary directory, scan it for skills,\n" +
 			"agents, commands, rules, hooks, scripts and other resources, then let\n" +
 			"you pick what to import and where it should live:\n\n" +
-			"  Project  import into <project>/catalog and install into .agents/\n" +
-			"           (requires an initialized workspace)\n" +
+			"  Project  keep in the project's local catalog (.agents/fetched)\n" +
+			"           and install into .agents/ (requires an initialized workspace)\n" +
 			"  Catalog  add to the shared catalog",
 		Args: cobra.ExactArgs(1),
 		RunE: runFetch,
