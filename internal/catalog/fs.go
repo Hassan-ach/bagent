@@ -37,13 +37,13 @@ func NewFS(root string) (*FSCatalog, error) {
 		dir := filepath.Dir(path)
 		r, err := manifest.LoadResource(dir)
 		if err != nil {
-			return fmt.Errorf("load resource at %s: %w", dir, err)
+			return domain.NewCatalogLoadFailed(dir, err)
 		}
 		if r.Manifest.ID == "" {
-			return fmt.Errorf("resource at %s has no id", dir)
+			return domain.NewInvalidManifest(fmt.Sprintf("resource at %s has no id", dir))
 		}
 		if _, exists := c.resources[r.Manifest.ID]; exists {
-			return fmt.Errorf("duplicate resource id %s", r.Manifest.ID)
+			return domain.ErrCatalogDuplicateID(r.Manifest.ID)
 		}
 		c.resources[r.Manifest.ID] = r
 		return nil
@@ -64,7 +64,7 @@ func (c *FSCatalog) Root() string { return c.root }
 func (c *FSCatalog) Get(_ context.Context, id string) (domain.Resource, error) {
 	r, ok := c.resources[id]
 	if !ok {
-		return domain.Resource{}, fmt.Errorf("%w: %s", domain.ErrNotFound, id)
+		return domain.Resource{}, domain.ErrResourceNotFound(id)
 	}
 	return r.Clone(), nil
 }

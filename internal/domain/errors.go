@@ -180,6 +180,16 @@ func ErrCatalogDuplicateID(id string) *Error {
 		WithContext("resource", id)
 }
 
+// NewCatalogLoadFailed reports that a catalog resource failed to load.
+func NewCatalogLoadFailed(dir string, err error) *Error {
+	return New(CodeCatalogLoadFailed, CatCatalog,
+		fmt.Sprintf("failed to load resource at %s", dir)).
+		WithDetail(err.Error()).
+		WithCause(err).
+		WithContext("path", dir).
+		WithRetryable()
+}
+
 // NewInvalidManifest reports that a manifest failed validation.
 func NewInvalidManifest(problems string) *Error {
 	return New(CodeInvalidManifest, CatValidation,
