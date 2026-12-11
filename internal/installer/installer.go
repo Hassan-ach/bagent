@@ -20,6 +20,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/hash"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
@@ -32,6 +33,7 @@ type Installer struct {
 	registry   *adapters.Registry
 	harnesses  []string
 	agentsOnly bool
+	log        logging.Logger
 }
 
 var _ domain.Installer = (*Installer)(nil)
@@ -725,6 +727,9 @@ func (i *Installer) SetHarnesses(names []string) { i.harnesses = append([]string
 
 // SetAgentsOnly limits rendering to .agents/ and AGENTS.md.
 func (i *Installer) SetAgentsOnly(v bool) { i.agentsOnly = v }
+
+// SetLogger sets the structured logger for the installer.
+func (i *Installer) SetLogger(l logging.Logger) { i.log = l }
 
 func checkWrite(root, rel string, data []byte, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy) (*domain.Conflict, error) {
 	path, err := fsx.SafePath(root, rel)

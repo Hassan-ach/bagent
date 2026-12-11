@@ -12,6 +12,7 @@ import (
 
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/hash"
+	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
@@ -41,12 +42,16 @@ type Manager struct {
 	installer  domain.Installer
 	root       string
 	registered map[string]bool
+	log        logging.Logger
 }
 
 // New creates a lifecycle manager.
 func New(c domain.Catalog, inst domain.Installer, root string) *Manager {
 	return &Manager{catalog: c, installer: inst, root: root, registered: map[string]bool{}}
 }
+
+// SetLogger sets the structured logger for the lifecycle manager.
+func (m *Manager) SetLogger(l logging.Logger) { m.log = l }
 
 // SetAdapters records the registered adapter names for doctor checks.
 func (m *Manager) SetAdapters(names []string) {
