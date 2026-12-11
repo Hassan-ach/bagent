@@ -275,15 +275,26 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		written = append(written, rel)
 	}
 	direct := true
+	versionChanged := false
 	if existing, ok := byID[r.Manifest.ID]; ok {
 		direct = existing.Direct
+		versionChanged = existing.Version != r.Manifest.Version
 	}
-	if wrote {
+	// A pinned version change is a change to the project even when the
+	// payload bytes are identical.
+	if wrote || versionChanged {
 		result.Changed++
 	}
 	local, err := isProjectLocal(i.root, r.Manifest.ID)
 	if err != nil {
 		return err
+	}
+	for _, h := range unique(i.harnessNames()) {
+		for _, cap := range r.Manifest.Compatibility.Harnesses {
+			if cap.Name == h && cap.Strategy == domain.StrategyUnsupported {
+				result.Unmanaged = append(result.Unmanaged, fmt.Sprintf("resource %s declares harness %s as unsupported", r.Manifest.ID, h))
+			}
+		}
 	}
 	byID[r.Manifest.ID] = domain.InstalledEntry{
 		ID: r.Manifest.ID, Version: r.Manifest.Version, Checksum: r.Origin.Checksum,

@@ -44,6 +44,9 @@ func ParseURL(raw string) (Source, error) {
 	if err != nil {
 		return Source{}, fmt.Errorf("invalid url %q: %w", raw, err)
 	}
+	if u.Scheme == "" {
+		return Source{}, fmt.Errorf("invalid url %q: want https://host/owner/repo, git@host:owner/repo or a git/ssh URL", raw)
+	}
 	switch strings.ToLower(u.Scheme) {
 	case "ssh", "git", "file":
 		src.Host, src.CloneURL = strings.ToLower(u.Hostname()), raw

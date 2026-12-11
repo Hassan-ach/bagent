@@ -26,6 +26,9 @@ func newAddCommand() *cobra.Command {
 			useTUIConfirm := false
 			if len(ids) == 0 {
 				if !pickerEnabled(cmd) {
+					if cmd.Flags().Changed("search") {
+						return fmt.Errorf("%s: pass resource IDs instead of --search", pickerDisabledReason(cmd))
+					}
 					return fmt.Errorf("requires at least 1 resource ID (or run in a terminal to pick interactively)")
 				}
 				resources, err := a.Catalog.List(cmd.Context(), domain.ListFilter{})

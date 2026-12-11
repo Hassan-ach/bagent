@@ -105,6 +105,17 @@ func (m *Manager) UpdatePlan(ctx context.Context, ids []string) (domain.InstallP
 		}
 		plan.Actions = append(plan.Actions, domain.PlanAction{Kind: kind, ID: sel.ID, From: locked.Version, To: r.Manifest.Version, Because: "catalog version differs"})
 	}
+	if len(ids) > 0 {
+		planned := map[string]bool{}
+		for _, action := range plan.Actions {
+			planned[action.ID] = true
+		}
+		for _, id := range ids {
+			if !planned[id] {
+				return plan, fmt.Errorf("resource %s is not installed", id)
+			}
+		}
+	}
 	return plan, nil
 }
 

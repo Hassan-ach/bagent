@@ -25,6 +25,9 @@ func newExportCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := requireWorkspace(a.Root); err != nil {
+				return err
+			}
 			files, err := importer.ExportProject(a.Root, args[0])
 			if err != nil {
 				return err
@@ -48,14 +51,20 @@ func newImportCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if info, statErr := os.Stat(a.CatalogDir); statErr == nil && !info.IsDir() {
+				return fmt.Errorf("catalog path %s is not a directory", a.CatalogDir)
+			} else if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+				return statErr
+			}
 			category := stringFlag(cmd, "category")
 			if category == "" {
 				category = "general"
 			}
 			typ := stringFlag(cmd, "type")
 			type importItem struct {
-				r   domain.Resource
-				dir string
+				r       domain.Resource
+				dir     string
+				replace bool
 			}
 			targetCatalog, err := catalog.NewFS(a.CatalogDir)
 			if err != nil {
@@ -126,15 +135,25 @@ func newImportCommand() *cobra.Command {
 				default:
 					return lookupErr
 				}
-				items = append(items, importItem{r: r, dir: dir})
+				items = append(items, importItem{r: r, dir: dir, replace: targetExists})
 			}
 			// Write only after the whole batch validated, so a duplicate or
 			// invalid entry cannot leave half an import behind.
 			for _, it := range items {
+				if it.replace {
+					// Drop files from the previous version before writing.
+					if err := os.RemoveAll(it.dir); err != nil {
+						return err
+					}
+				}
 				if err := manifest.SaveResource(it.dir, it.r); err != nil {
 					return err
 				}
-				out(cmd, "imported %s into %s\n", it.r.Manifest.ID, it.dir)
+				if it.replace {
+					out(cmd, "replaced %s in %s\n", it.r.Manifest.ID, it.dir)
+				} else {
+					out(cmd, "imported %s into %s\n", it.r.Manifest.ID, it.dir)
+				}
 			}
 			return nil
 		},

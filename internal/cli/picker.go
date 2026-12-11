@@ -27,6 +27,17 @@ func profileListQuery(cmd *cobra.Command, args []string) (string, error) {
 	return q, err
 }
 
+// pickerDisabledReason explains why the interactive picker is unavailable.
+func pickerDisabledReason(cmd *cobra.Command) string {
+	if boolFlag(cmd, "no-tui") {
+		return "the picker is disabled by --no-tui"
+	}
+	if boolFlag(cmd, "json") {
+		return "the picker is disabled by --json"
+	}
+	return "the interactive picker needs a terminal"
+}
+
 // searchFlag reports whether --search was provided and returns its query.
 // The flag is configured with NoOptDefVal so `--search` (no value) opens the
 // picker with an empty seed instead of failing to parse.

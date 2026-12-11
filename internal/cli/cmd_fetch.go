@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -92,19 +93,27 @@ func runFetch(cmd *cobra.Command, args []string) error {
 		}
 		destShown := a.CatalogDir
 		if res.InstallCatalog != "" {
-			destShown = filepath.Join(a.Root, agentsDir)
+			destShown = res.InstallCatalog
 		}
 		return printJSON(cmd, fetchApplyResult(res.Clone, destShown, res.DryRun, res.Report))
 	}
 	shownDir := a.CatalogDir
 	if res.InstallCatalog != "" {
-		shownDir = filepath.Join(a.Root, agentsDir)
+		shownDir = res.InstallCatalog
 	}
 	printFetchReport(cmd, res.Clone, shownDir, res.DryRun, res.Report)
 	if res.InstallCatalog != "" && len(res.Report.WrittenIDs()) > 0 {
 		return installFetched(cmd, a, res.InstallCatalog, res.Report.WrittenIDs())
 	}
 	return nil
+}
+
+// requireWorkspace returns the standard error for an uninitialized project.
+func requireWorkspace(root string) error {
+	if isBagentWorkspace(root) {
+		return nil
+	}
+	return fmt.Errorf("%s is not a bagent workspace (missing .agents/config.yaml); run `bagent init` first", root)
 }
 
 func isBagentWorkspace(root string) bool {

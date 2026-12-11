@@ -575,8 +575,9 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 	if err != nil || !strings.Contains(out, "alpha") {
 		t.Fatalf("update alpha: %q, %v", out, err)
 	}
+	// An unknown id is a typo, not a silent no-op.
 	out, err = runCLIAt(t, dir, "update", "zzz")
-	if err != nil || !strings.Contains(out, "no changes") {
+	if err == nil || !strings.Contains(err.Error(), "zzz") {
 		t.Fatalf("update zzz: %q, %v", out, err)
 	}
 
@@ -830,9 +831,11 @@ func TestExportAndImport(t *testing.T) {
 			}
 		}
 
+		// There is no project configuration to export: say so instead of
+		// silently succeeding.
 		empty := t.TempDir()
 		out, err = runCLIAt(t, empty, "export", filepath.Join(empty, "out"))
-		if err != nil || strings.TrimSpace(out) != "" {
+		if err == nil || !strings.Contains(err.Error(), "not a bagent workspace") {
 			t.Fatalf("export empty project: %q, %v", out, err)
 		}
 	})
@@ -865,7 +868,7 @@ func TestExportAndImport(t *testing.T) {
 			t.Fatal(err)
 		}
 		out, err = runCLIAt(t, dir, "import", skill, "--type", "skill", "--category", "custom")
-		if err != nil || !strings.Contains(out, "imported imported-skill") {
+		if err != nil || !strings.Contains(out, "replaced imported-skill") {
 			t.Fatalf("re-import skill: %q, %v", out, err)
 		}
 		out, err = runCLIAt(t, dir, "browse", "--json")
@@ -882,7 +885,7 @@ func TestExportAndImport(t *testing.T) {
 		}
 		// The default type is skill.
 		out, err = runCLIAt(t, dir, "import", skill, "--category", "custom")
-		if err != nil || !strings.Contains(out, "imported imported-skill") {
+		if err != nil || !strings.Contains(out, "replaced imported-skill") {
 			t.Fatalf("import default type: %q, %v", out, err)
 		}
 

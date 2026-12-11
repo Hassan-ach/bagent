@@ -16,6 +16,9 @@ func newDoctorCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := requireWorkspace(a.Root); err != nil {
+				return err
+			}
 			cfg, err := loadConfig(a)
 			if err != nil {
 				return err
