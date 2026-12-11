@@ -242,6 +242,20 @@ func NewAdapterRenderFailed(adapter string, err error) *Error {
 		WithContext("adapter", adapter)
 }
 
+// NewConfigMissing reports that a required config value is missing.
+func NewConfigMissing(key string) *Error {
+	return New(CodeConfigMissing, CatConfig,
+		fmt.Sprintf("config %q is required", key)).
+		WithContext("key", key)
+}
+
+// NewConfigInvalid reports that a config value is invalid.
+func NewConfigInvalid(key, reason string) *Error {
+	return New(CodeConfigInvalid, CatConfig,
+		fmt.Sprintf("config %q is invalid: %s", key, reason)).
+		WithContext("key", key)
+}
+
 // NewPathTraversal reports a path traversal attempt.
 func NewPathTraversal(path string, err error) *Error {
 	return New(CodePathTraversal, CatIO,

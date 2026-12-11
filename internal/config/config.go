@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"gopkg.in/yaml.v3"
 )
@@ -84,17 +85,22 @@ func LoadPath(path string) (Config, error) {
 		return Default(), nil
 	}
 	if err != nil {
-		return Config{}, fmt.Errorf("read config: %w", err)
+		return Config{}, domain.NewConfigInvalid("read", err.Error()).
+			WithCause(err)
 	}
 	var cfg Config
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return Config{}, fmt.Errorf("parse config %s: %w", path, err)
+		return Config{}, domain.NewConfigInvalid("parse", err.Error()).
+			WithContext("path", path).
+			WithCause(err)
 	}
 	if cfg.Version == 0 {
 		cfg.Version = Version
 	}
 	if err := cfg.Validate(); err != nil {
-		return Config{}, fmt.Errorf("config %s: %w", path, err)
+		return Config{}, domain.NewConfigInvalid("load", err.Error()).
+			WithContext("path", path).
+			WithCause(err)
 	}
 	return cfg, nil
 }
@@ -109,7 +115,8 @@ func Save(path string, cfg Config) error {
 	}
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
-		return fmt.Errorf("marshal config: %w", err)
+		return domain.NewConfigInvalid("marshal", err.Error()).
+			WithCause(err)
 	}
 	return fsx.WriteFile(filepath.Dir(path), filepath.Base(path), data, 0o644)
 }
@@ -122,15 +129,15 @@ func (c Config) Validate() error {
 	switch c.Catalog.Kind {
 	case KindLocal, "":
 		if strings.TrimSpace(c.Catalog.Path) == "" {
-			return fmt.Errorf("catalog.path is required for a local catalog")
+			return domain.NewConfigMissing("catalog.path")
 		}
 	case KindGitHub, KindGit:
 		// reserved for future resolvers
 		if strings.TrimSpace(c.Catalog.Repo) == "" && strings.TrimSpace(c.Catalog.URL) == "" {
-			return fmt.Errorf("catalog.repo or catalog.url is required for %s catalogs", c.Catalog.Kind)
+			return domain.NewConfigMissing(fmt.Sprintf("catalog.repo or catalog.url for %s catalogs", c.Catalog.Kind))
 		}
 	default:
-		return fmt.Errorf("unsupported catalog kind %q", c.Catalog.Kind)
+		return domain.NewConfigInvalid("catalog.kind", fmt.Sprintf("unsupported catalog kind %q", c.Catalog.Kind))
 	}
 	return nil
 }
@@ -154,13 +161,14 @@ func (c Config) ResolveCatalogPath() (string, bool, error) {
 	case KindLocal:
 		p := strings.TrimSpace(src.Path)
 		if p == "" {
-			return "", false, fmt.Errorf("catalog.path is required for a local catalog")
+			return "", false, domain.NewConfigMissing("catalog.path")
 		}
 		return ExpandHome(p), true, nil
 	case KindGitHub, KindGit:
-		return "", false, fmt.Errorf("catalog kind %q is configured but not supported yet (repo=%s url=%s); use a local catalog path for now", kind, src.Repo, src.URL)
+		return "", false, domain.NewConfigInvalid("catalog.kind",
+			fmt.Sprintf("catalog kind %q is configured but not supported yet (repo=%s url=%s); use a local catalog path for now", kind, src.Repo, src.URL))
 	default:
-		return "", false, fmt.Errorf("unsupported catalog kind %q", kind)
+		return "", false, domain.NewConfigInvalid("catalog.kind", fmt.Sprintf("unsupported catalog kind %q", kind))
 	}
 }
 
