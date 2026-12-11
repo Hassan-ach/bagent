@@ -74,7 +74,8 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 		policy = domain.ConflictFail
 	}
 	if !policy.Valid() {
-		return result, fmt.Errorf("invalid conflict policy %q: use fail, skip, backup or force", policy)
+		return result, domain.NewInvalidManifest(fmt.Sprintf("invalid conflict policy %q: use fail, skip, backup or force", policy)).
+			WithContext("policy", string(policy))
 	}
 	agentsRoot := filepath.Join(i.root, agentsDir)
 	entries, err := manifest.LoadInstalled(filepath.Join(agentsRoot, manifest.InstalledFile))
@@ -212,10 +213,13 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 			}
 			actual, err := hash.File(filepath.Join(i.root, filepath.FromSlash(rel)))
 			if err != nil {
-				return fmt.Errorf("%w: %s is missing: %v", domain.ErrManagedFileModified, rel, err)
+				if errors.Is(err, fs.ErrNotExist) {
+					return domain.NewManagedFileModified(rel)
+				}
+				return domain.ErrReadFailed(rel, err)
 			}
 			if actual != expected {
-				return fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+				return domain.NewManagedFileModified(rel)
 			}
 		}
 		if allTracked {
@@ -233,7 +237,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 	for _, name := range files {
 		data, ok := r.Content.Files[name]
 		if !ok {
-			return fmt.Errorf("resource %s is missing file %s", r.Manifest.ID, name)
+			return domain.NewInvalidManifest(fmt.Sprintf("resource %q is missing file %s", r.Manifest.ID, name))
 		}
 		rel := filepath.ToSlash(filepath.Join(agentsDir, r.Manifest.Type.Plural(), r.Manifest.ID, filepath.FromSlash(name)))
 		if ignored[rel] {
@@ -319,12 +323,12 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 	for _, rel := range entry.Files {
 		path, err := fsx.SafePath(i.root, rel)
 		if err != nil {
-			return fmt.Errorf("check managed file %s: %w", rel, err)
+			return domain.NewPathTraversal(rel, err)
 		}
 		actual, err := hash.File(path)
 		if err != nil {
 			if !errors.Is(err, fs.ErrNotExist) {
-				return fmt.Errorf("check managed file %s: %w", rel, err)
+				return domain.ErrReadFailed(rel, err)
 			}
 			repair = true
 			continue
@@ -349,7 +353,7 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 				ignored[rel] = true
 				untracked = append(untracked, rel)
 			default:
-				return fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+				return domain.NewUnmanagedCollision(rel)
 			}
 			continue
 		}
@@ -358,7 +362,7 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 		}
 		switch policy {
 		case domain.ConflictFail:
-			return fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+			return domain.NewManagedFileModified(rel)
 		case domain.ConflictSkip:
 			// Record the conflict so the lockfile refresh preserves the old
 			// hash instead of re-baselining the user's edit.
@@ -397,7 +401,7 @@ func writeLockedFile(files *[]domain.LockedFile, path, rel string, locked map[st
 			*files = append(*files, domain.LockedFile{Path: rel, SHA256: old})
 			return nil
 		}
-		return fmt.Errorf("hash installed file %s: %w", rel, err)
+		return domain.ErrReadFailed(rel, err)
 	}
 	if old, ok := locked[rel]; ok && skipped[rel] {
 		sum = old
@@ -564,7 +568,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 				if len(supported) > 0 {
 					outputs, err := batch.RenderAll(ctx, supported, domain.RenderConfig{ProjectRoot: i.root})
 					if err != nil {
-						return fmt.Errorf("adapter %s rendering batch: %w", name, err)
+						return domain.NewAdapterRenderFailed(name, err)
 					}
 					for _, file := range outputs {
 						if !file.Managed {
@@ -590,7 +594,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 					}
 					outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
 					if err != nil {
-						return fmt.Errorf("adapter %s rendering %s: %w", name, r.Manifest.ID, err)
+						return domain.NewAdapterRenderFailed(name, err)
 					}
 					for _, file := range outputs {
 						if file.Managed {
@@ -609,7 +613,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			}
 			outputs, err := automation.Render(r, name)
 			if err != nil {
-				return fmt.Errorf("adapter %s rendering automation %s: %w", name, r.Manifest.ID, err)
+				return domain.NewAdapterRenderFailed(name, err)
 			}
 			for _, file := range outputs {
 				if file.Managed {
@@ -758,12 +762,12 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, adopted
 			if policy == domain.ConflictForce {
 				return c, nil
 			}
-			return c, fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+			return c, domain.NewUnmanagedCollision(rel)
 		}
 		c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 		switch policy {
 		case domain.ConflictFail:
-			return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+			return c, domain.NewManagedFileModified(rel)
 		case domain.ConflictSkip:
 			// Record what we wanted to write, not the user's edit, so the
 			// conflict resurfaces on the next run instead of being adopted.
@@ -788,7 +792,7 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, adopted
 	c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 	switch policy {
 	case domain.ConflictFail:
-		return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+		return c, domain.NewManagedFileModified(rel)
 	case domain.ConflictSkip:
 		return c, nil
 	case domain.ConflictBackup:
@@ -816,11 +820,11 @@ func checkRemove(root, rel string, locked map[string]string, adopted map[string]
 			// decide instead of pretending it is somebody else's file.
 			c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 			if policy == domain.ConflictFail {
-				return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+				return c, domain.NewManagedFileModified(rel)
 			}
 			return c, nil
 		}
-		return &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}, fmt.Errorf("%w: %s", domain.ErrUnmanagedCollision, rel)
+		return &domain.Conflict{Path: rel, Kind: domain.ConflictUnmanaged, Resolution: string(policy)}, domain.NewUnmanagedCollision(rel)
 	}
 	actual, err := hash.File(path)
 	if err != nil {
@@ -831,7 +835,7 @@ func checkRemove(root, rel string, locked map[string]string, adopted map[string]
 	}
 	c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 	if policy == domain.ConflictFail {
-		return c, fmt.Errorf("%w: %s", domain.ErrManagedFileModified, rel)
+		return c, domain.NewManagedFileModified(rel)
 	}
 	return c, nil
 }

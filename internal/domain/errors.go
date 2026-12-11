@@ -215,7 +215,7 @@ func NewVersionConflict(id, version, constraint string) *Error {
 // NewManagedFileModified reports that a managed file was edited by the user.
 func NewManagedFileModified(path string) *Error {
 	return New(CodeManagedFileModified, CatConflict,
-		fmt.Sprintf("managed file %q was modified; use --yes with a conflict policy or restore it", path)).
+		fmt.Sprintf("managed file modified: %q — use --yes with a conflict policy or restore it", path)).
 		WithContext("path", path)
 }
 
@@ -224,6 +224,31 @@ func ErrNotInstalled(id string) *Error {
 	return New(CodeNotInstalled, CatConflict,
 		fmt.Sprintf("resource %q is not installed", id)).
 		WithContext("resource", id)
+}
+
+// NewUnmanagedCollision reports that a path is not managed by bagent.
+func NewUnmanagedCollision(path string) *Error {
+	return New(CodeUnmanagedCollision, CatConflict,
+		fmt.Sprintf("path %q is not managed by bagent", path)).
+		WithContext("path", path)
+}
+
+// NewAdapterRenderFailed reports that an adapter failed to render a resource.
+func NewAdapterRenderFailed(adapter string, err error) *Error {
+	return New(CodeAdapterUnsupported, CatAdapter,
+		fmt.Sprintf("adapter %s failed to render", adapter)).
+		WithDetail(err.Error()).
+		WithCause(err).
+		WithContext("adapter", adapter)
+}
+
+// NewPathTraversal reports a path traversal attempt.
+func NewPathTraversal(path string, err error) *Error {
+	return New(CodePathTraversal, CatIO,
+		fmt.Sprintf("path %q escapes project root", path)).
+		WithDetail(err.Error()).
+		WithCause(err).
+		WithContext("path", path)
 }
 
 // ErrUnknownSelection reports an unknown facet or profile name.
