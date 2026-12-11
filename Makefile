@@ -34,6 +34,7 @@ alias-check: build
 
 e2e: build
 	go test ./tests/e2e/... -v
+	bash tests/e2e/shell/run_all.sh
 
 clean:
 	rm -rf $(BIN_DIR) $(COVERAGE)
