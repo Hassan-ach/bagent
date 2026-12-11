@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/app"
 	"github.com/Hassan-ach/bagent/internal/detect"
 	"github.com/Hassan-ach/bagent/internal/domain"
+	"github.com/Hassan-ach/bagent/internal/manifest"
 	"github.com/Hassan-ach/bagent/internal/profile"
 	"github.com/Hassan-ach/bagent/internal/setup"
 	"github.com/Hassan-ach/bagent/internal/tui"
@@ -199,7 +201,46 @@ func newInitCommand() *cobra.Command {
 			if err := validateHarnesses(a, requested); err != nil {
 				return err
 			}
-			harnesses := ensureHarnessDefaults(requested, !boolFlag(cmd, "no-agents-md"))
+			// Resources merge across repeated inits, so harnesses must too:
+			// re-running init with one harness must not drop the others (and
+			// leave their projections stale). A plain re-init keeps the
+			// configured list instead of injecting the defaults.
+			harnesses := requested
+			noAgentsMD := boolFlag(cmd, "no-agents-md")
+			prevPath := filepath.Join(a.Root, agentsDir, manifest.ConfigFile)
+			prev, err := manifest.LoadProject(prevPath)
+			switch {
+			case err == nil:
+				if cmd.Flags().Changed("harness") || len(harnessChoice) > 0 {
+					harnesses = appendUnique(prev.Harnesses, requested...)
+				} else {
+					harnesses = prev.Harnesses
+				}
+			case !errors.Is(err, os.ErrNotExist):
+				return fmt.Errorf("read existing project config: %w (fix or remove %s to re-init)", err, prevPath)
+			}
+			harnesses = ensureHarnessDefaults(harnesses, !noAgentsMD)
+			// Explicit flags and aliases win over the merged list:
+			// --no-agents-md must really drop the entrypoint, and "generic"
+			// renders through the agentsmd adapter (keeping both would
+			// duplicate AGENTS.md content).
+			if noAgentsMD {
+				harnesses = withoutHarness(harnesses, "agentsmd")
+			}
+			if containsString(harnesses, "generic") {
+				harnesses = withoutHarness(harnesses, "agentsmd")
+			}
+			// Do not carry unregistered names from an old config forever.
+			known := append(append([]string{}, a.Registry.Names()...), "generic")
+			kept := harnesses[:0]
+			for _, h := range harnesses {
+				if !containsString(known, h) {
+					out(cmd, "Warning: dropping unknown harness %q from %s\n", h, prevPath)
+					continue
+				}
+				kept = append(kept, h)
+			}
+			harnesses = kept
 			a.SetHarnesses(harnesses)
 			cfg := domain.ProjectConfig{
 				Version: 1, Project: baseName(a.Root), Harnesses: harnesses,
@@ -217,7 +258,7 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().Bool("full", false, "include full_resources extras from the selected profiles")
 	cmd.Flags().StringSliceP("language", "l", nil, "language facet, e.g. go (repeatable)")
 	cmd.Flags().StringSliceP("strategy", "s", nil, "strategy facet, e.g. tdd (repeatable)")
-	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render, or generic")
+	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render, or generic (repeatable; init only adds, edit .agents/config.yaml to remove)")
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
 	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
@@ -251,6 +292,16 @@ func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 
 // validateHarnesses rejects adapter names this binary cannot render, instead
 // of silently writing a config entry with no output.
+func withoutHarness(harnesses []string, drop string) []string {
+	out := make([]string, 0, len(harnesses))
+	for _, h := range harnesses {
+		if h != drop {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
 func validateHarnesses(a *app.App, harnesses []string) error {
 	known := append(append([]string{}, a.Registry.Names()...), "generic")
 	for _, h := range harnesses {
