@@ -16,6 +16,8 @@
 git clone https://github.com/Hassan-ach/bagent
 cd bagent
 make build          # produces bin/bagent and bin/bgt
+make install        # installs bagent and bgt to ~/.local/bin
+# or: ./scripts/install.sh
 ```
 
 Optional: put `bin/` on your `PATH`, or call `./bin/bagent` directly.

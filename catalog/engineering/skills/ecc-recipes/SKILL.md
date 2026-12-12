@@ -67,7 +67,7 @@ derived live — the table below is the *classification rule*, not a frozen list
 | `*-build` / `*-review` / `*-test` | per-language CI triad | `<lang>-test` (TDD) then `<lang>-build` (fix) then `<lang>-review` |
 | `hookify-*` | behavior-hook management | `hookify` then `hookify-list` then `hookify-configure` |
 | `learn` / `instinct-*` / `evolve` / `promote` / `prune` | continuous-learning | `learn` then `instinct-status` then `evolve` then `promote` |
-| singletons | `santa-loop`, `plan`, `plan-prd`, `pr`, `code-review`, `checkpoint`, etc. | standalone or glue between groups |
+| singletons | `santa-loop`, `plan`, `prp-prd`, `pr`, `code-review`, `checkpoint`, etc. | standalone or glue between groups |
 
 Any command not matching a prefix rule → list it under **singletons** with its
 one-line description.
@@ -124,7 +124,7 @@ Read full docs:
 
 **Match:** `/ecc-recipes plan a whole app upfront then auto-build with adversarial
 review until done` → Best fit: `loop-*` (autonomous) wrapping `gan-*` or
-`santa-loop` (adversarial). Run-order: `plan-prd` then
+`santa-loop` (adversarial). Run-order: `prp-prd` then
 `loop-start rfc-dag --mode safe` then monitor `loop-status`; STOP when all units
 pass review N consecutive times (add a max-iteration backstop to bound burn).
 
