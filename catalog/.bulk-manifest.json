@@ -418,13 +418,6 @@
       "source": "opencode",
       "type": "command"
     },
-    "code-review/commands/plannotator-review": {
-      "files": [
-        "plannotator-review.md"
-      ],
-      "source": "opencode",
-      "type": "command"
-    },
     "code-review/commands/project-review-command": {
       "files": [
         "project-review.md"
@@ -3523,13 +3516,6 @@
       "source": "opencode",
       "type": "skill"
     },
-    "languages/java/skills/quarkus-tdd": {
-      "files": [
-        "SKILL.md"
-      ],
-      "source": "opencode",
-      "type": "skill"
-    },
     "languages/java/skills/quarkus-verification": {
       "files": [
         "SKILL.md"
@@ -3545,13 +3531,6 @@
       "type": "skill"
     },
     "languages/java/skills/springboot-security": {
-      "files": [
-        "SKILL.md"
-      ],
-      "source": "opencode",
-      "type": "skill"
-    },
-    "languages/java/skills/springboot-tdd": {
       "files": [
         "SKILL.md"
       ],
@@ -4186,27 +4165,6 @@
     "planning/commands/plan-canvas-command": {
       "files": [
         "plan-canvas.md"
-      ],
-      "source": "opencode",
-      "type": "command"
-    },
-    "planning/commands/plan-prd": {
-      "files": [
-        "plan-prd.md"
-      ],
-      "source": "opencode",
-      "type": "command"
-    },
-    "planning/commands/plannotator-annotate": {
-      "files": [
-        "plannotator-annotate.md"
-      ],
-      "source": "opencode",
-      "type": "command"
-    },
-    "planning/commands/plannotator-last": {
-      "files": [
-        "plannotator-last.md"
       ],
       "source": "opencode",
       "type": "command"
@@ -5371,6 +5329,20 @@
       ],
       "source": "ecc",
       "type": "workflow"
+    },
+    "languages/java/skills/java-tdd": {
+      "files": [
+        "SKILL.md"
+      ],
+      "source": "opencode",
+      "type": "skill"
     }
+  },
+  "languages/java/skills/java-tdd": {
+    "files": [
+      "SKILL.md"
+    ],
+    "source": "opencode",
+    "type": "skill"
   }
 }

@@ -4,7 +4,7 @@ description: Spring Boot services with JPA, security, clean architecture, and TD
 resources:
   - java-coding-standards
   - springboot-patterns
-  - springboot-tdd
+  - java-tdd
   - tdd-workflow
   - postgres-patterns
   - code-review
