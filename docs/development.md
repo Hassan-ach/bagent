@@ -22,6 +22,21 @@ go build -o bin/bgt ./cmd/bgt
 
 `make alias-check` verifies both binaries report the same `--version`.
 
+## Install
+
+```bash
+make install        # installs bagent and bgt to $(HOME)/.local/bin
+make uninstall      # removes them from $(HOME)/.local/bin
+```
+
+Override the destination:
+
+```bash
+make install INSTALL_DIR=/usr/local/bin
+# or
+INSTALL_DIR=/usr/local/bin ./scripts/install.sh
+```
+
 ## Test matrix
 
 | Target | Command | Notes |
