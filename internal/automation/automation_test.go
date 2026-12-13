@@ -100,15 +100,6 @@ func TestRenderMCP(t *testing.T) {
 		}},
 		{"cursor", ".cursor/mcp.json", func(d map[string]interface{}) bool { return d["mcpServers"] != nil }},
 		{"gemini", ".gemini/settings.json", func(d map[string]interface{}) bool { return d["mcpServers"] != nil }},
-		{"opencode", "opencode.json", func(d map[string]interface{}) bool {
-			m := d["mcp"].(map[string]interface{})
-			local := m["local"].(map[string]interface{})
-			if local["type"] != "local" || local["environment"] == nil {
-				return false
-			}
-			cmd := local["command"].([]interface{})
-			return len(cmd) == 3
-		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.harness, func(t *testing.T) {
@@ -187,14 +178,6 @@ func TestRenderHooks(t *testing.T) {
 	if _, ok := doc["hooks"].(map[string]interface{})["BeforeTool"]; !ok {
 		t.Fatalf("gemini hooks = %v", doc["hooks"])
 	}
-
-	files, err = Render(r, "opencode")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if files[0].Path != ".opencode/hooks/README.md" {
-		t.Fatalf("opencode hooks = %v", paths(files))
-	}
 }
 
 func TestRenderPlugin(t *testing.T) {
@@ -205,14 +188,7 @@ func TestRenderPlugin(t *testing.T) {
 			"README.md": []byte("# Plugin"),
 		}},
 	}
-	files, err := Render(r, "opencode")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !containsPath(files, ".opencode/plugins/index.ts") {
-		t.Fatalf("files = %v", paths(files))
-	}
-	files, err = Render(r, "claude")
+	files, err := Render(r, "claude")
 	if err != nil {
 		t.Fatal(err)
 	}

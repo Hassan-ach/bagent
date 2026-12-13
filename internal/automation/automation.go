@@ -253,8 +253,6 @@ func renderMCP(b Bundle, harness string) ([]domain.OutputFile, error) {
 		return jsonOutput(".gemini/settings.json", map[string]interface{}{"mcpServers": plainServers(b.Servers)})
 	case "codex":
 		return []domain.OutputFile{output(".codex/config.toml", []byte(codexMCP(b.Servers)))}, nil
-	case "opencode":
-		return jsonOutput("opencode.json", map[string]interface{}{"mcp": opencodeServers(b.Servers)})
 	default:
 		return nil, fmt.Errorf("automation: harness %q has no native MCP representation", harness)
 	}
@@ -305,31 +303,6 @@ func claudeServers(servers []Server) map[string]interface{} {
 			} else {
 				doc["type"] = "http"
 			}
-		}
-		out[s.Name] = doc
-	}
-	return out
-}
-
-func opencodeServers(servers []Server) map[string]interface{} {
-	out := map[string]interface{}{}
-	for _, s := range servers {
-		if s.URL != "" {
-			typ := "remote"
-			doc := map[string]interface{}{"type": typ, "url": s.URL, "enabled": true}
-			if s.Description != "" {
-				doc["description"] = s.Description
-			}
-			out[s.Name] = doc
-			continue
-		}
-		command := append([]string{s.Command}, s.Args...)
-		doc := map[string]interface{}{"type": "local", "command": command, "enabled": true}
-		if len(s.Env) > 0 {
-			doc["environment"] = s.Env
-		}
-		if s.Description != "" {
-			doc["description"] = s.Description
 		}
 		out[s.Name] = doc
 	}
@@ -422,11 +395,6 @@ func renderHooks(b Bundle, harness string) ([]domain.OutputFile, error) {
 		return jsonOutput(".gemini/settings.json", map[string]interface{}{"hooks": geminiHooks(b.Hooks)})
 	case "codex":
 		return jsonOutput(".codex/hooks.json", map[string]interface{}{"hooks": claudeHooks(b.Hooks)})
-	case "opencode":
-		note := "# Hooks in OpenCode\n\nOpenCode does not read hook manifests; hooks run through a plugin.\n" +
-			"The canonical hook files are preserved in `.agents/automations/` and a plugin\n" +
-			"can be added with `bagent add <plugin-id> --harness opencode`.\n"
-		return []domain.OutputFile{output(".opencode/hooks/README.md", []byte(note))}, nil
 	case "claude":
 		return jsonOutput(".claude/settings.json", map[string]interface{}{"hooks": claudeHooks(b.Hooks)})
 	default:
@@ -506,8 +474,6 @@ func renderPlugin(b Bundle, id, harness string) ([]domain.OutputFile, error) {
 	for _, name := range names {
 		ext := strings.ToLower(name[strings.LastIndex(name, ".")+1:])
 		switch {
-		case harness == "opencode" && (ext == "ts" || ext == "js"):
-			files = append(files, output(".opencode/plugins/"+name, b.Extra[name]))
 		case ext == "md":
 			files = append(files, output(".agents/automations/"+id+"/"+name, b.Extra[name]))
 		}
