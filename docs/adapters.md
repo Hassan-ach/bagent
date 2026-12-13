@@ -46,7 +46,7 @@ flowchart TB
 |-------|---------|
 | `Harness` | adapter name used by the shared automation renderer |
 | `ConfigFile` | primary config document, e.g. `.opencode/opencode.json` |
-| `Instructions` | instruction entrypoints the harness reads, e.g. `AGENTS.md` |
+| `Instructions` | instruction entrypoints the harness reads, e.g. `AGENTS.md` (descriptive: entrypoint status comes from a `FormInstructions` placement) |
 | `Placements` | one `domain.Placement` per resource type |
 
 Each placement declares a `Form` (`dir`, `file`, `config`, `instructions`, `unsupported`), the project-relative `Dir`, the primary `File` or `Ext`, a `ConfigKey`, a `Strategy` (`native` / `degraded` / `unsupported`), and an optional note. When a harness changes its discovery rules, only its adapter's layout changes.
@@ -88,23 +88,23 @@ If none specified, the CLI defaults to `opencode`. When generating AGENTS.md, th
 Markdown adapters do not handle MCP or hooks. For `type: automation`:
 
 1. If the adapter implements `domain.AutomationAdapter`, it renders the automation itself (OpenCode merges `mcp.servers` and `plugins` into its config).
-2. Otherwise the installer calls `automation.Render(r, layout.Harness)` (see [Automations](automations.md)). There is no portable fallback: a harness with no native representation returns an error instead of writing another harness's files.
+2. Otherwise the installer calls `automation.Render(r, layout.Harness)` (see [Automations](automations.md)). There is no portable fallback: MCP and hook bundles for a harness with no native representation return an error instead of writing another harness's files. Plugin-kind bundles with no usable files still leave a README stub under `.agents/automations/<id>/`.
 
 Summary: parse JSON into a neutral `Bundle`, then emit harness-native MCP/hook files (and OpenCode plugins for `.ts`/`.js`). MCP transports: `stdio`, `http`, `sse`.
 
 ## JSON deep merge
 
-When several adapter outputs contribute to the same JSON file, the installer merges objects recursively so one config can hold both `mcp` and `plugins` without clobbering. Arrays keep their order and are only emitted by one contributor per key.
+When several adapter outputs contribute to the same JSON file, the installer merges objects recursively so one config can hold both `mcp` and `plugins` without clobbering. Arrays from different contributors are concatenated in contributor order (de-duplicate them in the adapter), and non-JSON outputs for the same path are appended rather than replaced.
 
 ## Capabilities & strict mode
 
-Each adapter reports `Capabilities.Types` and optional `Features`. If `RenderConfig.Strict` is true and a resource type is unsupported, render returns `ErrUnsupportedFeature`. Non-strict mode skips unsupported types.
+Each adapter reports `Capabilities.Types` and optional `Features`. If `RenderConfig.Strict` is true and a resource type is unsupported, render returns `ErrUnsupportedFeature`. In non-strict mode adapters degrade gracefully (for example a section in `CLAUDE.md` or a `.cursor` rule file); the installer only skips types the layout marks unsupported.
 
-Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `degraded` / `unsupported`) for authors and docs — adapters enforce behavior at render time, and installing on a harness the resource declares `unsupported` prints a note in the install result.
+Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `degraded` / `unsupported`) for authors and docs. Normal installs render leniently (`Strict` is not set by any CLI flag), so declared `unsupported` harnesses only print a note in the install result; the strict checks run only when an embedder sets `RenderConfig.Strict`.
 
 ## AGENTS.md content shape
 
-`agentsmd` groups installed resources by `manifest.category`, lists type, id, description, and relative path under `.agents/`. A managed banner comment marks the file as tool-owned.
+`agentsmd` groups installed resources by `manifest.category` in a routing table of relative paths under `.agents/`, then lists always-on rules (id, description, path) and installed capabilities grouped by type (id, category, path). A managed banner comment marks the file as tool-owned.
 
 ## Adding a new adapter
 

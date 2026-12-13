@@ -11,6 +11,7 @@ The CLI is built with **Cobra** (`internal/cli`). Command handlers stay thin: lo
 | `--config` | user config path | `config.yaml` location |
 | `--profiles-dir` | `<catalog>/profiles` | Profile YAML directory |
 | `--json` | off | Machine-readable output where supported |
+| `--debug` | off | Structured debug logs on stderr |
 
 Catalog resolution order is documented in the root README.
 
@@ -47,13 +48,14 @@ mindmap
 4. Unless `--yes`: TUI or prompt — write / preview / cancel
 5. `installer.Apply`
 
-`update` and `sync` reuse the plan preview but not the TUI three-way prompt: their
-final confirmation is `--yes`, or the non-interactive
-`Preview only. Re-run with --yes to apply.` message.
+`update`, `sync`, and `add`/`remove` with explicit IDs reuse the plan preview but
+not the TUI three-way prompt: their final confirmation is `--yes`, or the
+non-interactive `Preview only. Re-run with --yes to apply.` message. The TUI
+prompt appears after a picker selection.
 
 ### Read-only
 
-`list`, `doctor`, `browse` (without install pick), `validate`, `config show`, `profile show`.
+`list` (without the `--search` picker), `doctor`, `browse` (without install pick), `validate`, `config show`, `profile show`.
 
 ## Interactive TUI
 
@@ -61,13 +63,13 @@ final confirmation is `--yes`, or the non-interactive
 
 | UI | Used in |
 |----|---------|
-| Multi-select checklist | `init` facets, baseline |
-| Single select | Final write/preview/cancel |
+| Multi-select checklist | `init` facets, baseline and harness picker; `fetch` type/finding/category pickers; `profile` picker |
+| Single select | Final write/preview/cancel; `fetch` destination and ambiguous-type picker; `remove` confirmation; `profile` action menu |
 | Live search list | `search`, `browse --search`, `add`, `remove`, `list --search` |
 
-Controls: ↑/↓ move, space toggle, type filter, enter confirm, esc cancel.
+Controls: ↑/↓ move, space toggle (multi-select only), type filter, enter confirm, esc cancel; page up/down, home/end and backspace navigate the filter, and ctrl-c aborts.
 
-Fallback when `--no-tui` or non-TTY: numbered prompts via `internal/setup` (`PromptMulti`, baseline search/toggle).
+Fallback: numbered prompts via `internal/setup.Prompt` only run with `--interactive`. With `--no-tui` or a non-TTY, commands either use flags or print a table (`init` errors when nothing is selected).
 
 ## `init` flow
 
@@ -95,7 +97,9 @@ Notable flags:
 | `--exclude` | Remove ID from expanded set |
 | `--harness` | Repeatable harness names; re-running `init` merges them with the configured list (unknown names are rejected) |
 | `--no-baseline` | Skip baseline.yaml |
-| `--no-agents-md` | Skip agentsmd harness |
+| `--facets` | Override `<catalog>/facets.yaml` |
+| `--baseline` | Override `<catalog>/baseline.yaml` |
+| `--no-agents-md` | Drop every instructions entrypoint (`AGENTS.md`, `CLAUDE.md`, …) from the selected harnesses |
 | `--no-detect` | Skip project detection recommendations |
 | `--yes` | Skip final confirmation |
 | `--interactive` | Force prompts with piped stdin |
@@ -128,8 +132,9 @@ Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
   `--type skill|agent|command` selects the parser (default `skill`), and
   `--category` sets the target category (default `general`). Each input becomes
   `<catalog>/<category>/<type-plural>/<id>/` with `manifest.yaml` and the
-  imported file. Re-importing the same ID replaces the existing resource
-  (stale files from the previous version are removed) and says `replaced`.
+  imported file. Re-importing the same ID at the same category/type path
+  replaces the existing resource (stale files from the previous version are
+  removed) and says `replaced`; the same ID under another path is an error.
 - `bagent export <dest>` copies project state into `<dest>`: `config.yaml`,
   `manifest.json`, and `bagent.lock.json` when present. Missing state files are
   skipped. It requires an initialized workspace (`.agents/config.yaml`).

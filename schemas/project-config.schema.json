@@ -22,6 +22,8 @@
       }
     },
     "harnesses": {"type": "array", "items": {"type": "string"}},
+    "languages": {"type": "array", "items": {"type": "string"}},
+    "strategies": {"type": "array", "items": {"type": "string"}},
     "profiles": {"type": "array", "items": {"type": "string"}},
     "catalogs": {
       "type": "array",

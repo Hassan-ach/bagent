@@ -63,8 +63,9 @@ internal/            libraries (see architecture.md)
 catalog/             large seeded resource tree
 schemas/             JSON Schema
 tests/e2e/           CLI black-box tests
-profiles/            optional; default is catalog/profiles
 ```
+
+Profiles live in `catalog/profiles/` by default; `--profiles-dir` points at another directory.
 
 ## Working on the catalog
 
@@ -82,7 +83,7 @@ See [Harness adapters](adapters.md). After code changes:
 
 ## Working on CLI
 
-Commands split across `internal/cli/` by area: `root.go`, `cmd_init.go`, `cmd_catalog.go`, `cmd_installed.go`, `cmd_lifecycle.go`, `cmd_fetch.go` (+ `cmd_fetch_output.go`, `cmd_fetch_ui.go`), `cmd_import.go`, `cmd_profile.go`, `cmd_seed.go`, `cmd_validate.go`, `cmd_doctor.go`, `cmd_config.go`, `apply.go`, `picker.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`); the `cmd_fetch*.go` files only wire flags and presentation around `fetch.RunCLI`.
+Commands split across `internal/cli/` by area: `root.go`, `cmd_init.go`, `cmd_catalog.go`, `cmd_installed.go`, `cmd_lifecycle.go`, `cmd_fetch.go` (+ `cmd_fetch_output.go`, `cmd_fetch_ui.go`), `cmd_import.go`, `cmd_profile.go`, `cmd_seed.go`, `cmd_validate.go`, `cmd_doctor.go`, `cmd_config.go`, `apply.go`, `picker.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`); the `cmd_fetch*.go` files wire flags and presentation around `fetch.RunCLI`, plus the project-catalog install and category selection.
 
 Shared parsing rules live in `internal/meta` (frontmatter, ID normalization) and shared tree-walking rules in `internal/discovery` (skipped directories, harness config roots, conventional layouts).
 

@@ -66,7 +66,7 @@ There are no name-based special cases: `agentsmd` is just the adapter whose layo
 
 - Update `.agents/config.yaml` (`syncConfig` aligns resources with installed map)
 - Write `.agents/manifest.json` (installed index)
-- Rebuild `.agents/bagent.lock.json` with fresh file hashes
+- Rebuild `.agents/bagent.lock.json` with fresh file hashes; skipped files, and files no longer on disk, keep their previous hash
 
 ## Atomic I/O
 
@@ -100,7 +100,7 @@ Before resolve, `init` uses `setup` to combine:
 2. Baseline IDs (unless disabled) — only when facets or the interactive flow are used; an explicit `--resource`/`--profile` selection is exact
 3. Explicit `--resource`, `--profile`, `--exclude` flags
 
-Then `normalizeProjectConfig` sets default harness (`opencode` if empty) and appends `agentsmd` when generating `AGENTS.md`.
+Then `ensureHarnessDefaults` sets the default harness (`opencode` if empty), merges any previously configured harnesses, and appends `agentsmd` when generating `AGENTS.md` (`normalizeProjectConfig` does the same for the `add` flow).
 
 ## Related reading
 

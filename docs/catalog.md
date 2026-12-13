@@ -24,9 +24,9 @@ catalog/
       automations/<id>/
 ```
 
-Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog and match `^[a-z0-9][a-z0-9-]*$` (lowercase letters, digits and hyphens; must start with a letter or digit).
+Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog; loading rejects empty and duplicate IDs. `bagent validate` enforces the ID pattern `^[a-z0-9][a-z0-9-]*$` (lowercase letters, digits and hyphens; must start with a letter or digit, see `internal/validation`).
 
-**Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add` and the right `--harness`. See [Automations (MCP, hooks, scripts)](automations.md).
+**Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; choose the harness with `init --harness` (or the project config), then install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add`. See [Automations (MCP, hooks, scripts)](automations.md).
 
 ```mermaid
 flowchart TD
@@ -95,10 +95,10 @@ installed resources (an invalid `--type` is an error).
 `bagent validate`:
 
 - Single resource directory — manifest + files integrity
-- Whole catalog — duplicate IDs, schema rules, broken references, dependency
-  cycles (the error names the cycle)
+- Whole catalog — duplicate IDs, ID pattern, broken references, dependency
+  cycles (the error names the cycle), and every profile and its referenced IDs
 
-JSON Schemas under [`schemas/`](../schemas/) are the contract for manifests, project config, and lockfile.
+The checks are hand-written in `internal/validation`; nothing at runtime loads the JSON Schemas under [`schemas/`](../schemas/). Those files are the documented contract for manifests, project config, and lockfile, not an enforced one.
 
 ## Remote sources (`bagent fetch`)
 

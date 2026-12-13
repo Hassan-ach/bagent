@@ -67,11 +67,11 @@ Commands: `bagent config show`, `bagent config set-catalog <path|github:owner/re
 2. `BAGENT_CATALOG` or user config `catalog.path`
 3. `<project>/catalog` (implicit default; may be absent)
 
-The project tree (`.agents/`, where `fetch --to project` keeps manifests beside installed copies) is layered on top of the resolved catalog, so its resources win on duplicate IDs. A legacy `.agents/fetched/` catalog is still read.
+The project tree (`.agents/`, where `fetch --to project` keeps manifests beside installed copies) is layered on top of the resolved catalog, so its resources win on duplicate IDs for `Get`/`List` (`Search` keeps the best-scoring copy). A legacy `.agents/fetched/` catalog is still read.
 
-**Global flags** (most commands): `--dir` (project root, default `.`), `--config`, `--json`, `--profiles-dir`.
+**Global flags** (most commands): `--dir` (project root, default `.`), `--catalog`, `--config`, `--json`, `--profiles-dir`, `--debug`.
 
-**Preview vs apply** — `init`, `add`, `remove`, `update`, and `sync` show a plan first. Pass `--yes` to write without the final confirmation. `doctor` and `list` are read-only.
+**Preview vs apply** — `init`, `add`, `remove`, `update`, and `sync` show a plan first. Pass `--yes` to write without the final confirmation. `doctor` and `list` (without the `--search` picker) are read-only.
 
 ## Quick start: `init`
 
@@ -90,8 +90,8 @@ bagent init --resource golang-patterns --harness opencode --yes
 
 bagent init --language go --exclude security-review --yes
 
-bagent init --no-tui --language go --yes   # numbered prompts instead of TUI
-bagent init --no-agents-md --language go --yes  # skip AGENTS.md generation
+bagent init --interactive --yes   # numbered prompts instead of the TUI
+bagent init --no-agents-md --language go --yes  # drop all instructions entrypoints
 bagent init --no-detect --language go --yes     # skip project detection recommendations
 ```
 
@@ -122,7 +122,7 @@ AGENTS.md                      # Routing table for agents (from agentsmd adapter
 .agents/
   config.yaml                  # Desired resources, harnesses, facets
   bagent.lock.json             # Pinned versions + hashes
-  manifest.json                # Per-file install metadata
+  manifest.json                # Per-resource install metadata (files, checksum, direct/local)
   skills/ ... agents/ ...      # Canonical resource trees
 .cursor/  .claude/  .opencode/  ...      # Harness outputs (depend on --harness)
 ```

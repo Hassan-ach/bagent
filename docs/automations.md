@@ -26,7 +26,7 @@ flowchart TB
 
 | Kind | Resource type | Install copies canonical files | Extra harness files |
 |------|---------------|--------------------------------|---------------------|
-| Skill, agent, command, rule, workflow | not `automation` | `.agents/<type>s/<id>/` | `AGENTS.md` only (via `agentsmd`) |
+| Skill, agent, command, rule, workflow | not `automation` | `.agents/<type>s/<id>/` | Each selected harness projects to its native paths (`.opencode/`, `.claude/`, …); `AGENTS.md` via `agentsmd` |
 | MCP server definitions | `automation` | yes | `.mcp.json`, `.cursor/mcp.json`, `.opencode/opencode.json`, … |
 | Hook manifests | `automation` | yes (including helper scripts) | `.claude/settings.json`, `.cursor/hooks.json`, … |
 | OpenCode plugins | `automation` | yes | `.opencode/plugins/**` for `.ts` / `.js` |
@@ -46,17 +46,20 @@ Install order (see [Installation pipeline](installation.md)): canonical copy fir
 Add them explicitly when you want them:
 
 ```bash
-bagent add mcp-servers --harness cursor --yes
-bagent add hooks plugins --harness opencode --yes
+bagent init --harness cursor --yes     # choose the runtime first
+bagent add mcp-servers --yes
+
+bagent init --harness opencode --yes
+bagent add hooks plugins --yes
 ```
 
-Always pass `--harness` (or set harnesses in config) for the runtime you actually use. Markdown capabilities and MCP/hooks are independent.
+`add` has no `--harness` flag: the harness list comes from the project config (`init --harness`). Markdown capabilities and MCP/hooks are independent.
 
 ## MCP servers
 
 ### How parsing works
 
-For each `.json` file in the automation resource, `automation.Parse` looks for:
+For each `.json` file in the automation resource, `automation.Parse` looks for (a bundle has a single kind: if one resource mixes these keys, the last kind parsed wins and the other payload is dropped, so keep MCP and hooks in separate resources):
 
 - `mcpServers`
 - `servers`

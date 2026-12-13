@@ -100,7 +100,7 @@ Every command (except `config`) runs `PersistentPreRunE`:
 2. Load user config (`config.LoadPath`).
 3. Resolve catalog: flag → env/config → `<dir>/catalog`.
 4. Layer the project's own catalog (`<dir>/.agents`, where `fetch --to project` keeps manifests beside installed copies) over it when present; a legacy `.agents/fetched` tree is still read.
-5. `app.New(..., bootstrap.Adapters()...)`.
+5. `app.NewWithCatalog(dir, layeredCatalog, adapters...)` (the adapters are injected by the binary, normally `bootstrap.Adapters()`).
 
 Built-in adapters (fixed order in `internal/bootstrap/adapters.go`): `agentsmd`, `opencode`, `claude`, `codex`, `cursor`, `gemini`.
 
@@ -115,7 +115,7 @@ sequenceDiagram
   User->>CLI: bagent add foo
   CLI->>CFG: LoadPath
   CLI->>CAT: NewFS(catalogDir)
-  CLI->>APP: New(root, catalog, adapters)
+  CLI->>APP: NewWithCatalog(root, catalog, adapters)
   CLI->>APP: command RunE
 ```
 
