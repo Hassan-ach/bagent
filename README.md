@@ -12,6 +12,11 @@
 
 ## Install
 
+Prebuilt binaries (Linux, macOS, Windows) are attached to each
+[release](https://github.com/Hassan-ach/bagent/releases).
+
+From source:
+
 ```bash
 git clone https://github.com/Hassan-ach/bagent
 cd bagent

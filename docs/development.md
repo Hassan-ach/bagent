@@ -98,6 +98,25 @@ Shared parsing rules live in `internal/meta` (frontmatter, ID normalization) and
 
 Follow existing history: short imperative subject (`docs:`, `refactor(cli):`, `chore:`). No special tooling required.
 
+## Release
+
+Versions are annotated tags on `main` (`vMAJOR.MINOR.PATCH`). `internal/cli.Version`
+holds the development default; release builds inject the tag through
+`-ldflags "-X github.com/Hassan-ach/bagent/internal/cli.Version=<version>"`.
+
+1. Update `CHANGELOG.md` and merge the release prep to `main`.
+2. Tag and push:
+
+   ```bash
+   git tag -a v0.1.0 -m "bagent v0.1.0"
+   git push origin v0.1.0
+   ```
+
+3. `.github/workflows/release.yml` builds `bagent` and `bgt` archives for Linux,
+   macOS and Windows, publishes `checksums.txt`, and creates the GitHub release
+   with generated notes.
+
+
 ## Related reading
 
 - [Architecture overview](architecture.md)

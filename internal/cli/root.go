@@ -23,10 +23,13 @@ import (
 
 const (
 	AppName   = "bagent"
-	Version   = "0.1.0"
 	Alias     = "bgt"
 	agentsDir = ".agents"
 )
+
+// Version is the CLI version. Release builds override it with
+// -ldflags "-X github.com/Hassan-ach/bagent/internal/cli.Version=<tag>".
+var Version = "0.1.0"
 
 type appKey struct{}
 
