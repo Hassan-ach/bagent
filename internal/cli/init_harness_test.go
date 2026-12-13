@@ -88,4 +88,17 @@ func TestReinitHarnessFlagOverrides(t *testing.T) {
 			t.Fatalf("--no-agents-md was defeated: %v", harnesses)
 		}
 	})
+	t.Run("--no-agents-md with only entrypoints renders nothing", func(t *testing.T) {
+		dir := t.TempDir()
+		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
+		if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "agentsmd", "--no-agents-md", "--yes", "--no-detect"); err != nil {
+			t.Fatalf("init: %q, %v", out, err)
+		}
+		if harnesses := loadHarnesses(t, dir); len(harnesses) != 0 {
+			t.Fatalf("harnesses = %v, want none", harnesses)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); !os.IsNotExist(err) {
+			t.Fatalf("AGENTS.md should not be rendered: %v", err)
+		}
+	})
 }

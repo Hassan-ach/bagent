@@ -224,3 +224,22 @@ func TestPreviewHasNoWrites(t *testing.T) {
 		t.Fatal("preview must not write files")
 	}
 }
+
+// An explicitly empty harness list means "no harness projections", not "all
+// adapters" (init --no-agents-md can leave it empty).
+func TestApplyExplicitEmptyHarnessListRendersNothing(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(testcatalog.NewMemory(testResource("alpha")), root, stubAdapter{})
+	i.SetHarnesses(nil)
+	cfg := testConfig(root, "alpha")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "alpha"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".agents", "skills", "alpha", "SKILL.md")); err != nil {
+		t.Fatalf("canonical file missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "AGENTS.md")); !os.IsNotExist(err) {
+		t.Fatalf("adapter output should not exist: %v", err)
+	}
+}

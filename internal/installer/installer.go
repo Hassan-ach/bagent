@@ -29,12 +29,13 @@ const agentsDir = ".agents"
 
 // Installer applies plans relative to one project root.
 type Installer struct {
-	catalog    domain.Catalog
-	root       string
-	registry   *adapters.Registry
-	harnesses  []string
-	agentsOnly bool
-	log        logging.Logger
+	catalog      domain.Catalog
+	root         string
+	registry     *adapters.Registry
+	harnesses    []string
+	harnessesSet bool
+	agentsOnly   bool
+	log          logging.Logger
 }
 
 var _ domain.Installer = (*Installer)(nil)
@@ -752,8 +753,9 @@ func deepMerge(a, b map[string]interface{}) map[string]interface{} {
 	return out
 }
 
-// Defaults to all registered adapters when unset; agents-only installs
-// render just the AGENTS.md entrypoint.
+// Defaults to all registered adapters when unset; an explicit empty list
+// renders no adapters, and agents-only installs render just the AGENTS.md
+// entrypoint.
 func (i *Installer) harnessNames() []string {
 	if i.agentsOnly {
 		if name := i.registry.DefaultEntrypoint(); name != "" {
@@ -761,14 +763,18 @@ func (i *Installer) harnessNames() []string {
 		}
 		return i.registry.Names()
 	}
-	if len(i.harnesses) == 0 {
+	if !i.harnessesSet {
 		return i.registry.Names()
 	}
 	return i.harnesses
 }
 
-// SetHarnesses configures which adapters render during Apply.
-func (i *Installer) SetHarnesses(names []string) { i.harnesses = append([]string(nil), names...) }
+// SetHarnesses configures which adapters render during Apply. An empty list is
+// meaningful: it renders no harness projections at all.
+func (i *Installer) SetHarnesses(names []string) {
+	i.harnesses = append([]string(nil), names...)
+	i.harnessesSet = true
+}
 
 // SetAgentsOnly limits rendering to .agents/ and AGENTS.md.
 func (i *Installer) SetAgentsOnly(v bool) { i.agentsOnly = v }
