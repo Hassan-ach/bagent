@@ -131,17 +131,16 @@ func newImportCommand() *cobra.Command {
 							existing.Manifest.ID, existing.Manifest.Category, existing.Manifest.Type)
 					}
 				case errors.Is(lookupErr, domain.ErrNotFound):
-					// New id.
+
 				default:
 					return lookupErr
 				}
 				items = append(items, importItem{r: r, dir: dir, replace: targetExists})
 			}
-			// Write only after the whole batch validated, so a duplicate or
-			// invalid entry cannot leave half an import behind.
+
 			for _, it := range items {
 				if it.replace {
-					// Drop files from the previous version before writing.
+
 					if err := os.RemoveAll(it.dir); err != nil {
 						return err
 					}

@@ -1,5 +1,3 @@
-// Package cursor renders canonical rules and skills for Cursor. Support is
-// degraded: Cursor has no native agent, command, or workflow representation.
 package cursor
 
 import (
@@ -11,7 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders rules as .mdc files and skills as documentation-only files.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -27,8 +24,6 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}
 }
 
-// Layout declares .cursor/rules for rules and .cursor/skills for skills.
-// Agents, commands and workflows have no native Cursor representation.
 func (a *Adapter) Layout() domain.Layout {
 	return domain.Layout{
 		Harness:    a.Name(),

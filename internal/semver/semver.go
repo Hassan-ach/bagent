@@ -1,6 +1,3 @@
-// Package semver implements the small subset of semantic versioning and
-// range constraints needed by bagent manifests. It intentionally has no
-// external dependencies.
 package semver
 
 import (
@@ -9,13 +6,11 @@ import (
 	"strings"
 )
 
-// Version is a semantic version with an optional pre-release suffix.
 type Version struct {
 	Major, Minor, Patch int
 	Pre                 string
 }
 
-// Parse parses a strict semantic version (major.minor.patch[-pre]).
 func Parse(s string) (Version, error) {
 	var v Version
 	if s == "" {
@@ -43,13 +38,11 @@ func Parse(s string) (Version, error) {
 	return v, nil
 }
 
-// Valid reports whether s is a strict semantic version.
 func Valid(s string) bool {
 	_, err := Parse(s)
 	return err == nil
 }
 
-// Compare returns -1, 0 or 1 when a is less than, equal to, or greater than b.
 func Compare(a, b string) int {
 	av, err := Parse(a)
 	if err != nil {
@@ -91,8 +84,6 @@ func cmpInt(a, b int) int {
 	}
 }
 
-// Matches reports whether version satisfies a space-separated constraint such
-// as ">=1.0.0 <2.0.0". An empty constraint matches any valid version.
 func Matches(version, constraint string) (bool, error) {
 	if !Valid(version) {
 		return false, fmt.Errorf("invalid version %q", version)

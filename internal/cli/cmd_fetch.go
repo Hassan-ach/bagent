@@ -123,9 +123,6 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// existingCatalogIDs keeps only IDs that are present in dir. This lets
-// --to project re-install a fetched resource that is already staged in
-// .agents but missing from the project state.
 func existingCatalogIDs(dir string, ids []string) []string {
 	c, err := catalog.NewFS(dir)
 	if err != nil {
@@ -152,9 +149,6 @@ func isBagentWorkspace(root string) bool {
 	return err == nil
 }
 
-// installFetched installs fetched ids into the project. Fetch staged the
-// manifests and payload under .agents after the app's catalog was loaded, so
-// the project catalog is rebuilt before resolving and rendering.
 func installFetched(cmd *cobra.Command, a *app.App, ids []string) error {
 	merged, err := projectCatalog(cmd, a.Root, a.CatalogDir)
 	if err != nil {

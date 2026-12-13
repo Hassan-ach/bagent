@@ -43,7 +43,7 @@ func TestRemoveReportsUninstalledHonestly(t *testing.T) {
 	if !strings.Contains(out, "Nothing to remove.") {
 		t.Fatalf("missing empty plan message: %q", out)
 	}
-	// Duplicate ids are one removal.
+
 	out, err = runCLIAt(t, dir, "remove", "alpha", "alpha", "--yes")
 	if err != nil || !strings.Contains(out, "Removed 1 resource(s)") {
 		t.Fatalf("remove duplicate id: %q, %v", out, err)
@@ -56,7 +56,7 @@ func TestRemoveMixedBatch(t *testing.T) {
 	if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "stub", "--yes", "--no-detect"); err != nil {
 		t.Fatalf("init: %q, %v", out, err)
 	}
-	// One installed id and one typo: remove alpha, warn once, count one.
+
 	out, err := runCLIAt(t, dir, "remove", "alpha", "missing", "--yes")
 	if err != nil {
 		t.Fatalf("remove mixed: %q, %v", out, err)

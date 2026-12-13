@@ -116,8 +116,6 @@ func newProfileCommand() *cobra.Command {
 	return cmd
 }
 
-// printProfile prints one profile. With full set it lists the extras that
-// --full adds; otherwise it only hints at how many there are.
 func printProfile(cmd *cobra.Command, p profile.Profile, full bool) {
 	out(cmd, "%s: %s\n", p.Name, p.Description)
 	for _, id := range p.Resources {

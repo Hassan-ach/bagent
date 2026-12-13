@@ -1,4 +1,3 @@
-// Package validation enforces manifest and catalog invariants.
 package validation
 
 import (
@@ -11,14 +10,10 @@ import (
 	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
-// idPattern mirrors the id pattern in schemas/resource.schema.json:
-// lowercase letters, digits and hyphens, starting with a letter or digit.
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// ValidID reports whether id is a valid catalog resource id.
 func ValidID(id string) bool { return idPattern.MatchString(id) }
 
-// Manifest validates a single manifest and returns all discovered problems.
 func Manifest(m domain.Manifest) error {
 	var problems []string
 	if strings.TrimSpace(m.ID) == "" {
@@ -81,7 +76,6 @@ func Manifest(m domain.Manifest) error {
 	return fmt.Errorf("%w: %s", domain.ErrInvalidManifest, strings.Join(problems, "; "))
 }
 
-// Catalog validates a set of resources and cross-resource references.
 func Catalog(resources []domain.Resource) error {
 	var problems []string
 	byID := make(map[string]domain.Resource, len(resources))
@@ -110,8 +104,7 @@ func Catalog(resources []domain.Resource) error {
 			}
 		}
 	}
-	// Dependency cycles pass the reference checks above but cannot be
-	// installed, so report them here too.
+
 	ids := make([]string, 0, len(byID))
 	for id := range byID {
 		ids = append(ids, id)
@@ -136,7 +129,7 @@ func Catalog(resources []domain.Resource) error {
 				members := append([]string(nil), stack[i:]...)
 				key := append([]string(nil), members...)
 				sort.Strings(key)
-				// One message per cycle, however many edges close it.
+
 				if !reported[strings.Join(key, ",")] {
 					reported[strings.Join(key, ",")] = true
 					cycle := append(members, id)

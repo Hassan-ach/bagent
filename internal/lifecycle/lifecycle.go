@@ -1,5 +1,3 @@
-// Package lifecycle implements update planning, synchronization and doctor
-// diagnostics for installed projects.
 package lifecycle
 
 import (
@@ -16,7 +14,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
-// IssueKind classifies a doctor finding.
 type IssueKind string
 
 const (
@@ -28,7 +25,6 @@ const (
 	IssueMissingLockfile IssueKind = "missing-lockfile"
 )
 
-// Issue is one doctor finding.
 type Issue struct {
 	Kind    IssueKind `json:"kind"`
 	ID      string    `json:"id"`
@@ -36,7 +32,6 @@ type Issue struct {
 	Message string    `json:"message"`
 }
 
-// Manager plans updates, syncs and diagnostics for one project root.
 type Manager struct {
 	catalog    domain.Catalog
 	installer  domain.Installer
@@ -45,15 +40,12 @@ type Manager struct {
 	log        logging.Logger
 }
 
-// New creates a lifecycle manager.
 func New(c domain.Catalog, inst domain.Installer, root string) *Manager {
 	return &Manager{catalog: c, installer: inst, root: root, registered: map[string]bool{}}
 }
 
-// SetLogger sets the structured logger for the lifecycle manager.
 func (m *Manager) SetLogger(l logging.Logger) { m.log = l }
 
-// SetAdapters records the registered adapter names for doctor checks.
 func (m *Manager) SetAdapters(names []string) {
 	m.registered = map[string]bool{}
 	for _, n := range names {
@@ -76,7 +68,6 @@ func (m *Manager) load() (domain.ProjectConfig, domain.Lockfile, error) {
 
 func agentsPath(root string) string { return root + "/.agents" }
 
-// UpdatePlan compares locked versions with the catalog for the selected IDs.
 func (m *Manager) UpdatePlan(ctx context.Context, ids []string) (domain.InstallPlan, error) {
 	cfg, lock, err := m.load()
 	if err != nil {
@@ -93,9 +84,7 @@ func (m *Manager) UpdatePlan(ctx context.Context, ids []string) (domain.InstallP
 		}
 		r, err := m.catalog.Get(ctx, sel.ID)
 		if err != nil {
-			// A resource removed from the catalog is doctor's missing-resource
-			// issue; an update of everything else should still proceed. An
-			// explicitly requested ID stays an error.
+
 			if errors.Is(err, domain.ErrNotFound) && !wanted[sel.ID] {
 				continue
 			}
@@ -148,7 +137,6 @@ func compare(a, b string) int {
 	return 0
 }
 
-// SyncPlan reconciles desired configuration with the lockfile state.
 func (m *Manager) SyncPlan(ctx context.Context) (domain.InstallPlan, error) {
 	cfg, lock, err := m.load()
 	if err != nil {
@@ -188,8 +176,6 @@ func (m *Manager) SyncPlan(ctx context.Context) (domain.InstallPlan, error) {
 	return plan, nil
 }
 
-// Doctor reports missing resources, missing or modified managed files, and
-// unregistered harness adapters.
 func (m *Manager) Doctor(ctx context.Context, harnesses []string) ([]Issue, error) {
 	cfg, lock, err := m.load()
 	if err != nil {

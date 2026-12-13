@@ -1,6 +1,3 @@
-// Package setup turns a user's choices (languages, engineering strategies)
-// into a concrete resource selection. It also defines the always-on baseline
-// of general-purpose capabilities and the interactive multi-select prompt.
 package setup
 
 import (
@@ -16,20 +13,16 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Facets maps selectable names to the catalog resources they pull in.
 type Facets struct {
 	Languages  map[string][]string `yaml:"languages"`
 	Strategies map[string][]string `yaml:"strategies"`
 }
 
-// Baseline is the general-purpose resource set included in every project.
 type Baseline struct {
 	Description string   `yaml:"description"`
 	Resources   []string `yaml:"resources"`
 }
 
-// Selection is what the user chose. BaselineResources holds the baseline
-// after review; nil means "use the configured baseline unchanged".
 type Selection struct {
 	Languages         []string
 	Strategies        []string
@@ -37,7 +30,6 @@ type Selection struct {
 	BaselineResources []string
 }
 
-// LoadFacets reads the first existing path. A missing file is an error.
 func LoadFacets(paths ...string) (Facets, error) {
 	var f Facets
 	path, err := firstExisting(paths)
@@ -54,8 +46,6 @@ func LoadFacets(paths ...string) (Facets, error) {
 	return f, nil
 }
 
-// LoadBaseline reads the first existing path. A missing file yields an empty
-// baseline instead of an error, so the baseline is optional.
 func LoadBaseline(paths ...string) (Baseline, error) {
 	var b Baseline
 	path, err := firstExisting(paths)
@@ -97,8 +87,6 @@ func sortedKeys(m map[string][]string) []string {
 	return out
 }
 
-// Plan expands a selection into a deduplicated list of resource IDs.
-// Baseline resources come first, then languages, then strategies.
 func Plan(f Facets, b Baseline, sel Selection) ([]string, error) {
 	var unknown []string
 	add := func(kind string, table map[string][]string, names []string, out *[]string) {
@@ -140,8 +128,6 @@ func dedupe(values []string) []string {
 	return out
 }
 
-// Prompt runs a numbered multi-select for languages and strategies, followed
-// by a yes/no question for the baseline.
 func Prompt(in io.Reader, out io.Writer, f Facets, b Baseline, defaults Selection) (Selection, error) {
 	sel := Selection{IncludeBaseline: defaults.IncludeBaseline}
 	reader := bufio.NewReader(in)
@@ -189,8 +175,6 @@ func Prompt(in io.Reader, out io.Writer, f Facets, b Baseline, defaults Selectio
 	return sel, nil
 }
 
-// review lets the user search and uncheck baseline resources. Numbers refer to
-// the current filtered view; an empty line finishes.
 func review(reader *bufio.Reader, out io.Writer, resources []string) ([]string, error) {
 	excluded := map[string]bool{}
 	query := ""

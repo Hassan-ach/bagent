@@ -1,6 +1,3 @@
-// Package automation turns the preserved runtime resources (MCP server
-// definitions, hook manifests and plugin modules) into harness-native files.
-//
 // Automations are stored once, canonically, as their original JSON/TS files.
 // Parsing normalizes them into a harness-independent Bundle; rendering emits
 // the native configuration for the chosen harness. Each harness owns its
@@ -17,7 +14,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Kind classifies an automation bundle.
 type Kind string
 
 const (
@@ -26,7 +22,6 @@ const (
 	KindPlugin Kind = "plugin"
 )
 
-// Transport is how an MCP server is reached.
 type Transport string
 
 const (
@@ -35,7 +30,6 @@ const (
 	TransportSSE   Transport = "sse"
 )
 
-// Server is one normalized MCP server definition.
 type Server struct {
 	Name        string
 	Command     string
@@ -46,7 +40,6 @@ type Server struct {
 	Description string
 }
 
-// Hook is one normalized hook handler.
 type Hook struct {
 	Event   string
 	Matcher string
@@ -54,11 +47,7 @@ type Hook struct {
 	Timeout int
 }
 
-// Bundle is the canonical, harness-independent form of one automation
-// resource.
 type Bundle struct {
-	// Kind is the last payload kind found; Kinds records every kind so a
-	// resource that mixes MCP and hooks renders both.
 	Kind    Kind
 	Kinds   map[Kind]bool
 	Servers []Server
@@ -66,8 +55,6 @@ type Bundle struct {
 	Extra   map[string][]byte
 }
 
-// Has reports whether the bundle carries k. Bundles built by hand without
-// Kinds fall back to Kind.
 func (b Bundle) Has(k Kind) bool {
 	if len(b.Kinds) == 0 {
 		return b.Kind == k
@@ -75,7 +62,6 @@ func (b Bundle) Has(k Kind) bool {
 	return b.Kinds[k]
 }
 
-// Parse normalizes a canonical automation resource.
 func Parse(r domain.Resource) (Bundle, error) {
 	b := Bundle{Extra: map[string][]byte{}, Kinds: map[Kind]bool{}}
 	mark := func(k Kind) { b.Kind = k; b.Kinds[k] = true }
@@ -196,7 +182,7 @@ func parseHooks(raw interface{}) []Hook {
 				continue
 			}
 			matcher, _ := group["matcher"].(string)
-			// Claude/Codex/Gemini style: {matcher, hooks: [...]}
+
 			if handlers, ok := group["hooks"].([]interface{}); ok {
 				for _, h := range handlers {
 					handler, ok := h.(map[string]interface{})
@@ -214,7 +200,7 @@ func parseHooks(raw interface{}) []Hook {
 				}
 				continue
 			}
-			// Cursor style: {command, matcher}
+
 			if command, ok := group["command"].(string); ok && command != "" {
 				out = append(out, Hook{Event: event, Matcher: matcher, Command: command})
 			}
@@ -235,8 +221,6 @@ func toStrings(raw interface{}) []string {
 	return out
 }
 
-// Render produces native files for harness. A harness without a native
-// representation returns an error instead of writing another harness's files.
 func Render(r domain.Resource, harness string) ([]domain.OutputFile, error) {
 	b, err := Parse(r)
 	if err != nil {
@@ -375,8 +359,6 @@ func tomlKey(s string) string {
 	return s
 }
 
-// Cursor and Gemini name lifecycle events differently from Claude. Only
-// documented equivalents are mapped; unknown events keep their name.
 var cursorEvents = map[string]string{
 	"PreToolUse":         "preToolUse",
 	"PostToolUse":        "postToolUse",

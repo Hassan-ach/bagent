@@ -1,6 +1,3 @@
-// Package fetch clones remote repositories and turns the agent resources
-// found inside them (skills, agents, commands, rules, hooks, scripts, ...)
-// into canonical bagent catalog resources.
 package fetch
 
 import (
@@ -9,18 +6,16 @@ import (
 	"strings"
 )
 
-// Source is a parsed repository link.
 type Source struct {
-	Raw      string // original input
+	Raw      string
 	Host     string
 	Owner    string
 	Repo     string
-	Ref      string // branch, tag or commit from the link; empty means default branch
-	Path     string // optional subtree from a tree/blob link
-	CloneURL string // URL handed to git clone
+	Ref      string
+	Path     string
+	CloneURL string
 }
 
-// ParseURL parses a repository link into a Source.
 func ParseURL(raw string) (Source, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -28,7 +23,6 @@ func ParseURL(raw string) (Source, error) {
 	}
 	src := Source{Raw: raw}
 
-	// scp-like git address: git@host:owner/repo.git
 	if strings.HasPrefix(raw, "git@") && !strings.Contains(raw, "://") {
 		rest := strings.TrimPrefix(raw, "git@")
 		host, p, ok := strings.Cut(rest, ":")
@@ -76,7 +70,6 @@ func ParseURL(raw string) (Source, error) {
 	return Source{}, fmt.Errorf("unsupported link %q: use a GitHub/GitLab repository, a .git URL, or an ssh address", raw)
 }
 
-// Name returns a provenance name such as "github.com:owner/repo".
 func (s Source) Name() string {
 	host := s.Host
 	if host == "" {
@@ -112,8 +105,7 @@ func parseGitHub(src Source, segs []string) (Source, error) {
 }
 
 func parseGitLab(src Source, segs []string) (Source, error) {
-	// GitLab groups can nest; everything before the optional "/-/" marker is
-	// the group path plus the repository.
+
 	marker := -1
 	for i, s := range segs {
 		if s == "-" {

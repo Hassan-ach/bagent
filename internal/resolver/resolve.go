@@ -1,5 +1,3 @@
-// Package resolver turns desired resource IDs into deterministic install
-// plans with transitive dependencies, cycle detection and version checks.
 package resolver
 
 import (
@@ -11,15 +9,12 @@ import (
 	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
-// Resolver implements domain.Resolver.
 type Resolver struct{}
 
 var _ domain.Resolver = (*Resolver)(nil)
 
-// New creates a resolver.
 func New() *Resolver { return &Resolver{} }
 
-// Resolve builds a plan where dependencies appear before their dependents.
 func (r *Resolver) Resolve(ctx context.Context, ids []string, installed []domain.InstalledEntry, c domain.Catalog) (domain.InstallPlan, error) {
 	plan := domain.InstallPlan{
 		Actions: []domain.PlanAction{},
@@ -107,7 +102,6 @@ func (r *Resolver) Resolve(ctx context.Context, ids []string, installed []domain
 	return plan, nil
 }
 
-// CanRemove returns the IDs that depend on id, including transitive dependents.
 func (r *Resolver) CanRemove(_ context.Context, id string, cfg domain.ProjectConfig) ([]string, error) {
 	dependents := map[string]bool{}
 	queue := []string{id}

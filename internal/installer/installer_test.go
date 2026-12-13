@@ -13,7 +13,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
-// newInstaller builds an installer with a registry for tests.
 func newInstaller(c domain.Catalog, root string, list ...domain.Adapter) *Installer {
 	reg, err := adapters.NewRegistry(list...)
 	if err != nil {
@@ -91,7 +90,6 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 		t.Fatalf("body = %q, %v", body, err)
 	}
 
-	// Re-applying the identical plan is a no-op, including harness output.
 	again, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
 	if err != nil {
 		t.Fatal(err)
@@ -134,10 +132,6 @@ func TestApplyIsIdempotent(t *testing.T) {
 	}
 }
 
-// An automation's canonical files are also rendered by the automation adapter
-// in the same apply (for example markdown extras land under
-// .agents/automations/<id>/). That second write must be treated as managed,
-// not as an unmanaged collision.
 func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	root := t.TempDir()
 	r := domain.Resource{
@@ -174,9 +168,6 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	}
 }
 
-// "agentsmd" only writes the AGENTS.md entrypoint. Automations rendered for it
-// used to fall back to the generic layout and scatter MCP configs for
-// unrelated harnesses into the project.
 func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
 	root := t.TempDir()
 	r := domain.Resource{
@@ -225,8 +216,6 @@ func TestPreviewHasNoWrites(t *testing.T) {
 	}
 }
 
-// An explicitly empty harness list means "no harness projections", not "all
-// adapters" (init --no-agents-md can leave it empty).
 func TestApplyExplicitEmptyHarnessListRendersNothing(t *testing.T) {
 	root := t.TempDir()
 	i := newInstaller(testcatalog.NewMemory(testResource("alpha")), root, stubAdapter{})

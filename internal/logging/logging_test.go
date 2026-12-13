@@ -76,7 +76,7 @@ func TestLoggerWith(t *testing.T) {
 }
 
 func TestNoopLogger(t *testing.T) {
-	// Should not panic or write anything.
+
 	Noop.Debug("debug")
 	Noop.Info("info")
 	Noop.Warn("warn")
@@ -117,7 +117,7 @@ func TestNewJSONLogger(t *testing.T) {
 }
 
 func TestNewNilWriterDiscards(t *testing.T) {
-	// A nil writer must not panic; output is discarded.
+
 	l := New(nil, LevelDebug)
 	l.Info("discarded")
 }

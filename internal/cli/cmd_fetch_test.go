@@ -196,9 +196,6 @@ func TestFetchCommandCatalogCategory(t *testing.T) {
 	}
 }
 
-// verifyFetchedProject checks that resources fetched into a project stay
-// manageable: list resolves their metadata, sync and doctor succeed, and the
-// local marker is set exactly for the fetched entries.
 func verifyFetchedProject(t *testing.T, projectDir, catalogDir string, wantLocal, wantShared []string) {
 	t.Helper()
 	out, err := runCLI(t, projectDir, "list", "--no-tui", "--json", "--catalog", catalogDir)
@@ -219,7 +216,7 @@ func verifyFetchedProject(t *testing.T, projectDir, catalogDir string, wantLocal
 	}
 	for _, id := range wantLocal {
 		row, ok := byID[id]
-		// installedRows prints "-" when the catalog cannot resolve an id.
+
 		if !ok || row.Type == "-" || row.Category == "-" {
 			t.Fatalf("fetched %s has no catalog metadata: %+v (rows %+v)", id, row, rows)
 		}
@@ -435,8 +432,6 @@ func gitCommitAll(t *testing.T, dir, msg string) {
 	}
 }
 
-// Two findings with the same name from different type directories must not
-// produce an unloadable project catalog.
 func TestFetchCommandProjectDuplicateIDs(t *testing.T) {
 	repo := newFetchGitRepoFiles(t, map[string]string{
 		"agents/foo.md":   "---\nname: foo\ndescription: agent foo\n---\n# agent\n",
@@ -453,7 +448,6 @@ func TestFetchCommandProjectDuplicateIDs(t *testing.T) {
 	}
 }
 
-// A corrupt project-local catalog must not take down every command.
 func TestFetchProjectBrokenLocalCatalogDoesNotBrick(t *testing.T) {
 	projectDir, catalogDir := t.TempDir(), t.TempDir()
 	writeFetchWorkspace(t, projectDir)
@@ -483,8 +477,6 @@ func TestFetchCommandProjectLocalCatalogCleanup(t *testing.T) {
 	}
 }
 
-// Re-fetching an updated resource from the same source updates it in place
-// instead of creating a -src duplicate.
 func TestFetchCommandProjectRefetchUpdatesInPlace(t *testing.T) {
 	repo := newFetchGitRepo(t)
 	projectDir, catalogDir := t.TempDir(), t.TempDir()
@@ -509,7 +501,6 @@ func TestFetchCommandProjectRefetchUpdatesInPlace(t *testing.T) {
 	}
 }
 
-// --type narrows the import before selection.
 func TestFetchCommandTypeFilter(t *testing.T) {
 	repo := newFetchGitRepo(t)
 	projectDir, catalogDir := t.TempDir(), t.TempDir()

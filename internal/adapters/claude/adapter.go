@@ -1,4 +1,3 @@
-// Package claude renders canonical resources into Claude Code's native files.
 package claude
 
 import (
@@ -10,8 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders agents, commands, and skills as native files; rules and
-// degraded types are collected in CLAUDE.md.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -32,8 +29,6 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}
 }
 
-// Layout declares Claude Code's native directories plus CLAUDE.md for rules
-// and degraded types.
 func (a *Adapter) Layout() domain.Layout {
 	return domain.Layout{
 		Harness:      a.Name(),

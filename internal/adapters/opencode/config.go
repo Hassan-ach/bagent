@@ -10,25 +10,18 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// configPath is the nested project config OpenCode discovers. It overrides a
-// direct opencode.json, so bagent keeps everything in one place.
 const configPath = ".opencode/opencode.json"
 
-// Config is the subset of opencode.json that bagent manages. File-based
-// agents, commands and skills are discovered from their directories, so they
-// are deliberately absent here.
 type Config struct {
 	Instructions []string `json:"instructions,omitempty"`
 	MCP          *MCP     `json:"mcp,omitempty"`
 	Plugins      []string `json:"plugins,omitempty"`
 }
 
-// MCP follows the documented mcp.servers shape.
 type MCP struct {
 	Servers map[string]map[string]any `json:"servers,omitempty"`
 }
 
-// ConfigOutput renders cfg as .opencode/opencode.json.
 func ConfigOutput(cfg Config) ([]domain.OutputFile, error) {
 	normalize(&cfg)
 	data, err := json.MarshalIndent(cfg, "", "  ")
@@ -50,9 +43,6 @@ func normalize(cfg *Config) {
 	cfg.Plugins = compact(cfg.Plugins)
 }
 
-// InstructionsFor returns the canonical paths OpenCode should load for a rule.
-// OpenCode V2 has no .rules/ discovery, so rules are wired through the
-// instructions array instead.
 func InstructionsFor(r domain.Resource) []string {
 	id := adapters.SafeID(r.Manifest.ID)
 	files := append([]string(nil), r.Manifest.Files...)
@@ -67,7 +57,6 @@ func InstructionsFor(r domain.Resource) []string {
 	return out
 }
 
-// MCPServers converts a parsed automation bundle into mcp.servers entries.
 func MCPServers(b automation.Bundle) map[string]map[string]any {
 	out := map[string]map[string]any{}
 	for _, s := range b.Servers {

@@ -15,14 +15,11 @@ import (
 	"github.com/Hassan-ach/bagent/internal/profile"
 )
 
-// runCLIAt runs the CLI with explicit --dir and --catalog flags so tests never
-// touch the repository catalog.
 func runCLIAt(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
-	// Only pass --catalog explicitly when it exists; otherwise the command
-	// exercises the implicit <dir>/catalog default, like a real invocation.
+
 	full := []string{"--dir", dir}
 	if _, err := os.Stat(filepath.Join(dir, "catalog")); err == nil {
 		full = append(full, "--catalog", filepath.Join(dir, "catalog"))
@@ -41,8 +38,6 @@ func decodeJSON[T any](t *testing.T, text string) T {
 	return v
 }
 
-// writeCatalogResource writes a canonical resource below root/catalog and
-// returns its directory. Optional dependencies are recorded in the manifest.
 func writeCatalogResource(t *testing.T, root, category, id string, typ domain.ResourceType, deps ...string) string {
 	t.Helper()
 	bodyName := "SKILL.md"
@@ -336,8 +331,6 @@ func TestListFiltersJSONAndEmpty(t *testing.T) {
 		}
 	}
 
-	// A selected resource that vanished from the catalog is still listed (id/version
-	// come from the install manifest); type/category are unknown without the catalog.
 	if err := os.RemoveAll(filepath.Join(dir, "catalog", "testing")); err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +365,6 @@ func TestAddPreviewAndApply(t *testing.T) {
 		t.Fatalf("list after add: %q, %v", out, err)
 	}
 
-	// Re-adding an installed resource dedupes the selection.
 	if out, err := runCLIAt(t, dir, "add", "beta", "--yes"); err != nil {
 		t.Fatalf("duplicate add: %q, %v", out, err)
 	}
@@ -385,8 +377,6 @@ func TestAddInFreshDir(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
 
-	// No init and no .agents/config.yaml yet: add must treat the project as empty
-	// instead of failing to read a missing config.
 	out, err := runCLIAt(t, dir, "add", "alpha", "--yes")
 	if err != nil || !strings.Contains(out, "Installed 1 resource") {
 		t.Fatalf("add in fresh dir: %q, %v", out, err)
@@ -415,7 +405,6 @@ func TestRemovePreviewAndApply(t *testing.T) {
 		t.Fatalf("list after remove: %q, %v", out, err)
 	}
 
-	// Removing an id that is not installed is a no-op plan.
 	out, err = runCLIAt(t, dir, "remove", "missing", "--yes")
 	if err != nil {
 		t.Fatalf("remove uninstalled: %q, %v", out, err)
@@ -576,7 +565,7 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 	if err != nil || !strings.Contains(out, "alpha") {
 		t.Fatalf("update alpha: %q, %v", out, err)
 	}
-	// An unknown id is a typo, not a silent no-op.
+
 	out, err = runCLIAt(t, dir, "update", "zzz")
 	if err == nil || !strings.Contains(err.Error(), "zzz") {
 		t.Fatalf("update zzz: %q, %v", out, err)
@@ -591,7 +580,6 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("sync --yes: %q, %v", out, err)
 	}
 
-	// A missing managed file is repaired and counted as one changed resource.
 	managed := filepath.Join(dir, ".agents", "skills", "alpha", "SKILL.md")
 	if err := os.Remove(managed); err != nil {
 		t.Fatal(err)
@@ -604,8 +592,6 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("managed file not restored: %v", statErr)
 	}
 
-	// Bumping one of two catalog resources and updating only that id must
-	// report one change, not the number of tracked resources.
 	manifestPath := filepath.Join(dir, "catalog", "general", "skills", "alpha", "manifest.yaml")
 	data, err := os.ReadFile(manifestPath)
 	if err != nil {
@@ -618,8 +604,7 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 	if err := os.WriteFile(manifestPath, []byte(bumped), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// A real catalog update changes content as well, otherwise no file is
-	// written and the apply is (correctly) a no-op.
+
 	skillPath := filepath.Join(dir, "catalog", "general", "skills", "alpha", "SKILL.md")
 	skillData, err := os.ReadFile(skillPath)
 	if err != nil {
@@ -636,8 +621,6 @@ func TestUpdateAndSyncPreviewAndApply(t *testing.T) {
 		t.Fatalf("update alpha bump claimed nothing changed: %q", out)
 	}
 
-	// Adapter-only changes (a new harness) are reported instead of
-	// "Nothing changed."
 	cfgPath := filepath.Join(dir, ".agents", "config.yaml")
 	cfgData, err := os.ReadFile(cfgPath)
 	if err != nil {
@@ -665,7 +648,7 @@ func TestExplicitMissingCatalogRejected(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "catalog path") {
 		t.Fatalf("explicit missing catalog: %q, %v", out, err)
 	}
-	// The implicit <dir>/catalog default may be absent.
+
 	if out, err := runCLIAt(t, dir, "list"); err != nil || !strings.Contains(out, "No resources installed") {
 		t.Fatalf("implicit missing catalog: %q, %v", out, err)
 	}
@@ -794,7 +777,6 @@ func TestProfileCommands(t *testing.T) {
 		t.Errorf("profile compose should dedupe beta: %q", out)
 	}
 
-	// Explicitly selected profiles are still deduped against earlier ones.
 	out, err = runCLIAt(t, dir, "profile", "compose", "extra", "base")
 	if err != nil || strings.Count(out, "beta") != 1 {
 		t.Fatalf("profile compose extra base: %q, %v", out, err)
@@ -832,8 +814,6 @@ func TestExportAndImport(t *testing.T) {
 			}
 		}
 
-		// There is no project configuration to export: say so instead of
-		// silently succeeding.
 		empty := t.TempDir()
 		out, err = runCLIAt(t, empty, "export", filepath.Join(empty, "out"))
 		if err == nil || !strings.Contains(err.Error(), "not a bagent workspace") {
@@ -864,7 +844,7 @@ func TestExportAndImport(t *testing.T) {
 		if err != nil || !strings.Contains(out, "imported imported-skill") {
 			t.Fatalf("import skill: %q, %v", out, err)
 		}
-		// Re-importing into the same target replaces it with the new content.
+
 		if err := os.WriteFile(skill, []byte("---\nname: imported-skill\ndescription: replaced skill\n---\n# replaced\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -884,7 +864,7 @@ func TestExportAndImport(t *testing.T) {
 		if err != nil || !strings.Contains(out, "imported imported-command") {
 			t.Fatalf("import command: %q, %v", out, err)
 		}
-		// The default type is skill.
+
 		out, err = runCLIAt(t, dir, "import", skill, "--category", "custom")
 		if err != nil || !strings.Contains(out, "replaced imported-skill") {
 			t.Fatalf("import default type: %q, %v", out, err)
@@ -900,7 +880,6 @@ func TestExportAndImport(t *testing.T) {
 			t.Fatalf("unsupported import type: %v", err)
 		}
 
-		// The same id must not be created under a different type/category.
 		_, err = runCLIAt(t, dir, "import", agent, "--type", "skill", "--category", "custom")
 		if err == nil || !strings.Contains(err.Error(), "already exists") {
 			t.Fatalf("cross-type duplicate: %v", err)
@@ -909,8 +888,7 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "already exists") {
 			t.Fatalf("cross-category duplicate: %v", err)
 		}
-		// Duplicates inside one invocation are rejected too, by id rather
-		// than by path.
+
 		dupA := filepath.Join(src, "dup-a.md")
 		dupB := filepath.Join(src, "dup-b.md")
 		for _, f := range []string{dupA, dupB} {
@@ -926,8 +904,7 @@ func TestExportAndImport(t *testing.T) {
 		if out, err := runCLIAt(t, dir, "browse", "--search=dup-skill"); err != nil || strings.Contains(out, "dup-skill") {
 			t.Fatalf("partial batch import: %q, %v", out, err)
 		}
-		// A target directory that holds a different resource is never
-		// overwritten.
+
 		squatter := writeCatalogResource(t, dir, "collide", "squatter", domain.TypeSkill)
 		if err := os.Rename(squatter, filepath.Join(filepath.Dir(squatter), "wanted")); err != nil {
 			t.Fatal(err)
@@ -940,7 +917,7 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "refusing to overwrite") {
 			t.Fatalf("identity guard: %v", err)
 		}
-		// An id that would escape its category is rejected by the id pattern.
+
 		evil := filepath.Join(src, "evil.md")
 		if err := os.WriteFile(evil, []byte("---\nname: ../../evil\n---\n# evil\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -949,7 +926,7 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "must match") || !strings.Contains(err.Error(), "../../evil") {
 			t.Fatalf("id traversal: %v", err)
 		}
-		// Ids must be a single path element.
+
 		dot := filepath.Join(src, "dot.md")
 		if err := os.WriteFile(dot, []byte("---\nname: .\n---\n# dot\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -958,7 +935,7 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "must match") {
 			t.Fatalf("dot id: %v", err)
 		}
-		// Ids must satisfy the catalog-wide pattern.
+
 		badID := filepath.Join(src, "bad-id.md")
 		if err := os.WriteFile(badID, []byte("---\nname: Bad_ID\n---\n# bad\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -967,7 +944,7 @@ func TestExportAndImport(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "must match") {
 			t.Fatalf("bad id: %v", err)
 		}
-		// The catalog must remain valid after all rejections.
+
 		if out, err := runCLIAt(t, dir, "validate"); err != nil || !strings.Contains(out, "OK") {
 			t.Fatalf("validate after import: %q, %v", out, err)
 		}
@@ -1064,7 +1041,6 @@ func TestListFiltersAndJSON(t *testing.T) {
 		t.Fatalf("list json: %v\n%s", err, out)
 	}
 
-	// list works from the project even when the catalog is not at <dir>/catalog
 	noCatalog := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(noCatalog, ".agents"), 0o755); err != nil {
 		t.Fatal(err)

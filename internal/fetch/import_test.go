@@ -37,7 +37,6 @@ func importFixture(t *testing.T) (string, ImportOptions) {
 	}
 }
 
-// catalogIndex maps resource IDs to their catalog directories.
 func catalogIndex(t *testing.T, catalogDir string) map[string]string {
 	t.Helper()
 	out := map[string]string{}

@@ -1,6 +1,5 @@
 package domain
 
-// Manifest is the standardized metadata document for every resource.
 type Manifest struct {
 	ID            string        `yaml:"id" json:"id"`
 	Name          string        `yaml:"name" json:"name"`
@@ -16,7 +15,6 @@ type Manifest struct {
 	Deprecated    *Deprecation  `yaml:"deprecated,omitempty" json:"deprecated,omitempty"`
 }
 
-// Clone returns a deep copy of m.
 func (m Manifest) Clone() Manifest {
 	out := m
 	out.Tags = append([]string(nil), m.Tags...)
@@ -31,12 +29,10 @@ func (m Manifest) Clone() Manifest {
 	return out
 }
 
-// Compatibility declares how a resource behaves across harnesses.
 type Compatibility struct {
 	Harnesses []HarnessCapability `yaml:"harnesses" json:"harnesses"`
 }
 
-// Clone returns a deep copy of c.
 func (c Compatibility) Clone() Compatibility {
 	out := c
 	out.Harnesses = append([]HarnessCapability(nil), c.Harnesses...)
@@ -55,7 +51,6 @@ type HarnessCapability struct {
 	Notes    string          `yaml:"notes,omitempty" json:"notes,omitempty"`
 }
 
-// SupportStrategy describes how faithfully a harness can render a resource.
 type SupportStrategy string
 
 const (
@@ -73,7 +68,6 @@ func (s SupportStrategy) Valid() bool {
 	}
 }
 
-// Feature is a capability an adapter may or may not be able to render.
 type Feature string
 
 const (
@@ -93,14 +87,12 @@ func (f Feature) Valid() bool {
 	}
 }
 
-// Requirements declares optional platform and tool requirements.
 type Requirements struct {
 	Languages []string `yaml:"languages,omitempty" json:"languages,omitempty"`
 	Tools     []string `yaml:"tools,omitempty" json:"tools,omitempty"`
 	Platforms []string `yaml:"platforms,omitempty" json:"platforms,omitempty"`
 }
 
-// Clone returns a deep copy of r.
 func (r Requirements) Clone() Requirements {
 	return Requirements{
 		Languages: append([]string(nil), r.Languages...),
@@ -109,7 +101,6 @@ func (r Requirements) Clone() Requirements {
 	}
 }
 
-// Deprecation records the retirement timeline for a resource.
 type Deprecation struct {
 	Since       string `yaml:"since" json:"since"`
 	Removal     string `yaml:"removal,omitempty" json:"removal,omitempty"`

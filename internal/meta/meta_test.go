@@ -38,17 +38,17 @@ func TestSplitErrors(t *testing.T) {
 }
 
 func TestSplitLenient(t *testing.T) {
-	// Unterminated frontmatter stays part of the body.
+
 	fields, body := SplitLenient([]byte("---\nname: open\n"))
 	if len(fields) != 0 || body != "---\nname: open\n" {
 		t.Fatalf("fields = %v body = %q", fields, body)
 	}
-	// Invalid YAML falls back to the line parser.
+
 	fields, body = SplitLenient([]byte("---\nname: demo\ntags: [broken\n---\nbody\n"))
 	if fields["name"] != "demo" || body != "body\n" {
 		t.Fatalf("fields = %v body = %q", fields, body)
 	}
-	// Empty frontmatter yields an empty map.
+
 	fields, body = SplitLenient([]byte("---\n\n---\nbody\n"))
 	if len(fields) != 0 || body != "body\n" {
 		t.Fatalf("fields = %v body = %q", fields, body)

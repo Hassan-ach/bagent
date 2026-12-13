@@ -14,22 +14,19 @@ import (
 	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
-// Finding is one importable item discovered in a cloned repository.
 type Finding struct {
 	Path     string              `json:"path"`
-	Kind     string              `json:"kind"` // manifest, skill, agent, command, rule, workflow, script, hook, plugin, mcp
+	Kind     string              `json:"kind"`
 	Type     domain.ResourceType `json:"type"`
 	ID       string              `json:"id"`
 	Name     string              `json:"name,omitempty"`
 	Category string              `json:"category,omitempty"`
 	Desc     string              `json:"description,omitempty"`
 	IsDir    bool                `json:"is_dir,omitempty"`
-	// Ambiguous marks a heuristic type guess (for example a loose script)
-	// that interactive fetch should confirm with the user.
+
 	Ambiguous bool `json:"ambiguous,omitempty"`
 }
 
-// Scan walks a cloned repository and returns importable findings.
 func Scan(root string) ([]Finding, error) {
 	var out []Finding
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {

@@ -22,9 +22,6 @@ func matchVersion(r domain.Resource, constraint string) (domain.Resource, error)
 	return r, nil
 }
 
-// score ranks a resource against query text using the same token matching as
-// every other searchable surface (internal/search), then weights the fields
-// that matter most: exact ID, name, description, tags, category.
 func score(r domain.Resource, text string) float64 {
 	q := strings.TrimSpace(text)
 	if q == "" {
@@ -54,8 +51,7 @@ func score(r domain.Resource, text string) float64 {
 		s += 0.2
 	}
 	if s == 0 {
-		// Every token matched, but spread across fields: keep the resource
-		// with a small score instead of dropping it.
+
 		s = 0.1
 	}
 	return s

@@ -1,6 +1,3 @@
-// Package agentsmd renders the root AGENTS.md entrypoint: a routing document
-// that tells an agent where to find each capability instead of inlining every
-// resource body.
 package agentsmd
 
 import (
@@ -13,7 +10,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders all resource types into one AGENTS.md routing document.
 type Adapter struct{}
 
 var (
@@ -31,8 +27,6 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}}
 }
 
-// Layout declares AGENTS.md as the instructions entrypoint that routes to the
-// canonical .agents/ tree.
 func (a *Adapter) Layout() domain.Layout {
 	types := []domain.ResourceType{
 		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeWorkflow,
@@ -45,12 +39,10 @@ func (a *Adapter) Layout() domain.Layout {
 	return l
 }
 
-// Render produces the routing fragment for a single resource.
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	return a.RenderAll(ctx, []domain.Resource{r}, cfg)
 }
 
-// RenderAll writes one AGENTS.md that routes an agent to the installed files.
 func (a *Adapter) RenderAll(ctx context.Context, resources []domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()

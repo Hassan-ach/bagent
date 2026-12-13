@@ -11,48 +11,40 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// RunOptions configures the fetch command orchestration: clone, scan, select,
-// choose a destination, and import the selected findings.
 type RunOptions struct {
 	URL         string
 	Ref         string
 	Refresh     bool
-	CacheDir    string // clone cache override (tests)
+	CacheDir    string
 	To          string
 	Yes         bool
 	JSON        bool
 	CatalogDir  string
 	ProjectRoot string
 	Workspace   bool
-	// Types limits the import to these resource types. Empty means every
-	// detected type.
+
 	Types []domain.ResourceType
 
-	// Pick selects findings interactively and returns the destination.
 	Pick func(findings []Finding) ([]Finding, string, error)
-	// Prompt is the numbered fallback used outside a TTY.
+
 	Prompt func(findings []Finding, defaultTo string) ([]Finding, string, error)
-	// ChooseCategory picks the catalog category. Nil means use "general".
+
 	ChooseCategory func() (string, error)
 }
 
-// RunResult describes what RunCLI did.
 type RunResult struct {
 	Clone          CloneResult
 	Findings       []Finding
-	Dest           string // catalog, project, preview, cancel
+	Dest           string
 	DryRun         bool
 	Selected       int
 	SelectedIDs    []string
-	InstallCatalog string // project-local catalog to install from (project destination)
+	InstallCatalog string
 	TempDir        string // staged directory the caller must remove
 	Report         ImportReport
 	ListOnly       bool
 }
 
-// RunCLI performs the non-presentation half of `bagent fetch`. Selection and
-// category choice are injected by the CLI so the fetch package stays free of
-// terminal and Cobra dependencies.
 func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	var res RunResult
 	if opts.To != "" && opts.To != "catalog" && opts.To != "project" {
@@ -128,15 +120,12 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 		if !opts.Workspace {
 			return res, fmt.Errorf("%s is not a bagent workspace (missing .agents/config.yaml); run `bagent init` first", opts.ProjectRoot)
 		}
-		// Import beside the installed copies: .agents/<plural>/<id> carries
-		// the payload, manifest.yaml and source.yaml, so harnesses and
-		// sync/update/doctor resolve the same tree without a second catalog.
+
 		local := filepath.Join(opts.ProjectRoot, ".agents")
 		res.InstallCatalog = local
 		importOpts.CatalogDir = local
 		importOpts.Flat = true
-		// The project owns this catalog, so a re-fetch of the same source
-		// updates its resources instead of writing -src duplicates.
+
 		importOpts.ReplaceSameOrigin = true
 	case "catalog":
 		category := "general"
@@ -151,7 +140,7 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 			return res, nil
 		}
 		importOpts.CatalogDir, importOpts.Category = opts.CatalogDir, category
-	default: // preview
+	default:
 		tmp, err := os.MkdirTemp("", "bagent-preview-*")
 		if err != nil {
 			return res, err
@@ -167,8 +156,6 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	return res, nil
 }
 
-// ParseTypes parses repeatable --type values (singular or plural, comma
-// separated) into resource types.
 func ParseTypes(values []string) ([]domain.ResourceType, error) {
 	seen := map[domain.ResourceType]bool{}
 	var out []domain.ResourceType
@@ -248,7 +235,6 @@ func ParseSelection(line string, findings []Finding) ([]Finding, error) {
 	return out, nil
 }
 
-// ValidateCategory rejects absolute or escaping category paths.
 func ValidateCategory(raw string) (string, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {

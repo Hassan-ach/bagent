@@ -1,8 +1,5 @@
-// Package domain contains the canonical, harness-independent model of bagent.
-// It intentionally performs no I/O and has no knowledge of any coding harness.
 package domain
 
-// ResourceType identifies the kind of a canonical resource.
 type ResourceType string
 
 const (
@@ -14,7 +11,6 @@ const (
 	TypeAutomation ResourceType = "automation"
 )
 
-// Valid reports whether t is a supported resource type.
 func (t ResourceType) Valid() bool {
 	switch t {
 	case TypeSkill, TypeAgent, TypeCommand, TypeRule, TypeWorkflow, TypeAutomation:
@@ -24,12 +20,10 @@ func (t ResourceType) Valid() bool {
 	}
 }
 
-// Plural returns the directory name used for this resource type in a project.
 func (t ResourceType) Plural() string {
 	return string(t) + "s"
 }
 
-// ParseResourceType parses a singular or plural resource type name.
 func ParseResourceType(s string) (ResourceType, error) {
 	t := ResourceType(s)
 	switch t {
@@ -52,7 +46,6 @@ func ParseResourceType(s string) (ResourceType, error) {
 	}
 }
 
-// Resource is a canonical resource: metadata plus its harness-free content.
 type Resource struct {
 	Manifest Manifest
 	Content  Content
@@ -66,8 +59,6 @@ type Content struct {
 	Files map[string][]byte
 }
 
-// Origin records where a resource was sourced from and its content checksum.
-// URL and Revision are set for resources fetched from a remote source.
 type Origin struct {
 	Catalog  string `yaml:"catalog" json:"catalog"`
 	Path     string `yaml:"path" json:"path"`
@@ -76,7 +67,6 @@ type Origin struct {
 	Checksum string `yaml:"checksum" json:"checksum"`
 }
 
-// Clone returns a deep copy so callers cannot mutate shared state.
 func (r Resource) Clone() Resource {
 	out := r
 	out.Manifest = r.Manifest.Clone()

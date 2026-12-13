@@ -54,7 +54,7 @@ func TestRenderAllIsARoutingEntrypoint(t *testing.T) {
 			t.Errorf("AGENTS.md missing %q:\n%s", want, body)
 		}
 	}
-	// The entrypoint routes; it must not inline the full resource bodies.
+
 	if strings.Contains(body, "body of golang-patterns") {
 		t.Errorf("AGENTS.md should not inline resource bodies:\n%s", body)
 	}

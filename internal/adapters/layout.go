@@ -18,8 +18,6 @@ func LayoutOf(a domain.Adapter) domain.Layout {
 	return l
 }
 
-// IsEntrypoint reports whether name is an adapter that owns an instructions
-// entrypoint such as AGENTS.md.
 func (r *Registry) IsEntrypoint(name string) bool {
 	a, err := r.Get(name)
 	if err != nil {
@@ -34,7 +32,6 @@ func (r *Registry) IsEntrypoint(name string) bool {
 	return false
 }
 
-// HasEntrypoint reports whether any of names is an instructions entrypoint.
 func (r *Registry) HasEntrypoint(names []string) bool {
 	for _, n := range names {
 		if r.IsEntrypoint(n) {
@@ -44,8 +41,6 @@ func (r *Registry) HasEntrypoint(names []string) bool {
 	return false
 }
 
-// EntrypointNames returns the sorted names of adapters that render an
-// instructions entrypoint.
 func (r *Registry) EntrypointNames() []string {
 	var out []string
 	for _, name := range r.Names() {
@@ -56,9 +51,6 @@ func (r *Registry) EntrypointNames() []string {
 	return out
 }
 
-// DefaultEntrypoint returns the entrypoint adapter to add by default. It
-// prefers "agentsmd", the canonical routing document, and otherwise takes the
-// first registered entrypoint.
 func (r *Registry) DefaultEntrypoint() string {
 	if _, err := r.Get("agentsmd"); err == nil {
 		return "agentsmd"
@@ -69,7 +61,6 @@ func (r *Registry) DefaultEntrypoint() string {
 	return ""
 }
 
-// WithoutEntrypoints removes every instructions-entrypoint adapter.
 func (r *Registry) WithoutEntrypoints(harnesses []string) []string {
 	out := make([]string, 0, len(harnesses))
 	for _, h := range harnesses {
@@ -80,7 +71,6 @@ func (r *Registry) WithoutEntrypoints(harnesses []string) []string {
 	return out
 }
 
-// Unique returns values with duplicates removed, preserving order.
 func Unique(values []string) []string {
 	seen := map[string]bool{}
 	out := make([]string, 0, len(values))

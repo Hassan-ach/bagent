@@ -2,8 +2,6 @@ package meta
 
 import "strings"
 
-// NormalizeID lowercases an identifier and collapses separators into single
-// dashes, dropping characters that are not safe in a resource ID.
 func NormalizeID(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	var b strings.Builder
@@ -23,8 +21,6 @@ func NormalizeID(s string) string {
 	return strings.Trim(b.String(), "-")
 }
 
-// Humanize turns an identifier into a display name. "golang" is rendered as
-// the language's conventional name rather than as a title-cased word.
 func Humanize(id string) string {
 	id = strings.ReplaceAll(id, "golang", "Go")
 	words := strings.FieldsFunc(id, func(r rune) bool { return r == '-' || r == '_' })

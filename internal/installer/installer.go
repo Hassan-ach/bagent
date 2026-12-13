@@ -1,4 +1,3 @@
-// Package installer applies install plans to a project's .agents directory.
 // Every managed file is hash-tracked; modified or unmanaged files are never
 // silently overwritten.
 package installer
@@ -27,7 +26,6 @@ import (
 
 const agentsDir = ".agents"
 
-// Installer applies plans relative to one project root.
 type Installer struct {
 	catalog      domain.Catalog
 	root         string
@@ -40,13 +38,10 @@ type Installer struct {
 
 var _ domain.Installer = (*Installer)(nil)
 
-// New creates an installer for root using an adapter registry. The registry
-// is shared with the composition root instead of being rebuilt per installer.
 func New(c domain.Catalog, root string, reg *adapters.Registry) *Installer {
 	return &Installer{catalog: c, root: root, registry: reg}
 }
 
-// Preview renders a plan as human-readable text without writing anything.
 func (i *Installer) Preview(_ context.Context, plan domain.InstallPlan) (string, error) {
 	var b strings.Builder
 	b.WriteString("Installation plan:\n")
@@ -68,7 +63,6 @@ func (i *Installer) Preview(_ context.Context, plan domain.InstallPlan) (string,
 	return b.String(), nil
 }
 
-// Apply writes the plan, records hashes, renders adapters and persists state.
 func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg domain.ProjectConfig) (domain.ApplyResult, error) {
 	result := domain.ApplyResult{Installed: []domain.InstalledEntry{}}
 	policy := cfg.Conflict
@@ -91,21 +85,17 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 	if err != nil {
 		return result, err
 	}
-	// An empty lockfile (truncated, hand-edited, botched merge) proves as
-	// little as a deleted one when manifest.json still records installs.
+
 	if len(lock.Resources) == 0 && len(entries) > 0 {
 		lockMissing = true
 	}
 	locked := lockedFiles(lock)
-	// With the whole lockfile gone, manifest.json is the only ownership
-	// record left. A partial lockfile stays conservative: an untracked path
-	// is still treated as unmanaged.
+
 	adopted := map[string]bool{}
 	if lockMissing {
 		adopted = adoptedFiles(entries)
 	}
-	// Removal is destructive, so it only trusts manifest.json when the
-	// lockfile is truly gone, not merely empty.
+
 	removeAdopted := adopted
 	if !lockAbsent {
 		removeAdopted = map[string]bool{}
@@ -115,8 +105,7 @@ func (i *Installer) Apply(ctx context.Context, plan domain.InstallPlan, cfg doma
 		byID[e.ID] = e
 	}
 	ignored := map[string]bool{}
-	// The local marker is derived state: reconcile it from the project-local
-	// catalog on every apply so repairs and keeps cannot clear or miss it.
+
 	for id, e := range byID {
 		local, err := isProjectLocal(i.root, id)
 		if err != nil {
@@ -207,9 +196,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		for _, rel := range existing.Files {
 			expected, tracked := locked[rel]
 			if !tracked {
-				// Let the normal install loop decide: with a wholly missing
-				// lockfile it checks content before adopting, otherwise the
-				// path stays unmanaged.
+
 				allTracked = false
 				break
 			}
@@ -249,10 +236,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		if err != nil {
 			return err
 		}
-		// Byte-identical content is never a conflict: there is nothing to
-		// overwrite. This also adopts files staged in place by fetch, which
-		// writes a resource's manifest and payload into .agents before the
-		// install plan runs.
+
 		if current, readErr := os.ReadFile(path); readErr == nil {
 			if string(current) == string(data) {
 				written = append(written, rel)
@@ -268,8 +252,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		if conflict != nil {
 			addConflict(result, *conflict)
 			if conflict.Resolution == "skip" {
-				// Keep the file tracked only if it already was; an unmanaged
-				// file stays unmanaged and is never adopted.
+
 				if contains(existingFiles, rel) {
 					written = append(written, rel)
 				}
@@ -280,9 +263,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 			return err
 		}
 		wrote = true
-		// Register the file as managed for this apply so adapter rendering in
-		// the same run can write to the same path without being mistaken for
-		// an unmanaged collision.
+
 		locked[rel] = hash.Bytes(data)
 		written = append(written, rel)
 	}
@@ -292,8 +273,7 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		direct = existing.Direct
 		versionChanged = existing.Version != r.Manifest.Version
 	}
-	// A pinned version change is a change to the project even when the
-	// payload bytes are identical.
+
 	if wrote || versionChanged {
 		result.Changed++
 	}
@@ -342,10 +322,7 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 		expected, tracked := locked[rel]
 		if !tracked {
 			if adopted[rel] {
-				// The whole lockfile is gone but manifest.json says this
-				// path is ours. Reinstall through checkWrite, which adopts
-				// identical content and applies the conflict policy to
-				// anything that may hold user edits.
+
 				repair = true
 				continue
 			}
@@ -366,9 +343,7 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 		if actual == expected {
 			continue
 		}
-		// A file that already matches what the catalog holds is not a user
-		// edit: fetch stages new content in place before the plan runs, so
-		// repair it instead of reporting a conflict.
+
 		if i.matchesCatalog(ctx, action.ID, rel, actual) {
 			repair = true
 			continue
@@ -377,10 +352,9 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 		case domain.ConflictFail:
 			return domain.NewManagedFileModified(rel)
 		case domain.ConflictSkip:
-			// Record the conflict so the lockfile refresh preserves the old
-			// hash instead of re-baselining the user's edit.
+
 			addConflict(result, domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)})
-		default: // backup, force
+		default:
 			repair = true
 		}
 	}
@@ -403,8 +377,6 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 	return nil
 }
 
-// matchesCatalog reports whether rel on disk still matches the catalog payload
-// for id. It distinguishes in-place updates from user edits.
 func (i *Installer) matchesCatalog(ctx context.Context, id, rel, actual string) bool {
 	r, err := i.catalog.Get(ctx, id)
 	if err != nil {
@@ -482,8 +454,7 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 		removed = true
 	}
 	if entry.Local && skipped {
-		// Keep the entry so a later removal can finish; the files and the
-		// local manifests are still there.
+
 		byID[id] = entry
 	} else {
 		delete(byID, id)
@@ -499,9 +470,6 @@ func (i *Installer) remove(_ context.Context, id string, byID map[string]domain.
 	return nil
 }
 
-// Only the catalog layout <category>/<plural>/<id> counts, and the manifest
-// must really carry that id: a fetched resource may bundle example resources
-// with the same directory name.
 func findLocalManifests(base, id string) ([]string, error) {
 	if !fsx.Exists(base) {
 		return nil, nil
@@ -514,8 +482,7 @@ func findLocalManifests(base, id string) ([]string, error) {
 		if !d.IsDir() || d.Name() != id {
 			return nil
 		}
-		// A directory that merely shares the name may be a category
-		// component; only the catalog layout counts, and only then prune.
+
 		if m, err := manifest.LoadManifest(path); err == nil && m.ID == id && filepath.Base(filepath.Dir(path)) == m.Type.Plural() {
 			matches = append(matches, path)
 			return filepath.SkipDir
@@ -525,9 +492,6 @@ func findLocalManifests(base, id string) ([]string, error) {
 	return matches, err
 }
 
-// isProjectLocal reports whether id has a project-owned catalog entry: a
-// manifest.yaml beside the installed copy under .agents/<plural>/<id>, or in
-// the legacy .agents/fetched tree.
 func isProjectLocal(root, id string) (bool, error) {
 	matches, err := findLocalManifests(filepath.Join(root, agentsDir), id)
 	return len(matches) > 0, err
@@ -595,9 +559,7 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 			result.Unmanaged = append(result.Unmanaged, "adapter "+name+" is not registered")
 			continue
 		}
-		// The adapter's layout, not its name, decides what it handles and
-		// where. Automation is routed to the adapter's own renderer when it
-		// implements one, otherwise to the shared renderer keyed by layout.
+
 		layout := adapters.LayoutOf(adapter)
 		var supported, automations []domain.Resource
 		for _, r := range resources {
@@ -708,8 +670,6 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 	return nil
 }
 
-// JSON objects are deep-merged so settings.json can hold both mcpServers
-// and hooks; everything else is appended in order.
 func mergeContent(existing, incoming []byte) []byte {
 	if len(existing) == 0 {
 		return append([]byte(nil), incoming...)
@@ -753,9 +713,6 @@ func deepMerge(a, b map[string]interface{}) map[string]interface{} {
 	return out
 }
 
-// Defaults to all registered adapters when unset; an explicit empty list
-// renders no adapters, and agents-only installs render just the AGENTS.md
-// entrypoint.
 func (i *Installer) harnessNames() []string {
 	if i.agentsOnly {
 		if name := i.registry.DefaultEntrypoint(); name != "" {
@@ -769,17 +726,13 @@ func (i *Installer) harnessNames() []string {
 	return i.harnesses
 }
 
-// SetHarnesses configures which adapters render during Apply. An empty list is
-// meaningful: it renders no harness projections at all.
 func (i *Installer) SetHarnesses(names []string) {
 	i.harnesses = append([]string(nil), names...)
 	i.harnessesSet = true
 }
 
-// SetAgentsOnly limits rendering to .agents/ and AGENTS.md.
 func (i *Installer) SetAgentsOnly(v bool) { i.agentsOnly = v }
 
-// SetLogger sets the structured logger for the installer.
 func (i *Installer) SetLogger(l logging.Logger) { i.log = l }
 
 func checkWrite(root, rel string, data []byte, locked map[string]string, adopted map[string]bool, policy domain.ConflictPolicy) (*domain.Conflict, error) {
@@ -793,10 +746,7 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, adopted
 	expected, tracked := locked[rel]
 	if !tracked {
 		if adopted[rel] {
-			// The path is ours per manifest.json but its hash was lost (for
-			// example the lockfile was deleted). Adopt it only when the file
-			// is exactly what we are about to write; otherwise it may hold
-			// user edits and follows the conflict policy.
+
 			current, readErr := os.ReadFile(path)
 			if readErr == nil && string(current) == string(data) {
 				return nil, nil
@@ -816,8 +766,7 @@ func checkWrite(root, rel string, data []byte, locked map[string]string, adopted
 		case domain.ConflictFail:
 			return c, domain.NewManagedFileModified(rel)
 		case domain.ConflictSkip:
-			// Record what we wanted to write, not the user's edit, so the
-			// conflict resurfaces on the next run instead of being adopted.
+
 			locked[rel] = hash.Bytes(data)
 			return c, nil
 		case domain.ConflictBackup:
@@ -863,8 +812,7 @@ func checkRemove(root, rel string, locked map[string]string, adopted map[string]
 	expected, tracked := locked[rel]
 	if !tracked {
 		if adopted[rel] {
-			// Ours per manifest.json but without a hash: let the policy
-			// decide instead of pretending it is somebody else's file.
+
 			c := &domain.Conflict{Path: rel, Kind: domain.ConflictModified, Resolution: string(policy)}
 			if policy == domain.ConflictFail {
 				return c, domain.NewManagedFileModified(rel)
@@ -887,8 +835,6 @@ func checkRemove(root, rel string, locked map[string]string, adopted map[string]
 	return c, nil
 }
 
-// They stay ours even when the lockfile lost their hashes, so repairs do not
-// mistake them for unmanaged files.
 func adoptedFiles(entries []domain.InstalledEntry) map[string]bool {
 	out := map[string]bool{}
 	for _, e := range entries {

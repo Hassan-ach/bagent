@@ -1,4 +1,3 @@
-// Package codex renders canonical rules and skills into AGENTS.md sections.
 package codex
 
 import (
@@ -10,8 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders rules and skills natively as AGENTS.md sections. Other types
-// are degraded into the same file in lenient mode.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -24,8 +21,6 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	return domain.Capabilities{Types: []domain.ResourceType{domain.TypeRule, domain.TypeSkill}}
 }
 
-// Layout declares AGENTS.md as Codex's instructions entrypoint. Codex has no
-// native agent/command discovery, so those stay unsupported.
 func (a *Adapter) Layout() domain.Layout {
 	return domain.Layout{
 		Harness:      a.Name(),

@@ -149,8 +149,7 @@ func TestPromptBaselineReview(t *testing.T) {
 	f := testFacets()
 	b := Baseline{Resources: []string{"git-workflow", "code-review", "planner", "security-review"}}
 	var out bytes.Buffer
-	// baseline yes, review yes, search "review", toggle item 2 of the filtered
-	// view (security-review), clear filter, finish.
+
 	input := "\n\ny\ny\nreview\n2\nall\n\n"
 	sel, err := Prompt(strings.NewReader(input), &out, f, b, Selection{})
 	if err != nil {
@@ -185,7 +184,7 @@ func TestPlanUsesReviewedBaseline(t *testing.T) {
 
 func TestReviewInvalidChoice(t *testing.T) {
 	var out bytes.Buffer
-	// baseline yes, review yes, invalid number, then finish
+
 	input := "\n\ny\ny\n99\n\n"
 	sel, err := Prompt(strings.NewReader(input), &out, testFacets(), testBaseline(), Selection{})
 	if err != nil {

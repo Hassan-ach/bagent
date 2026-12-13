@@ -68,8 +68,6 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 	return selected, dest, nil
 }
 
-// narrowFetchTypes lets the user drop detected types before choosing findings.
-// Every type starts selected, so Enter keeps the full scan.
 func narrowFetchTypes(in *os.File, w io.Writer, findings []fetch.Finding) ([]fetch.Finding, error) {
 	counts := map[domain.ResourceType]int{}
 	var order []domain.ResourceType
@@ -109,7 +107,6 @@ func narrowFetchTypes(in *os.File, w io.Writer, findings []fetch.Finding) ([]fet
 	return kept, nil
 }
 
-// confirmAmbiguousTypes asks for a type when the scan only guessed one.
 func confirmAmbiguousTypes(cmd *cobra.Command, selected []fetch.Finding) ([]fetch.Finding, error) {
 	for i := range selected {
 		if !selected[i].Ambiguous {
@@ -152,7 +149,6 @@ func destinationItems(a *app.App) []tui.Item {
 	}
 }
 
-// promptFetch is the numbered fallback for non-TTY sessions.
 func promptFetch(cmd *cobra.Command, findings []fetch.Finding, defaultTo string) ([]fetch.Finding, string, error) {
 	reader := bufio.NewReader(cmd.InOrStdin())
 	out(cmd, "Found %d importable resource(s):\n", len(findings))
@@ -201,7 +197,6 @@ func promptFetch(cmd *cobra.Command, findings []fetch.Finding, defaultTo string)
 	}
 }
 
-// promptAmbiguousTypes asks for a type when the scan only guessed one.
 func promptAmbiguousTypes(cmd *cobra.Command, reader *bufio.Reader, selected []fetch.Finding) ([]fetch.Finding, error) {
 	types := []domain.ResourceType{
 		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand,

@@ -1,6 +1,3 @@
-// Package discovery holds the shared rules for walking agent configuration
-// trees: which directories to skip, how harness config roots map onto the
-// conventional layout, and where manifest-defined resources live.
 package discovery
 
 import (
@@ -35,18 +32,13 @@ var SkippedDirs = map[string]bool{
 	"__pycache__": true, ".next": true, "coverage": true, "sessions": true,
 }
 
-// SkipDir reports whether a directory name should not be walked.
 func SkipDir(name string) bool { return SkippedDirs[name] }
 
-// HarnessDirs are agent-config roots whose children follow the conventional
-// layout (skills/, agents/, commands/, ...).
 var HarnessDirs = map[string]bool{
 	".claude": true, ".cursor": true, ".opencode": true, ".codex": true,
 	".gemini": true, ".agents": true,
 }
 
-// ConfigRest strips a leading harness config directory from a slash-separated
-// relative path.
 func ConfigRest(rel string) []string {
 	segs := strings.Split(rel, "/")
 	if len(segs) > 1 && HarnessDirs[segs[0]] {
@@ -55,14 +47,11 @@ func ConfigRest(rel string) []string {
 	return segs
 }
 
-// IsManifestDir reports whether dir contains a manifest.yaml file.
 func IsManifestDir(dir string) bool {
 	info, err := os.Stat(filepath.Join(dir, manifest.ManifestFile))
 	return err == nil && !info.IsDir()
 }
 
-// BundleKind reports whether config-rest segments name a top-level hooks or
-// plugins bundle. The returned kind is singular ("hook", "plugin").
 func BundleKind(segs []string) (string, bool) {
 	if len(segs) != 1 {
 		return "", false

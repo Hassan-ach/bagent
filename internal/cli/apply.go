@@ -86,7 +86,6 @@ func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD 
 	a.SetHarnesses(cfg.Harnesses)
 }
 
-// confirmApply reports whether to run the install. false with nil error means preview or cancel.
 func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
 	if assumeYes {
 		return true, nil
@@ -121,8 +120,6 @@ func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, u
 	return previewAndApplyWithHarnesses(cmd, a, cfg, nil, useTUI, assumeYes, shortResult)
 }
 
-// previewAndApplyWithHarnesses is previewAndApply with an explicit adapter list
-// for rendering. The persisted project config keeps its own harness list.
 func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, renderHarnesses []string, useTUI, assumeYes, shortResult bool) error {
 	installed, err := loadInstalled(a)
 	if err != nil {
@@ -163,8 +160,6 @@ func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTU
 	return addResourcesAndApplyWithHarnesses(cmd, a, newIDs, nil, useTUIConfirm, assumeYes)
 }
 
-// addResourcesAndApplyWithHarnesses is addResourcesAndApply with an explicit
-// adapter list for rendering; the saved config keeps its harnesses.
 func addResourcesAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, newIDs, renderHarnesses []string, useTUIConfirm, assumeYes bool) error {
 	cfg, err := loadConfig(a)
 	if err != nil {
@@ -199,8 +194,6 @@ func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, 
 	return nil
 }
 
-// reportApply prints what an apply actually changed: resources, harness
-// projections, and any conflicts handled by the policy.
 func reportApply(cmd *cobra.Command, result domain.ApplyResult, appliedFmt string, args ...interface{}) {
 	out(cmd, appliedFmt, append([]interface{}{result.Changed}, args...)...)
 	if result.Rendered > 0 {
@@ -227,7 +220,6 @@ func reportApply(cmd *cobra.Command, result domain.ApplyResult, appliedFmt strin
 	}
 }
 
-// defaultHarness prefers OpenCode, then any registered adapter.
 func defaultHarness(a *app.App) string {
 	if _, err := a.Registry.Get("opencode"); err == nil {
 		return "opencode"

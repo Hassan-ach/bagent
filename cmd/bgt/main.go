@@ -1,4 +1,3 @@
-// bgt is the short alias for bagent. It shares the exact same entrypoint.
 package main
 
 import (

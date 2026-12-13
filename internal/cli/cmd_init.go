@@ -41,8 +41,7 @@ func newInitCommand() *cobra.Command {
 			if boolFlag(cmd, "full") && len(profiles) == 0 {
 				return fmt.Errorf("--full requires --profile")
 			}
-			// Validate an explicit --harness before any prompt so bad input
-			// fails fast, even when the TUI picker runs later.
+
 			var explicitHarness []string
 			if cmd.Flags().Changed("harness") {
 				explicitHarness = stringSliceFlag(cmd, "harness")
@@ -194,8 +193,7 @@ func newInitCommand() *cobra.Command {
 				return fmt.Errorf("no resources selected")
 			}
 			warnDuplicateNames(cmd, a, ids)
-			// Validate only what the user asked for; the entrypoint adapter
-			// is appended later from the registry's discovery layout.
+
 			requested := explicitHarness
 			if len(harnessChoice) > 0 {
 				requested = harnessChoice
@@ -227,7 +225,7 @@ func newInitCommand() *cobra.Command {
 			if noAgentsMD {
 				harnesses = a.Registry.WithoutEntrypoints(harnesses)
 			}
-			// Do not carry unregistered names from an old config forever.
+
 			known := a.Registry.Names()
 			kept := harnesses[:0]
 			for _, h := range harnesses {
@@ -270,9 +268,6 @@ func newInitCommand() *cobra.Command {
 	return cmd
 }
 
-// warnDuplicateNames reports resources that expose the same harness-visible
-// name (for example two frameworks both shipping a "tdd" skill), since harness
-// registries may key on that name.
 func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 	seen := make(map[string]string, len(ids))
 	for _, id := range ids {
@@ -309,7 +304,6 @@ func namedItems(names []string, selected []string) []tui.Item {
 	return items
 }
 
-// resolveSetupFile checks the flag, then the catalog directory, then the cwd.
 func resolveSetupFile(cmd *cobra.Command, flag, name, catalogDir string) []string {
 	if value := stringFlag(cmd, flag); value != "" {
 		return []string{value}

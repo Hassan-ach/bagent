@@ -1,5 +1,3 @@
-// Package fsx contains safe, atomic filesystem operations used by the
-// installer. Every path is constrained to a project root.
 package fsx
 
 import (
@@ -12,7 +10,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// SafePath resolves rel under root, rejecting absolute paths and traversal.
 func SafePath(root, rel string) (string, error) {
 	if rel == "" {
 		return "", fmt.Errorf("empty path")

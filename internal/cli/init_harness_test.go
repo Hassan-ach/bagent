@@ -28,8 +28,6 @@ func hasHarness(harnesses []string, want string) bool {
 	return false
 }
 
-// Re-running init must not silently drop harnesses configured earlier: the
-// resource selection merges, so the harness list should too.
 func TestReinitMergesHarnesses(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -52,8 +50,6 @@ func TestReinitMergesHarnesses(t *testing.T) {
 	}
 }
 
-// A plain re-init (no --harness) keeps the configured list instead of
-// injecting the defaults.
 func TestReinitKeepsHarnessesWithoutFlag(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -73,7 +69,6 @@ func TestReinitKeepsHarnessesWithoutFlag(t *testing.T) {
 	}
 }
 
-// Explicit flags still win over the merged list.
 func TestReinitHarnessFlagOverrides(t *testing.T) {
 	t.Run("--no-agents-md drops the entrypoint", func(t *testing.T) {
 		dir := t.TempDir()

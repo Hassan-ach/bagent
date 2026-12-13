@@ -76,13 +76,13 @@ func TestCursorNavigation(t *testing.T) {
 func TestToggleAndSelectedOrder(t *testing.T) {
 	s := New("pick", []Item{{ID: "a", Label: "A"}, {ID: "b", Label: "B"}, {ID: "c", Label: "C"}})
 	s.HandleKey("down")
-	s.HandleKey("toggle") // b
+	s.HandleKey("toggle")
 	s.HandleKey("down")
-	s.HandleKey("toggle") // c
+	s.HandleKey("toggle")
 	if got := strings.Join(s.Selected(), ","); got != "b,c" {
 		t.Fatalf("selected = %q", got)
 	}
-	s.HandleKey("toggle") // untoggle c
+	s.HandleKey("toggle")
 	if got := strings.Join(s.Selected(), ","); got != "b" {
 		t.Fatalf("selected = %q", got)
 	}
@@ -108,7 +108,7 @@ func TestToggleAfterFilterUsesVisibleIndex(t *testing.T) {
 func TestSingleMode(t *testing.T) {
 	s := NewSingle("pick", []Item{{ID: "preview", Label: "Preview"}, {ID: "write", Label: "Write"}})
 	s.HandleKey("down")
-	s.HandleKey("toggle") // no-op in single mode
+	s.HandleKey("toggle")
 	if got := strings.Join(s.Selected(), ","); got != "write" {
 		t.Fatalf("selected = %q", got)
 	}

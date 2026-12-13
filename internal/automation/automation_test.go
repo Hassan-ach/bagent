@@ -130,8 +130,6 @@ func TestRenderMCPCodexTOML(t *testing.T) {
 	}
 }
 
-// Each harness owns its output; there is no portable fallback that writes
-// another harness's files.
 func TestRenderUnknownHarnessErrors(t *testing.T) {
 	if files, err := Render(mcpResource(), "unknown"); err == nil {
 		t.Fatalf("expected an error, got %v", paths(files))
@@ -204,7 +202,6 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-// One resource can carry both MCP servers and hooks; both must render.
 func TestRenderMixedBundle(t *testing.T) {
 	r := domain.Resource{
 		Manifest: domain.Manifest{ID: "mixed", Type: domain.TypeAutomation, Files: []string{"mixed.json"}},

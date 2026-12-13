@@ -1,7 +1,3 @@
-// Package opencode renders canonical resources into the files OpenCode V2
-// discovers. The layout encoded here follows opencode-discovery.md: file-based
-// agents, commands and skills under .opencode/, AGENTS.md as the instructions
-// entrypoint, and opencode.json for instructions, MCP servers and plugins.
 package opencode
 
 import (
@@ -15,8 +11,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders skills, agents, commands, rules and automations into
-// OpenCode's discovered locations.
 type Adapter struct{}
 
 var (
@@ -64,8 +58,6 @@ func (a *Adapter) Layout() domain.Layout {
 	}
 }
 
-// Render renders one resource. Rules have no native file, so they produce an
-// instructions entry in opencode.json.
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -87,8 +79,6 @@ func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.Rend
 	return []domain.OutputFile{out}, nil
 }
 
-// RenderAll emits every discovered file plus one config document for the
-// instructions contributed by rules.
 func (a *Adapter) RenderAll(ctx context.Context, resources []domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -124,8 +114,6 @@ func (a *Adapter) RenderAll(ctx context.Context, resources []domain.Resource, cf
 	return out, nil
 }
 
-// RenderAutomation writes MCP servers into opencode.json, preserves hooks as a
-// note (OpenCode runs hooks through plugins), and installs plugin files.
 func (a *Adapter) RenderAutomation(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -205,9 +193,7 @@ func renderResource(r domain.Resource) (string, string) {
 	id := adapters.SafeID(r.Manifest.ID)
 	switch r.Manifest.Type {
 	case domain.TypeAgent:
-		// OpenCode lets a frontmatter name override the path-derived agent ID.
-		// Keep the stable bagent ID so list/remove/lockfile/config references
-		// all name the same agent.
+
 		r.Manifest.Name = r.Manifest.ID
 		extra := append([]adapters.Field{{Key: "mode", Value: "subagent"}}, permissionFields(r)...)
 		return ".opencode/agents/" + id + ".md", document(r, extra...)
@@ -229,12 +215,6 @@ func document(r domain.Resource, extra ...adapters.Field) string {
 	return b.String()
 }
 
-// permissionFields renders the documented permissions list shape:
-//
-//	permissions:
-//	  - action: bash
-//	    resource: "*"
-//	    effect: allow
 func permissionFields(r domain.Resource) []adapters.Field {
 	tools := r.Manifest.Requirements.Tools
 	if len(tools) == 0 {

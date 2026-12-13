@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// fixture creates a temporary directory populated with the named files.
 func fixture(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -260,7 +259,7 @@ func TestDetectMultipleMarkersDeterministicOrder(t *testing.T) {
 	if !reflect.DeepEqual(gotLang, wantLang) {
 		t.Errorf("languages = %v, want %v", gotLang, wantLang)
 	}
-	// Two markers for the same language must be merged and their evidence sorted.
+
 	if len(first) != 4 {
 		t.Fatalf("got %d recommendations, want 4", len(first))
 	}

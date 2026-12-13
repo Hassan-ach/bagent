@@ -75,7 +75,7 @@ func TestScan(t *testing.T) {
 			t.Errorf("%s = kind %q id %q, want %q %q", p, f.Kind, f.ID, w.kind, w.id)
 		}
 	}
-	// Skills are auto-detected; loose scripts are only a heuristic guess.
+
 	if f := byPath["scripts/build.sh"]; !f.Ambiguous {
 		t.Error("scripts/build.sh should be marked ambiguous")
 	}

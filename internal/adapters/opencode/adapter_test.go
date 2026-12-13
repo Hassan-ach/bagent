@@ -59,8 +59,6 @@ func TestRenderNativeTypes(t *testing.T) {
 	}
 }
 
-// Rules have no native file in OpenCode V2; they are wired through the
-// instructions array in opencode.json.
 func TestRenderRuleUsesInstructions(t *testing.T) {
 	r := resource(domain.TypeRule)
 	r.Manifest.Files = []string{"rule.md"}
@@ -290,7 +288,6 @@ func resource(typ domain.ResourceType) domain.Resource {
 	}
 }
 
-// A mixed MCP + hooks resource writes both its config and the hook note.
 func TestRenderAutomationMixedMCPAndHooks(t *testing.T) {
 	r := domain.Resource{
 		Manifest: domain.Manifest{ID: "mixed", Type: domain.TypeAutomation, Files: []string{"mixed.json"}},

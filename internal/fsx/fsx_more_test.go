@@ -35,7 +35,6 @@ func TestRemoveExistingAndMissingFile(t *testing.T) {
 		t.Fatal("Remove should delete the file")
 	}
 
-	// Removing an already-missing file is a no-op.
 	if err := Remove(root, rel); err != nil {
 		t.Fatalf("Remove(missing) should be a no-op: %v", err)
 	}
@@ -96,8 +95,6 @@ func TestSafePathRelativeRootAndNestedPaths(t *testing.T) {
 func TestWriteFileInvalidModeEmptyDataAndTraversal(t *testing.T) {
 	root := t.TempDir()
 
-	// A zero (or otherwise unusual) permission mode is accepted: Chmod simply
-	// applies the permission bits, so writing must not fail.
 	if err := WriteFile(root, "zero.txt", []byte("z"), 0); err != nil {
 		t.Fatalf("WriteFile with mode 0: %v", err)
 	}
@@ -105,7 +102,6 @@ func TestWriteFileInvalidModeEmptyDataAndTraversal(t *testing.T) {
 		t.Fatal("file with mode 0 was not created")
 	}
 
-	// Deeply nested parents are created automatically.
 	rel := "a/b/c/d/e/f/deep.txt"
 	if err := WriteFile(root, rel, []byte("deep"), 0o600); err != nil {
 		t.Fatalf("WriteFile nested: %v", err)
@@ -122,7 +118,6 @@ func TestWriteFileInvalidModeEmptyDataAndTraversal(t *testing.T) {
 		t.Fatalf("mode = %o, want 600", got)
 	}
 
-	// Overwriting replaces the whole file atomically, leaving no temp files.
 	if err := WriteFile(root, rel, []byte("new"), 0o644); err != nil {
 		t.Fatalf("overwrite: %v", err)
 	}
@@ -140,7 +135,6 @@ func TestWriteFileInvalidModeEmptyDataAndTraversal(t *testing.T) {
 		}
 	}
 
-	// Empty data is written as an empty file.
 	if err := WriteFile(root, "empty.txt", nil, 0o644); err != nil {
 		t.Fatalf("empty write: %v", err)
 	}
