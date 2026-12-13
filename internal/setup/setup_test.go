@@ -130,6 +130,21 @@ func TestPromptDefaultsAndErrors(t *testing.T) {
 	}
 }
 
+func TestPromptHonorsNoBaselineDefault(t *testing.T) {
+	f := testFacets()
+	var out bytes.Buffer
+	sel, err := Prompt(strings.NewReader("\n\n\n"), &out, f, testBaseline(), Selection{IncludeBaseline: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sel.IncludeBaseline {
+		t.Fatal("baseline should stay disabled when the default is false")
+	}
+	if !strings.Contains(out.String(), "[y/N]") {
+		t.Fatalf("baseline prompt should show [y/N]: %q", out.String())
+	}
+}
+
 func TestPromptBaselineReview(t *testing.T) {
 	f := testFacets()
 	b := Baseline{Resources: []string{"git-workflow", "code-review", "planner", "security-review"}}

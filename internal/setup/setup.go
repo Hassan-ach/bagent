@@ -144,9 +144,6 @@ func dedupe(values []string) []string {
 // by a yes/no question for the baseline.
 func Prompt(in io.Reader, out io.Writer, f Facets, b Baseline, defaults Selection) (Selection, error) {
 	sel := Selection{IncludeBaseline: defaults.IncludeBaseline}
-	if !defaults.IncludeBaseline {
-		sel.IncludeBaseline = true
-	}
 	reader := bufio.NewReader(in)
 	langs, err := choose(reader, out, "Languages you are working with", f.LanguageNames(), defaults.Languages)
 	if err != nil {
@@ -158,7 +155,11 @@ func Prompt(in io.Reader, out io.Writer, f Facets, b Baseline, defaults Selectio
 		return sel, err
 	}
 	sel.Strategies = strats
-	fmt.Fprintf(out, "Include the general baseline (git, review, security, PR)? [Y/n]: ")
+	hint := "Y/n"
+	if !sel.IncludeBaseline {
+		hint = "y/N"
+	}
+	fmt.Fprintf(out, "Include the general baseline (git, review, security, PR)? [%s]: ", hint)
 	line, err := reader.ReadString('\n')
 	if err != nil && err != io.EOF {
 		return sel, err
@@ -166,6 +167,8 @@ func Prompt(in io.Reader, out io.Writer, f Facets, b Baseline, defaults Selectio
 	switch strings.ToLower(strings.TrimSpace(line)) {
 	case "n", "no":
 		sel.IncludeBaseline = false
+	case "y", "yes":
+		sel.IncludeBaseline = true
 	}
 	if !sel.IncludeBaseline {
 		return sel, nil

@@ -257,7 +257,7 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().Bool("full", false, "include full_resources extras from the selected profiles")
 	cmd.Flags().StringSliceP("language", "l", nil, "language facet, e.g. go (repeatable)")
 	cmd.Flags().StringSliceP("strategy", "s", nil, "strategy facet, e.g. tdd (repeatable)")
-	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render, or generic (repeatable; init only adds, edit .agents/config.yaml to remove)")
+	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render (repeatable; init only adds, edit .agents/config.yaml to remove)")
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
 	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
