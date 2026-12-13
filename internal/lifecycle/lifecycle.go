@@ -93,6 +93,12 @@ func (m *Manager) UpdatePlan(ctx context.Context, ids []string) (domain.InstallP
 		}
 		r, err := m.catalog.Get(ctx, sel.ID)
 		if err != nil {
+			// A resource removed from the catalog is doctor's missing-resource
+			// issue; an update of everything else should still proceed. An
+			// explicitly requested ID stays an error.
+			if errors.Is(err, domain.ErrNotFound) && !wanted[sel.ID] {
+				continue
+			}
 			return domain.InstallPlan{}, err
 		}
 		locked, ok := lock.Resources[sel.ID]
@@ -166,7 +172,11 @@ func (m *Manager) SyncPlan(ctx context.Context) (domain.InstallPlan, error) {
 		if locked.Version == r.Manifest.Version {
 			plan.Actions = append(plan.Actions, domain.PlanAction{Kind: domain.ActionKeep, ID: sel.ID, From: locked.Version, To: r.Manifest.Version})
 		} else {
-			plan.Actions = append(plan.Actions, domain.PlanAction{Kind: domain.ActionUpgrade, ID: sel.ID, From: locked.Version, To: r.Manifest.Version, Because: "version skew"})
+			kind := domain.ActionUpgrade
+			if compare(r.Manifest.Version, locked.Version) < 0 {
+				kind = domain.ActionDowngrade
+			}
+			plan.Actions = append(plan.Actions, domain.PlanAction{Kind: kind, ID: sel.ID, From: locked.Version, To: r.Manifest.Version, Because: "version skew"})
 		}
 	}
 	for id, locked := range lock.Resources {

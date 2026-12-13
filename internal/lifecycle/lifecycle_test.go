@@ -127,3 +127,42 @@ func writeState(t *testing.T, root string, cfg domain.ProjectConfig, lock domain
 		t.Fatal(err)
 	}
 }
+
+func TestUpdatePlanSkipsMissingCatalogResource(t *testing.T) {
+	root := t.TempDir()
+	cfg := domain.ProjectConfig{Version: 1, Resources: []domain.SelectedResource{{ID: "a", Direct: true}, {ID: "gone", Direct: true}}}
+	lock := domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{
+		"a":    {ID: "a", Version: "0.1.0"},
+		"gone": {ID: "gone", Version: "0.1.0"},
+	}}
+	writeState(t, root, cfg, lock)
+	m := New(testcatalog.NewMemory(resource("a", "0.2.0")), noopInstaller{}, root)
+
+	plan, err := m.UpdatePlan(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("update of everything should tolerate a missing catalog resource: %v", err)
+	}
+	if len(plan.Actions) != 1 || plan.Actions[0].ID != "a" {
+		t.Fatalf("plan = %+v", plan.Actions)
+	}
+	if _, err := m.UpdatePlan(context.Background(), []string{"gone"}); err == nil {
+		t.Fatal("explicitly requesting a missing resource should error")
+	}
+}
+
+func TestSyncPlanMarksDowngrade(t *testing.T) {
+	root := t.TempDir()
+	cfg := domain.ProjectConfig{Version: 1, Resources: []domain.SelectedResource{{ID: "a", Direct: true}}}
+	lock := domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{
+		"a": {ID: "a", Version: "0.2.0"},
+	}}
+	writeState(t, root, cfg, lock)
+	m := New(testcatalog.NewMemory(resource("a", "0.1.0")), noopInstaller{}, root)
+	plan, err := m.SyncPlan(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Actions) != 1 || plan.Actions[0].Kind != domain.ActionDowngrade {
+		t.Fatalf("plan = %+v", plan.Actions)
+	}
+}
