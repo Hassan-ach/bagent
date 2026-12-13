@@ -152,12 +152,13 @@ Flow:
 
 1. Shallow clone (`--ref` pins a branch, tag or commit). Clones are cached under `<tmp>/bagent/repos` (cleared on reboot) and reused on later runs; `--refresh` re-fetches.
 2. Scan for `manifest.yaml` resources plus conventional `skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/` and `scripts/` trees (also under `.claude/`, `.cursor/`, `.opencode/`, and the other harness config directories).
-3. Checkbox selector: choose what to import.
-4. Destination selector: Project, Catalog, Preview only, or Cancel.
+3. Type narrowing (interactive): every detected type is preselected, so Enter keeps the full scan.
+4. Checkbox selector: choose what to import. Ambiguous findings (for example loose `scripts/`) ask for their type first.
+5. Destination selector: Project, Catalog, Preview only, or Cancel.
 
 Project destination keeps the chosen resources in the project tree (`.agents/<plural>/<id>/` with `manifest.yaml` and `source.yaml`, layered over the configured catalog for that project only) and installs them into `.agents/` and the configured harness outputs, regenerating `AGENTS.md`. `--type` limits the import to one or more resource types; an ambiguous finding (for example a loose script) asks for its type interactively. It never creates a `<project>/catalog` directory and requires an initialized workspace (`.agents/config.yaml`). Set `bagent config set-agents-only true` to render only `.agents/` + `AGENTS.md` and skip harness projections. Catalog destination adds them to the shared catalog after you pick an existing category or create a new one.
 
-Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--category` (non-interactive catalog category, default `general`), `--yes` (apply without prompting, selects everything), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
+Flags: `--ref`, `--refresh`, `--to catalog|project` (non-interactive default), `--category` (non-interactive catalog category, default `general`), `--type` (repeatable or comma-separated: `skill`, `agent`, `command`, `rule`, `workflow`, `automation`; singular or plural), `--yes` (apply without prompting, selects everything, keeping detected types for ambiguous findings), `--no-tui` (numbered prompts). `--json` lists findings without applying unless `--yes` is passed.
 
 ## Search behavior
 

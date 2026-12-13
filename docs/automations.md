@@ -27,7 +27,7 @@ flowchart TB
 | Kind | Resource type | Install copies canonical files | Extra harness files |
 |------|---------------|--------------------------------|---------------------|
 | Skill, agent, command, rule, workflow | not `automation` | `.agents/<type>s/<id>/` | `AGENTS.md` only (via `agentsmd`) |
-| MCP server definitions | `automation` | yes | `.mcp.json`, `.cursor/mcp.json`, `opencode.json`, … |
+| MCP server definitions | `automation` | yes | `.mcp.json`, `.cursor/mcp.json`, `.opencode/opencode.json`, … |
 | Hook manifests | `automation` | yes (including helper scripts) | `.claude/settings.json`, `.cursor/hooks.json`, … |
 | OpenCode plugins | `automation` | yes | `.opencode/plugins/**` for `.ts` / `.js` |
 
@@ -72,14 +72,14 @@ Entries become neutral `Server` values: command/args/env (stdio) or `url` (HTTP/
 | `cursor` | `.cursor/mcp.json` | `mcpServers` |
 | `gemini` | `.gemini/settings.json` | `mcpServers` (merged with hooks if both exist) |
 | `codex` | `.codex/config.toml` | `[mcp_servers.NAME]` |
-| `opencode` | `opencode.json` | `mcp` with `local` / `remote` entries |
+| `opencode` | `.opencode/opencode.json` | `mcp.servers` with `type: local` (`command` array) / `type: remote` (`url`) |
 
 ```mermaid
 flowchart LR
   JSON[mcp-servers.json] --> PARSE[Parse → Bundle MCP]
   PARSE --> C[claude .mcp.json]
   PARSE --> U[cursor .cursor/mcp.json]
-  PARSE --> O[opencode.json]
+  PARSE --> O[.opencode/opencode.json]
 ```
 
 Multiple automation resources can contribute to the same JSON file; the installer **deep-merges** objects before write.
@@ -149,11 +149,11 @@ Every path in `manifest.files` is copied by the installer to:
 
 | File type | Harness | Extra output |
 |-----------|---------|----------------|
-| `.ts`, `.js` | `opencode` | `.opencode/plugins/<same-relative-path>` |
+| `.ts`, `.js` | `opencode` | `.opencode/plugins/<same-relative-path>` plus a `plugins` entry in `.opencode/opencode.json` |
 | `.md` | any | stays under `.agents/automations/<id>/` (documentation) |
 | `.py`, shell, other | any | canonical tree only — **no** automatic placement in `.cursor/` etc. |
 
-If no native representation exists for a harness, render may add:
+If the harness is known but has no native representation for this automation kind, render may add:
 
 ```text
 .agents/automations/<id>/README.md

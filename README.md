@@ -44,7 +44,7 @@ bagent init
 - **Desired state** — `.agents/config.yaml` (languages, strategies, harnesses, selected resource IDs)
 - **Canonical copies** — `.agents/skills/`, `.agents/agents/`, etc. (harness-neutral Markdown and shared files)
 - **Lockfile** — `.agents/bagent.lock.json` (exact versions and SHA-256 per managed file)
-- **Harness-specific files** — e.g. `.cursor/`, `opencode.json`, `.mcp.json`, produced by adapters (one-way render from canonical resources)
+- **Harness-specific files** — e.g. `.cursor/`, `.opencode/opencode.json`, `.mcp.json`, produced by adapters (one-way render from canonical resources)
 
 **Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`). Only **automations** (MCP servers, hooks, plugins) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere. Details: [`docs/automations.md`](docs/automations.md).
 
@@ -124,7 +124,7 @@ AGENTS.md                      # Routing table for agents (from agentsmd adapter
   bagent.lock.json             # Pinned versions + hashes
   manifest.json                # Per-file install metadata
   skills/ ... agents/ ...      # Canonical resource trees
-.cursor/  .claude/  opencode.json  ...   # Harness outputs (depend on --harness)
+.cursor/  .claude/  .opencode/  ...      # Harness outputs (depend on --harness)
 ```
 
 ## How it works (short)

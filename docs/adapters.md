@@ -60,11 +60,11 @@ Encoded in `internal/adapters/opencode` from `opencode-discovery.md`:
 | Type | Placement | Notes |
 |------|-----------|-------|
 | skill | `.opencode/skills/<id>/SKILL.md` (`dir`) | OpenCode also reads `.agents/skills` and `.claude/skills` for compatibility |
-| agent | `.opencode/agents/<id>.md` (`file`) | frontmatter `description`, `mode`, `permissions` |
+| agent | `.opencode/agents/<id>.md` (`file`) | frontmatter `name` is the stable bagent ID (OpenCode lets `name` override the path-derived agent ID), plus `description`, `mode`, `permissions` |
 | command | `.opencode/commands/<id>.md` (`file`) | `$ARGUMENTS` template |
 | rule | `.opencode/opencode.json` → `instructions` (`config`) | V2 has no `.rules/` discovery |
 | workflow | `.opencode/degraded/<id>.md` (`file`, degraded) | no native representation |
-| automation | `.opencode/opencode.json` → `mcp.servers` / `plugins` (`config`) | hooks become a README note |
+| automation | `.opencode/opencode.json` → `mcp.servers` / `plugins` (`config`) | MCP servers merge under `mcp.servers`, `.ts`/`.js` plugins land in `.opencode/plugins/` and are listed in `plugins`, hooks become a README note |
 
 ## Built-in adapters
 
@@ -88,7 +88,7 @@ If none specified, the CLI defaults to `opencode`. When generating AGENTS.md, th
 Markdown adapters do not handle MCP or hooks. For `type: automation`:
 
 1. If the adapter implements `domain.AutomationAdapter`, it renders the automation itself (OpenCode merges `mcp.servers` and `plugins` into its config).
-2. Otherwise the installer calls `automation.Render(r, layout.Harness)` (see [Automations](automations.md)).
+2. Otherwise the installer calls `automation.Render(r, layout.Harness)` (see [Automations](automations.md)). There is no portable fallback: a harness with no native representation returns an error instead of writing another harness's files.
 
 Summary: parse JSON into a neutral `Bundle`, then emit harness-native MCP/hook files (and OpenCode plugins for `.ts`/`.js`). MCP transports: `stdio`, `http`, `sse`.
 

@@ -61,7 +61,7 @@ Think of three buckets:
 
 1. **Catalog** — your library (this repo’s `catalog/` or your fork).
 2. **Selection** — what this repo needs (`config.yaml` + lockfile).
-3. **Projection** — what each harness reads (`.cursor/`, `opencode.json`, etc.).
+3. **Projection** — what each harness reads (`.cursor/`, `.opencode/opencode.json`, etc.).
 
 Changing the catalog updates the library; `bagent update` moves projects forward; `bagent doctor` tells you if reality drifted.
 
