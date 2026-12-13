@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 func newRunRepo(t *testing.T) string {
@@ -104,7 +106,7 @@ func TestRunCLIProjectDestination(t *testing.T) {
 	if res.TempDir != "" {
 		t.Fatalf("project import must not use a temp dir: %q", res.TempDir)
 	}
-	want := filepath.Join(project, ".agents", "fetched")
+	want := filepath.Join(project, ".agents")
 	if res.InstallCatalog != want || len(res.Report.Written) == 0 {
 		t.Fatalf("result = %+v, want install catalog %s", res, want)
 	}
@@ -218,5 +220,54 @@ func TestValidateCategory(t *testing.T) {
 		if _, err := ValidateCategory(raw); err == nil {
 			t.Errorf("ValidateCategory(%q) expected an error", raw)
 		}
+	}
+}
+
+func TestParseTypes(t *testing.T) {
+	got, err := ParseTypes([]string{"skill", "agents,rules", "skill"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []domain.ResourceType{domain.TypeSkill, domain.TypeAgent, domain.TypeRule}
+	if len(got) != len(want) {
+		t.Fatalf("types = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("types = %v, want %v", got, want)
+		}
+	}
+	if _, err := ParseTypes([]string{"nonsense"}); err == nil {
+		t.Fatal("invalid type should error")
+	}
+}
+
+func TestRunCLIFiltersSelectedTypes(t *testing.T) {
+	opts := runOptions(t, newRunRepo(t))
+	opts.Yes, opts.To = true, "catalog"
+	opts.Types = []domain.ResourceType{domain.TypeSkill}
+	res, err := RunCLI(context.Background(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Findings) == 0 {
+		t.Fatal("no findings")
+	}
+	for _, f := range res.Findings {
+		if f.Type != domain.TypeSkill {
+			t.Fatalf("finding of type %s slipped through: %+v", f.Type, f)
+		}
+	}
+	if len(res.Report.Written) != 1 || res.Report.Written[0].ID != "foo" {
+		t.Fatalf("written = %+v, want only foo", res.Report.Written)
+	}
+}
+
+func TestRunCLITypeFilterNoMatch(t *testing.T) {
+	opts := runOptions(t, newRunRepo(t))
+	opts.Yes = true
+	opts.Types = []domain.ResourceType{domain.TypeAutomation}
+	if _, err := RunCLI(context.Background(), opts); err == nil || !strings.Contains(err.Error(), "no importable resources of type") {
+		t.Fatalf("err = %v", err)
 	}
 }

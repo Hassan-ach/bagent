@@ -1,7 +1,3 @@
-// Package bulk imports whole configuration trees (skills, agents, commands,
-// prompts, rules, workflows) into the canonical catalog, classifying each
-// resource into a category and de-duplicating identifiers globally.
-//
 // It only ever overwrites files it wrote itself (tracked in
 // .bulk-manifest.json). Anything else at a target path is left untouched and
 // reported as skipped.
@@ -33,25 +29,24 @@ const (
 	version         = "0.1.0"
 )
 
-// Source is one configuration tree to import.
 type Source struct {
 	Name     string
 	Root     string
-	URL      string // optional remote provenance
-	Revision string // optional remote revision
+	URL      string
+	Revision string
 }
 
-// Options configures a bulk import.
 type Options struct {
 	Sources   []Source
 	OutputDir string
-	Only      map[domain.ResourceType]bool // nil imports every type
-	Paths     []string                     // limit to top-level source directories
-	Category  string                       // optional category override for every resource
-	DryRun    bool
+	Only      map[domain.ResourceType]bool
+	Paths     []string
+	Category  string
+
+	Flat   bool
+	DryRun bool
 }
 
-// Report summarizes what was (or would be) imported.
 type Report struct {
 	Written    []string          `json:"written"`
 	Skipped    []string          `json:"skipped"`
@@ -64,26 +59,25 @@ type Report struct {
 type entry struct {
 	sourceName  string
 	root        string
-	path        string // absolute skill directory or single file
+	path        string
 	isDir       bool
 	typ         domain.ResourceType
 	rawID       string
 	description string
 	name        string
 	tags        []string
-	bodyName    string // primary markdown file, relative to path for dirs
-	keepName    bool   // preserve the source file name (non-markdown payloads)
+	bodyName    string
+	keepName    bool
 	url         string
 	revision    string
-	sanitized   int    // model-specific lines removed from markdown payloads
-	duplicateOf string // id of an already-identical catalog resource
-	categoryFix string // explicit category instead of classification
+	sanitized   int
+	duplicateOf string
+	categoryFix string
 
 	id       string
 	category string
 }
 
-// Run imports every matching resource from the configured sources.
 func Run(opts Options) (Report, error) {
 	report := Report{Renamed: map[string]string{}, ByCategory: map[string]int{}, ByType: map[string]int{}, Sanitized: map[string]int{}}
 	if opts.OutputDir == "" {
@@ -126,7 +120,7 @@ func Run(opts Options) (Report, error) {
 	for i := range entries {
 		e := &entries[i]
 		if e.duplicateOf != "" {
-			report.Skipped = append(report.Skipped, e.relDir()+" is identical to "+e.duplicateOf)
+			report.Skipped = append(report.Skipped, e.relDir(opts.Flat)+" is identical to "+e.duplicateOf)
 			continue
 		}
 		if opts.DryRun {
@@ -135,7 +129,7 @@ func Run(opts Options) (Report, error) {
 			report.ByCategory[e.category]++
 			continue
 		}
-		written, skip, err := writeEntry(opts.OutputDir, e, tracked)
+		written, skip, err := writeEntry(opts.OutputDir, e, tracked, opts.Flat)
 		if err != nil {
 			return report, err
 		}
@@ -149,7 +143,7 @@ func Run(opts Options) (Report, error) {
 		if e.sanitized > 0 {
 			report.Sanitized[e.id] = e.sanitized
 		}
-		tracked.Resources[e.relDir()] = trackedResource{Files: written, Source: e.sourceName, Type: string(e.typ)}
+		tracked.Resources[e.relDir(opts.Flat)] = trackedResource{Files: written, Source: e.sourceName, Type: string(e.typ)}
 	}
 	if !opts.DryRun {
 		if err := saveTracked(opts.OutputDir, tracked); err != nil {
@@ -161,7 +155,10 @@ func Run(opts Options) (Report, error) {
 	return report, nil
 }
 
-func (e entry) relDir() string {
+func (e entry) relDir(flat bool) string {
+	if flat {
+		return filepath.ToSlash(filepath.Join(e.typ.Plural(), e.id))
+	}
 	return filepath.ToSlash(filepath.Join(e.category, e.typ.Plural(), e.id))
 }
 
@@ -170,8 +167,7 @@ func assignIDs(entries []entry, report *Report, index map[string]string, tracked
 	batchSigs := map[string]string{}
 	for i := range entries {
 		e := &entries[i]
-		// An existing id is reusable only when it belongs to a resource this
-		// same source and type already wrote; anything else is a collision.
+
 		used := map[string]bool{}
 		for id, dir := range index {
 			t := tracked.Resources[dir]
@@ -276,8 +272,6 @@ func entrySignature(e entry) (string, error) {
 	return h.sum(), nil
 }
 
-// existingIndex maps every id already present in the catalog to its resource
-// directory (relative to the catalog root).
 func existingIndex(outputDir string) (map[string]string, error) {
 	index := map[string]string{}
 	err := filepath.WalkDir(outputDir, func(path string, d fs.DirEntry, err error) error {
@@ -327,8 +321,6 @@ func excludedFile(name string) bool {
 	return strings.HasSuffix(name, ".lock") || strings.HasSuffix(name, ".pyc") || name == ".DS_Store"
 }
 
-// excludedDir applies the shared skip rules plus hooks, which are imported as
-// an automation bundle rather than walked as ordinary content.
 func excludedDir(name string) bool { return discovery.SkipDir(name) || name == "hooks" }
 
 func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) ([]entry, error) {
@@ -406,7 +398,7 @@ func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) (
 			add(newEntry(src, f, false, domain.TypeCommand, id, filepath.Base(f), meta))
 		}
 	}
-	// Inline agents are stored as plain-text system prompts.
+
 	if want(domain.TypeAgent) && allowed(discovery.PromptsDir) {
 		files, err := filesWithExt(filepath.Join(src.Root, discovery.PromptsDir, discovery.AgentsDir), ".txt")
 		if err != nil {
@@ -608,7 +600,6 @@ type rule struct {
 	re       *regexp.Regexp
 }
 
-// categoryRules are ordered by precedence: on equal scores the earlier rule wins.
 var categoryRules = []rule{
 	{"languages/go", regexp.MustCompile(`(?i)\b(golang|go)\b|gorm|gin-gonic`)},
 	{"languages/rust", regexp.MustCompile(`(?i)\brust\b|tokio|cargo`)},
@@ -636,8 +627,6 @@ var categoryRules = []rule{
 	{"general/research", regexp.MustCompile(`(?i)research|search|lookup`)},
 }
 
-// classify scores each rule against id, tags and description and returns the
-// best category. A weak match falls back to engineering.
 func classify(id, description string, tags []string) string {
 	tagText := strings.Join(tags, " ")
 	best, bestScore := "engineering", 0
@@ -662,8 +651,8 @@ func classify(id, description string, tags []string) string {
 	return best
 }
 
-func writeEntry(outputDir string, e *entry, tracked trackedFile) ([]string, string, error) {
-	relDir := e.relDir()
+func writeEntry(outputDir string, e *entry, tracked trackedFile, flat bool) ([]string, string, error) {
+	relDir := e.relDir(flat)
 	resourceDir := filepath.Join(outputDir, filepath.FromSlash(relDir))
 	previous := map[string]bool{}
 	for _, f := range tracked.Resources[relDir].Files {
@@ -725,9 +714,6 @@ func writeEntry(outputDir string, e *entry, tracked trackedFile) ([]string, stri
 	return written, "", nil
 }
 
-// prepareFiles reads the entry's source payload, strips frontmatter from the
-// primary file and model-specific instructions from markdown, and returns the
-// final file contents plus the primary target name.
 func prepareFiles(e entry) (map[string][]byte, string, error) {
 	sources, primaryTarget, err := sourceFiles(e)
 	if err != nil {
@@ -834,15 +820,10 @@ func sourceFiles(e entry) (map[string]string, string, error) {
 
 var modelName = regexp.MustCompile(`(?i)\b(opus|sonnet|haiku|fable|gpt-?[0-9][\w.-]*|o[134](-mini)?|gemini[- ]?[0-9][\w.-]*|claude-[\w.-]+|llama[- ]?[0-9][\w.-]*|mistral[\w.-]*|deepseek[\w.-]*|command-r[\w.-]*)\b`)
 
-// modelAssignment matches an inline model pin such as `model: "opencode/x"`.
 var modelAssignment = regexp.MustCompile(`(?i)\(?\s*(with\s+|using\s+)?model[:=]\s*("[^"]*"|'[^']*'|\x60[^\x60]*\x60|[\w./:-]+)`)
 
-// modelPhrase matches "with the Opus model", "runs on Sonnet", "using GPT-5".
 var modelPhrase = regexp.MustCompile(`(?i)\b(with|using|on|via)\s+(the\s+)?(model\s+)?["\x60]?(claude|gpt|gemini|opus|sonnet|haiku|fable|o[134]|llama|mistral|deepseek)[\w./ -]*["\x60]?`)
 
-// stripModelLines removes model-specific instructions from markdown. Inline
-// model pins are cut out first; a line is dropped only when a specific model
-// name still remains after that.
 func stripModelLines(text string) (string, int) {
 	lines := strings.Split(text, "\n")
 	out := make([]string, 0, len(lines))
@@ -955,6 +936,19 @@ func contains(values []string, want string) bool {
 	return false
 }
 
+func Forget(outputDir, relDir string) error {
+	tracked, err := loadTracked(outputDir)
+	if err != nil {
+		return err
+	}
+	relDir = filepath.ToSlash(relDir)
+	if _, ok := tracked.Resources[relDir]; !ok {
+		return nil
+	}
+	delete(tracked.Resources, relDir)
+	return saveTracked(outputDir, tracked)
+}
+
 func loadTracked(outputDir string) (trackedFile, error) {
 	t := trackedFile{Version: 2, Resources: map[string]trackedResource{}}
 	data, err := os.ReadFile(filepath.Join(outputDir, trackedFileName))
@@ -995,7 +989,7 @@ func saveTracked(outputDir string, t trackedFile) error {
 
 type trackedFile struct {
 	Version   int                        `json:"version"`
-	Resources map[string]trackedResource `json:"resources"` // resource dir -> record
+	Resources map[string]trackedResource `json:"resources"`
 }
 
 type trackedResource struct {

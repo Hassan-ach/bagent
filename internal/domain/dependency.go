@@ -1,6 +1,5 @@
 package domain
 
-// Dependency is a declared relationship to another resource.
 type Dependency struct {
 	ID         string `yaml:"id" json:"id"`
 	Constraint string `yaml:"version,omitempty" json:"version,omitempty"`

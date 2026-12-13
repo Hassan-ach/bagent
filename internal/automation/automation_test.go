@@ -100,15 +100,6 @@ func TestRenderMCP(t *testing.T) {
 		}},
 		{"cursor", ".cursor/mcp.json", func(d map[string]interface{}) bool { return d["mcpServers"] != nil }},
 		{"gemini", ".gemini/settings.json", func(d map[string]interface{}) bool { return d["mcpServers"] != nil }},
-		{"opencode", "opencode.json", func(d map[string]interface{}) bool {
-			m := d["mcp"].(map[string]interface{})
-			local := m["local"].(map[string]interface{})
-			if local["type"] != "local" || local["environment"] == nil {
-				return false
-			}
-			cmd := local["command"].([]interface{})
-			return len(cmd) == 3
-		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.harness, func(t *testing.T) {
@@ -139,23 +130,12 @@ func TestRenderMCPCodexTOML(t *testing.T) {
 	}
 }
 
-func TestRenderMCPGenericWritesMajorityLocations(t *testing.T) {
-	files, err := Render(mcpResource(), "generic")
-	if err != nil {
-		t.Fatal(err)
+func TestRenderUnknownHarnessErrors(t *testing.T) {
+	if files, err := Render(mcpResource(), "unknown"); err == nil {
+		t.Fatalf("expected an error, got %v", paths(files))
 	}
-	want := map[string]bool{".mcp.json": true, ".cursor/mcp.json": true, ".gemini/settings.json": true}
-	if len(files) != len(want) {
-		t.Fatalf("files = %v", paths(files))
-	}
-	for _, f := range files {
-		if !want[f.Path] {
-			t.Errorf("unexpected path %s", f.Path)
-		}
-		delete(want, f.Path)
-	}
-	if len(want) != 0 {
-		t.Errorf("missing paths %v", want)
+	if files, err := Render(hookResource(), "unknown"); err == nil {
+		t.Fatalf("expected an error, got %v", paths(files))
 	}
 }
 
@@ -196,28 +176,6 @@ func TestRenderHooks(t *testing.T) {
 	if _, ok := doc["hooks"].(map[string]interface{})["BeforeTool"]; !ok {
 		t.Fatalf("gemini hooks = %v", doc["hooks"])
 	}
-
-	files, err = Render(r, "generic")
-	if err != nil {
-		t.Fatal(err)
-	}
-	seen := map[string]bool{}
-	for _, f := range files {
-		seen[f.Path] = true
-	}
-	for _, path := range []string{".claude/settings.json", ".cursor/hooks.json", ".gemini/settings.json"} {
-		if !seen[path] {
-			t.Errorf("generic hooks missing %s", path)
-		}
-	}
-
-	files, err = Render(r, "opencode")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if files[0].Path != ".opencode/hooks/README.md" {
-		t.Fatalf("opencode hooks = %v", paths(files))
-	}
 }
 
 func TestRenderPlugin(t *testing.T) {
@@ -228,14 +186,7 @@ func TestRenderPlugin(t *testing.T) {
 			"README.md": []byte("# Plugin"),
 		}},
 	}
-	files, err := Render(r, "opencode")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !containsPath(files, ".opencode/plugins/index.ts") {
-		t.Fatalf("files = %v", paths(files))
-	}
-	files, err = Render(r, "claude")
+	files, err := Render(r, "claude")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,5 +199,28 @@ func TestParseErrors(t *testing.T) {
 	r := domain.Resource{Content: domain.Content{Files: map[string][]byte{"bad.json": []byte("{oops")}}}
 	if _, err := Parse(r); err == nil {
 		t.Fatal("expected parse error")
+	}
+}
+
+func TestRenderMixedBundle(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "mixed", Type: domain.TypeAutomation, Files: []string{"mixed.json"}},
+		Content: domain.Content{Files: map[string][]byte{
+			"mixed.json": []byte(`{"mcpServers":{"demo":{"command":"demo"}},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"command":"guard.sh"}]}]}}`),
+		}},
+	}
+	b, err := Parse(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !b.Has(KindMCP) || !b.Has(KindHook) {
+		t.Fatalf("bundle kinds = %+v", b.Kinds)
+	}
+	files, err := Render(r, "claude")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsPath(files, ".mcp.json") || !containsPath(files, ".claude/settings.json") {
+		t.Fatalf("files = %v", paths(files))
 	}
 }

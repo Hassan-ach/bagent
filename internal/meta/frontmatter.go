@@ -1,5 +1,3 @@
-// Package meta holds the shared parsing rules for resource metadata:
-// Markdown frontmatter and identifier normalization.
 package meta
 
 import (
@@ -10,12 +8,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// ErrUnterminated reports a frontmatter opener without a closing delimiter.
 var ErrUnterminated = errors.New("unterminated frontmatter")
 
-// split is the single frontmatter parser. It always returns the body it could
-// determine and, on failure, the raw frontmatter text so lenient callers can
-// fall back to a line-based parse.
 func split(data []byte) (map[string]interface{}, string, string, error) {
 	text := string(data)
 	if !strings.HasPrefix(text, "---\n") {
@@ -38,9 +32,6 @@ func split(data []byte) (map[string]interface{}, string, string, error) {
 	return fields, body, fm, nil
 }
 
-// Split separates a leading YAML frontmatter block from a Markdown body.
-// A document without frontmatter is returned unchanged with an empty map.
-// Unterminated frontmatter and invalid YAML are reported as errors.
 func Split(data []byte) (map[string]interface{}, string, error) {
 	fields, body, _, err := split(data)
 	if err != nil {

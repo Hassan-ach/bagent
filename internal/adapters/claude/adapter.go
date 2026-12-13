@@ -1,4 +1,3 @@
-// Package claude renders canonical resources into Claude Code's native files.
 package claude
 
 import (
@@ -10,8 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders agents, commands, and skills as native files; rules and
-// degraded types are collected in CLAUDE.md.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -28,6 +25,22 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 		Features: []domain.Feature{
 			domain.FeatureFrontmatter, domain.FeatureTools,
 			domain.FeatureModel, domain.FeaturePermissions,
+		},
+	}
+}
+
+func (a *Adapter) Layout() domain.Layout {
+	return domain.Layout{
+		Harness:      a.Name(),
+		Instructions: []string{"CLAUDE.md"},
+		ConfigFile:   ".claude/settings.json",
+		Placements: []domain.Placement{
+			{Type: domain.TypeSkill, Form: domain.FormDir, Dir: ".claude/skills", File: "SKILL.md", Strategy: domain.StrategyNative},
+			{Type: domain.TypeAgent, Form: domain.FormFile, Dir: ".claude/agents", Ext: ".md", Strategy: domain.StrategyNative},
+			{Type: domain.TypeCommand, Form: domain.FormFile, Dir: ".claude/commands", Ext: ".md", Strategy: domain.StrategyNative},
+			{Type: domain.TypeRule, Form: domain.FormInstructions, Strategy: domain.StrategyNative},
+			{Type: domain.TypeWorkflow, Form: domain.FormInstructions, Strategy: domain.StrategyDegraded},
+			{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcpServers", Strategy: domain.StrategyNative},
 		},
 	}
 }

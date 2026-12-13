@@ -1,5 +1,3 @@
-// Package cli exposes the bagent command line interface. Command functions
-// are pure with respect to the domain layer: they only orchestrate app components.
 package cli
 
 import (
@@ -32,9 +30,6 @@ const (
 
 type appKey struct{}
 
-// NewRootCommand builds the CLI tree. Adapters are injected by the binary.
-// Completion-command customization happens in RunWithInput, after the output
-// writer is attached.
 func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root := &cobra.Command{
 		Use:           AppName,
@@ -47,8 +42,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			if isConfigCommand(cmd) {
 				return nil
 			}
-			// Set up structured logging before anything else so every subsequent
-			// operation can be logged with context.
+
 			debug, _ := cmd.Flags().GetBool("debug")
 			level := logging.LevelWarn
 			if debug {
@@ -103,13 +97,10 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	return root
 }
 
-// Run executes the CLI with explicit output streams.
 func Run(args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
 	return RunWithInput(os.Stdin, args, stdout, stderr, adapters...)
 }
 
-// RunWithInput executes the CLI with an explicit stdin, used by the
-// interactive selection flow and its tests.
 func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
 	cmd := NewRootCommand(adapters...)
 	cmd.SetIn(stdin)
@@ -120,32 +111,41 @@ func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adap
 	return cmd.Execute()
 }
 
-// projectCatalog layers the project's fetched-resource catalog over the
-// resolved catalog, so resources imported with `fetch --to project` keep
-// resolving for list, sync, update and doctor.
 func projectCatalog(cmd *cobra.Command, projectDir, catalogDir string) (domain.Catalog, error) {
 	base, err := catalog.NewFS(catalogDir)
 	if err != nil {
 		return nil, err
 	}
-	local := filepath.Join(projectDir, agentsDir, "fetched")
-	if info, err := os.Stat(local); err != nil {
+	agentsRoot := filepath.Join(projectDir, agentsDir)
+	info, err := os.Stat(agentsRoot)
+	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return base, nil
 		}
 		return nil, err
-	} else if !info.IsDir() {
-		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: not a directory\n", local)
+	}
+	if !info.IsDir() {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: not a directory\n", agentsRoot)
 		return base, nil
 	}
-	extra, err := catalog.NewFS(local)
-	if err != nil {
-		// A broken project-local catalog must not take down every command;
-		// the command that wrote it reports the real error.
-		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", local, err)
-		return base, nil
+	legacy := filepath.Join(agentsRoot, "fetched")
+	layers := []domain.Catalog{}
+	// A broken project-local catalog must not take down every command; the
+	// command that wrote it reports the real error.
+	if projectCat, err := catalog.NewFSWithSkip(agentsRoot, func(p string) bool { return p == legacy }); err != nil {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", agentsRoot, err)
+	} else {
+		layers = append(layers, projectCat)
 	}
-	return catalog.NewMulti("project", extra, base), nil
+	if info, err := os.Stat(legacy); err == nil && info.IsDir() {
+		if extra, err := catalog.NewFS(legacy); err != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", legacy, err)
+		} else {
+			layers = append(layers, extra)
+		}
+	}
+	layers = append(layers, base)
+	return catalog.NewMulti("project", layers...), nil
 }
 
 // configureCompletion makes an unknown shell a real error instead of help
@@ -186,9 +186,9 @@ func currentApp(cmd *cobra.Command) (*app.App, error) {
 func loadConfig(a *app.App) (domain.ProjectConfig, error) {
 	path := filepath.Join(a.Root, agentsDir, manifest.ConfigFile)
 	cfg, err := manifest.LoadProject(path)
-	// LoadProject wraps the read error, so unwrap before checking existence.
+
 	if errors.Is(err, os.ErrNotExist) {
-		return domain.ProjectConfig{Version: 1, Conflict: domain.ConflictFail, Harnesses: []string{"opencode"}}, nil
+		return domain.ProjectConfig{Version: 1, Conflict: domain.ConflictFail, Harnesses: []string{defaultHarness(a)}}, nil
 	}
 	if err != nil {
 		return cfg, err
@@ -206,10 +206,6 @@ func loadInstalled(a *app.App) ([]domain.InstalledEntry, error) {
 	return manifest.LoadInstalled(filepath.Join(a.Root, agentsDir, manifest.InstalledFile))
 }
 
-// resolveCatalog picks the catalog source. Precedence:
-//  1. --catalog flag (explicit path)
-//  2. BAGENT_CATALOG env / config.catalog
-//  3. <dir>/catalog (project-local default)
 func resolveCatalog(projectDir, flag string, cfg config.Config, mayCreate bool) (string, error) {
 	flag = strings.TrimSpace(flag)
 	if flag != "" {
@@ -234,8 +230,6 @@ func resolveCatalog(projectDir, flag string, cfg config.Config, mayCreate bool) 
 	return filepath.Join(projectDir, "catalog"), nil
 }
 
-// catalogMayBeCreated reports whether the command writes into the catalog
-// and may therefore create its directory.
 func catalogMayBeCreated(cmd *cobra.Command) bool {
 	switch cmd.Name() {
 	case "fetch", "seed", "import":
@@ -258,8 +252,6 @@ func requireCatalogDir(path string) error {
 	return nil
 }
 
-// resolveProfilesDir returns the directory of profile YAML files. An explicit
-// --profiles-dir wins; otherwise profiles live under the catalog root.
 func resolveProfilesDir(cmd *cobra.Command, catalogDir string) (string, bool) {
 	f := cmd.Flags().Lookup("profiles-dir")
 	if f != nil && f.Changed {

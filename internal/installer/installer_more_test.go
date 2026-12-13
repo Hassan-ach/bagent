@@ -42,7 +42,6 @@ func TestApplyKeepRepairsMissingManagedFile(t *testing.T) {
 	cfg := testConfig(root, "demo")
 	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
 
-	// Mark the entry as a transitive install so a repair must preserve it.
 	manifestPath := filepath.Join(root, ".agents/manifest.json")
 	entries, err := manifest.LoadInstalled(manifestPath)
 	if err != nil {
@@ -115,7 +114,6 @@ func TestApplyKeepRepairsFileMissingFromLockfile(t *testing.T) {
 	cfg := testConfig(root, "demo")
 	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
 
-	// Drop one file from the lockfile to simulate a partial or hand-edited lock.
 	lockPath := filepath.Join(root, ".agents/bagent.lock.json")
 	lock, err := manifest.LoadLockfile(lockPath)
 	if err != nil {
@@ -339,7 +337,6 @@ func TestApplyKeepUntrackedAdapterOutputSkip(t *testing.T) {
 	cfg := testConfig(root, "demo")
 	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
 
-	// Drop the adapter output from the lockfile, then let the user edit it.
 	lockPath := filepath.Join(root, ".agents/bagent.lock.json")
 	lock, err := manifest.LoadLockfile(lockPath)
 	if err != nil {
@@ -381,8 +378,7 @@ func TestApplyKeepUntrackedAdapterOutputSkip(t *testing.T) {
 }
 
 func TestApplyKeepUntrackedPresentFilePolicies(t *testing.T) {
-	// fresh installs demo and then drops the canonical file from the
-	// lockfile while leaving it on disk (hand-edited or partial lock).
+
 	fresh := func(t *testing.T) (*Installer, domain.ProjectConfig, string) {
 		t.Helper()
 		root := t.TempDir()
@@ -540,8 +536,6 @@ func TestApplyKeepRefreshPreservesHashOfUntouchedMissingResource(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// update <other> keeps demo untouched; the refresh must not crash on the
-	// vanished file and must not adopt a bogus hash for it.
 	mustApply(t, i, installPlan(domain.ActionKeep, "other"), cfg)
 	after, err := manifest.LoadLockfile(lockPath)
 	if err != nil {
@@ -569,7 +563,7 @@ func TestApplyRemoveAction(t *testing.T) {
 	if _, err := os.Stat(skill); err != nil {
 		t.Fatalf("precondition: %v", err)
 	}
-	// A file that is already gone must not block the removal.
+
 	if err := os.Remove(filepath.Join(root, ".agents/skills/demo/refs/note.txt")); err != nil {
 		t.Fatal(err)
 	}
@@ -654,8 +648,7 @@ func TestApplyRemoveModifiedFilePolicies(t *testing.T) {
 			if got := result.Conflicts[0].Resolution; got != tt.wantResolution {
 				t.Fatalf("resolution = %q, want %q", got, tt.wantResolution)
 			}
-			// One of the two managed files is still removed even when the
-			// other one is skipped.
+
 			if result.Changed != 1 {
 				t.Fatalf("changed = %d, want 1", result.Changed)
 			}
@@ -675,7 +668,7 @@ func TestApplyRemoveUntrackedFileIsUnmanagedCollision(t *testing.T) {
 	i := newInstaller(testcatalog.NewMemory(testResource("demo")), root, stubAdapter{})
 	cfg := testConfig(root, "demo")
 	mustApply(t, i, installPlan(domain.ActionAdd, "demo"), cfg)
-	// Forget the lock entries so the installed files look unmanaged.
+
 	if err := manifest.SaveLockfile(filepath.Join(root, ".agents/bagent.lock.json"), domain.Lockfile{
 		Version: 1, Resources: map[string]domain.LockedResource{},
 	}); err != nil {
@@ -769,13 +762,13 @@ func TestApplyConflictPoliciesOnModifiedManagedFile(t *testing.T) {
 				t.Fatal(err)
 			}
 			cfg.Conflict = tt.policy
-			// Upgrade forces the full install path even though the checksum is unchanged.
+
 			result, err := i.Apply(context.Background(), domain.InstallPlan{
 				Actions: []domain.PlanAction{{Kind: domain.ActionUpgrade, ID: "demo"}},
 			}, cfg)
 			wantChanged := 1
 			if tt.policy == domain.ConflictSkip {
-				wantChanged = 0 // nothing was written
+				wantChanged = 0
 			}
 			if tt.wantErr == nil && result.Changed != wantChanged {
 				t.Fatalf("changed = %d, want %d", result.Changed, wantChanged)
@@ -1065,8 +1058,6 @@ func TestApplyRecoversMissingLockfile(t *testing.T) {
 	}
 }
 
-// recoverSetup installs demo, then loses the lockfile (deleted or emptied)
-// while leaving every file on disk.
 func recoverSetup(t *testing.T, empty bool) (string, *Installer, domain.ProjectConfig, domain.InstallPlan) {
 	t.Helper()
 	root := t.TempDir()
@@ -1100,7 +1091,7 @@ func TestApplyMissingLockfileRespectsUserEdits(t *testing.T) {
 			if body := readText(t, filepath.Join(root, ".agents/skills/demo/SKILL.md")); body != "# demo" {
 				t.Fatalf("content = %q", body)
 			}
-			// A second apply after recovery is a no-op.
+
 			again := mustApply(t, i, plan, cfg)
 			if again.Changed != 0 || again.Rendered != 0 || len(again.Conflicts) != 0 {
 				t.Fatalf("second apply = %+v", again)
@@ -1170,8 +1161,6 @@ func TestApplyMissingLockfileRespectsUserEdits(t *testing.T) {
 	}
 }
 
-// Removal after a lost lockfile is policy-governed: the default fail policy
-// refuses because the file cannot be verified, force removes it.
 func TestRemoveAfterMissingLockfile(t *testing.T) {
 	root := t.TempDir()
 	i := newInstaller(testcatalog.NewMemory(testResource("demo")), root, stubAdapter{})
@@ -1190,8 +1179,6 @@ func TestRemoveAfterMissingLockfile(t *testing.T) {
 	}
 }
 
-// Re-`init` plans Keep for already-installed resources, so recovery must also
-// work through verifyKeep, not only through Add actions.
 func TestApplyKeepRecoversMissingLockfile(t *testing.T) {
 	t.Run("identical file is adopted without rewrite", func(t *testing.T) {
 		root, i, cfg, _ := recoverSetup(t, false)
@@ -1219,8 +1206,6 @@ func TestApplyKeepRecoversMissingLockfile(t *testing.T) {
 	})
 }
 
-// Only resources that really live in the project-local catalog are marked
-// local; dependencies resolved from the shared catalog are not.
 func TestMarkLocalOnlyForProjectCatalog(t *testing.T) {
 	root := t.TempDir()
 	localRes, sharedRes := testResource("local-one"), testResource("shared-one")
@@ -1293,8 +1278,6 @@ func TestSkippedLocalRemovalKeepsEntryAndManifest(t *testing.T) {
 	}
 }
 
-// The local marker is derived from the project-local catalog and reconciled on
-// every apply: a keep or a repair must neither clear nor miss it.
 func TestLocalMarkerReconciled(t *testing.T) {
 	root := t.TempDir()
 	res := testResource("demo")

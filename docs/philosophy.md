@@ -23,7 +23,7 @@ Markdown skills, agents, commands, rules, and workflows are already portable. **
 ### 2. Explicit over silent
 
 - Unsupported harness features are declared in manifest `compatibility`, not dropped quietly.
-- In **strict** render mode, adapters error instead of skipping.
+- In **strict** render mode, adapters error instead of skipping (no CLI flag enables strict mode today; installs are lenient).
 - Default **conflict policy** is `fail`: modified managed files block installs.
 
 ### 3. Reproducibility
@@ -51,7 +51,7 @@ The **agentsmd** adapter generates `AGENTS.md` as a **routing table**: categorie
 
 ## Non-goals (current scope)
 
-- **Remote catalogs** — `config.CatalogSource` reserves `github` / `git` / `url` kinds; only `local` paths are resolved today. Remote resources can be imported explicitly with `bagent fetch` (see [Catalog](catalog.md)).
+- **Remote catalogs** — `config.CatalogSource` reserves `local` / `github` / `git` kinds; only `local` paths are resolved today. Remote resources can be imported explicitly with `bagent fetch` (see [Catalog](catalog.md)).
 - **Bidirectional sync** — Harness-native edits are not imported back into canonical resources automatically (use `import` / `seed` deliberately).
 - **Runtime execution** — bagent installs configuration; it does not run agents or MCP servers.
 
@@ -61,7 +61,7 @@ Think of three buckets:
 
 1. **Catalog** — your library (this repo’s `catalog/` or your fork).
 2. **Selection** — what this repo needs (`config.yaml` + lockfile).
-3. **Projection** — what each harness reads (`.cursor/`, `opencode.json`, etc.).
+3. **Projection** — what each harness reads (`.cursor/`, `.opencode/opencode.json`, etc.).
 
 Changing the catalog updates the library; `bagent update` moves projects forward; `bagent doctor` tells you if reality drifted.
 

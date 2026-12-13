@@ -1,5 +1,3 @@
-// Package cursor renders canonical rules and skills for Cursor. Support is
-// degraded: Cursor has no native agent, command, or workflow representation.
 package cursor
 
 import (
@@ -11,7 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders rules as .mdc files and skills as documentation-only files.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -24,6 +21,21 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	return domain.Capabilities{
 		Types:    []domain.ResourceType{domain.TypeRule, domain.TypeSkill},
 		Features: []domain.Feature{domain.FeatureFrontmatter},
+	}
+}
+
+func (a *Adapter) Layout() domain.Layout {
+	return domain.Layout{
+		Harness:    a.Name(),
+		ConfigFile: ".cursor/mcp.json",
+		Placements: []domain.Placement{
+			{Type: domain.TypeRule, Form: domain.FormFile, Dir: ".cursor/rules", Ext: ".mdc", Strategy: domain.StrategyNative},
+			{Type: domain.TypeSkill, Form: domain.FormDir, Dir: ".cursor/skills", File: "SKILL.md", Strategy: domain.StrategyDegraded},
+			{Type: domain.TypeAgent, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeCommand, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeWorkflow, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcpServers", Strategy: domain.StrategyNative},
+		},
 	}
 }
 

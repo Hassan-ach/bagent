@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
+	"github.com/Hassan-ach/bagent/internal/adapters/claude"
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
@@ -45,7 +46,6 @@ func writeCatResource(t *testing.T, root, id string, typ domain.ResourceType) {
 	}
 }
 
-// TestMain isolates the CLI tests from the user's real bagent config.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "bagent-cli-test-")
 	if err != nil {
@@ -62,7 +62,7 @@ func runCLI(t *testing.T, dir string, args ...string) (string, error) {
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir}, args...)
-	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
+	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New(), claude.New())
 	return stdout.String() + stderr.String(), err
 }
 

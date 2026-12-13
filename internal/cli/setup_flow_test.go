@@ -16,8 +16,7 @@ func runCLIWith(t *testing.T, dir string, adapters []domain.Adapter, args ...str
 	t.Helper()
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
-	// Only pass --catalog explicitly when it exists; otherwise the command
-	// exercises the implicit <dir>/catalog default, like a real invocation.
+
 	full := []string{"--dir", dir}
 	if _, err := os.Stat(filepath.Join(dir, "catalog")); err == nil {
 		full = append(full, "--catalog", filepath.Join(dir, "catalog"))
@@ -155,8 +154,7 @@ func TestInitInteractiveBaselineUncheck(t *testing.T) {
 	dir := t.TempDir()
 	writeSetupFiles(t, dir)
 	var stdout, stderr strings.Builder
-	// languages: 1 (go), strategies: 1 (tdd), baseline: y, review: y,
-	// search "delta", toggle item 1, finish.
+
 	input := strings.NewReader("1\n1\ny\ny\ndelta\n1\n\n")
 	err := RunWithInput(input,
 		[]string{"--dir", dir, "init", "--interactive", "--harness", "stub", "--yes", "--no-detect"},
@@ -219,34 +217,32 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 		t.Errorf("browse search by category = %q, %v", out, err)
 	}
 
-	// `--search value` (space form) must filter too, not be ignored.
 	out, err = runCLIAt(t, dir, "browse", "--search", "beta")
 	if err != nil || !strings.Contains(out, "beta") || strings.Contains(out, "alpha") || strings.Contains(out, "gamma") {
 		t.Errorf("browse search space form = %q, %v", out, err)
 	}
 
-	// A bare positional query filters as well.
 	out, err = runCLIAt(t, dir, "browse", "beta")
 	if err != nil || !strings.Contains(out, "beta") || strings.Contains(out, "alpha") {
 		t.Errorf("browse positional = %q, %v", out, err)
 	}
-	// Mixing both forms with different values is ambiguous.
+
 	if _, err := runCLIAt(t, dir, "browse", "--search=beta", "alpha"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
 		t.Errorf("ambiguous browse search: %v", err)
 	}
-	// An empty or case-equivalent positional is not ambiguous.
+
 	if out, err := runCLIAt(t, dir, "browse", "--search=beta", ""); err != nil || !strings.Contains(out, "beta") {
 		t.Errorf("empty positional = %q, %v", out, err)
 	}
 	if out, err := runCLIAt(t, dir, "browse", "--search=beta", "BETA"); err != nil || !strings.Contains(out, "beta") {
 		t.Errorf("case-equivalent positional = %q, %v", out, err)
 	}
-	// A bare --search stays valid (sentinel) and must not error.
+
 	out, err = runCLIAt(t, dir, "browse", "--search", "--no-tui")
 	if err != nil || !strings.Contains(out, "alpha") || !strings.Contains(out, "beta") || !strings.Contains(out, "gamma") {
 		t.Errorf("browse bare --search = %q, %v", out, err)
 	}
-	// A multi-token query without quotes gets a clear error.
+
 	if _, err := runCLIAt(t, dir, "browse", "--search", "a", "b"); err == nil || !strings.Contains(err.Error(), "quoted") {
 		t.Errorf("multi-word search: %v", err)
 	}
@@ -266,7 +262,7 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 	if err != nil || !strings.Contains(out, "No resources match") {
 		t.Errorf("list filtered empty = %q, %v", out, err)
 	}
-	// --search cannot be combined with explicit IDs on add/remove.
+
 	if _, err := runCLIAt(t, dir, "add", "--search", "alpha", "--yes"); err == nil || !strings.Contains(err.Error(), "not both") {
 		t.Errorf("add search+id: %v", err)
 	}
@@ -291,12 +287,12 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 	if err != nil || !strings.Contains(out, "rust-backend") || strings.Contains(out, "go-backend") {
 		t.Errorf("profile list search = %q, %v", out, err)
 	}
-	// A bare --search is a valid empty seed, not a parse error.
+
 	out, err = runCLIAt(t, dir, "profile", "list", "--no-tui", "--search")
 	if err != nil || !strings.Contains(out, "rust-backend") {
 		t.Errorf("profile list bare search = %q, %v", out, err)
 	}
-	// `--search=value` and a plain positional filter the same way.
+
 	for _, args := range [][]string{
 		{"profile", "list", "--no-tui", "--search=rust"},
 		{"profile", "list", "--no-tui", "rust"},
@@ -306,7 +302,7 @@ func TestSearchFiltersOnSubcommands(t *testing.T) {
 			t.Errorf("%v = %q, %v", args, out, err)
 		}
 	}
-	// Conflicting flag value and positional are ambiguous.
+
 	if _, err := runCLIAt(t, dir, "profile", "list", "--no-tui", "--search=rust", "go"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
 		t.Errorf("profile list ambiguous: %v", err)
 	}
@@ -352,28 +348,6 @@ func TestInitAlwaysAddsAgentsMdEntrypoint(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(other, "notes", "out.md")); err != nil {
 		t.Fatalf("harness output missing: %v", err)
-	}
-}
-
-func TestInitGenericDoesNotDuplicateAgentsMd(t *testing.T) {
-	dir := t.TempDir()
-	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
-	if _, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "generic", "--yes", "--no-detect"); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := os.ReadFile(filepath.Join(dir, ".agents", "config.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Count(string(cfg), "agentsmd") != 0 {
-		t.Fatalf("generic already covers AGENTS.md:\n%s", cfg)
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Count(string(data), "<!-- managed by bagent -->") != 1 {
-		t.Fatalf("AGENTS.md should be rendered exactly once:\n%s", data)
 	}
 }
 

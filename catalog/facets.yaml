@@ -22,7 +22,7 @@ languages:
     - springboot-patterns
     - jpa-patterns
     - springboot-security
-    - springboot-tdd
+    - java-tdd
     - java-reviewer
     - java-build-resolver
   typescript:

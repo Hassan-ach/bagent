@@ -43,7 +43,7 @@ test_init() {
   # --- --resource single ---
   dir=$(setup_test_env "init-resource")
   run_cmd "init resource" "$bin" init \
-    --resource golang-patterns --harness generic --yes \
+    --resource golang-patterns --harness opencode --yes \
     --catalog "$cat" --dir "$dir"
   assert_eq "0" "$LAST_EXIT" "init resource exit 0"
   assert_contains "$LAST_OUTPUT" "golang-patterns" "init resource installs golang-patterns"

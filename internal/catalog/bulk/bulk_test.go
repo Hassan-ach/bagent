@@ -69,9 +69,7 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// skills: 4, agents: 2 md + 1 txt prompt, commands: 2 (prompts/*.md skipped
-	// because commands/ exists), rules: 2 + 2 rule groups + 1 context,
-	// workflows: 1 + 1 workflow dir, automations: 2 + 1 mcp => 19
+
 	if len(report.Written) != 19 {
 		t.Fatalf("written = %d: %v", len(report.Written), report.Written)
 	}
@@ -92,11 +90,11 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 			t.Errorf("%s category = %q, want %q", id, m.Category, category)
 		}
 	}
-	// tdd-workflow exists as both a skill and a command: the command is renamed.
+
 	if report.Renamed["tdd-workflow (opencode)"] != "tdd-workflow-command" {
 		t.Fatalf("renamed = %v", report.Renamed)
 	}
-	// primary body is frontmatter-free
+
 	data, err := os.ReadFile(filepath.Join(out, "languages/go/skills/golang-patterns/SKILL.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -107,11 +105,11 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if !strings.Contains(string(data), "# Go Patterns") {
 		t.Fatalf("body missing: %q", data)
 	}
-	// supporting files are copied
+
 	if _, err := os.Stat(filepath.Join(out, "languages/go/skills/golang-patterns/references/notes.md")); err != nil {
 		t.Fatal(err)
 	}
-	// automation trees keep every file and live under automation/<id>
+
 	hooks, err := findManifest(out, "hooks")
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +120,7 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(out, "automation/hooks/automations/hooks/check.py")); err != nil {
 		t.Fatal(err)
 	}
-	// ECC-style trees keep their names and get explicit categories
+
 	for id, want := range map[string]string{
 		"golang-coding-style": "rules/golang",
 		"common-security":     "rules/common",
@@ -145,11 +143,11 @@ func TestRunImportsAndOrganizes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(out, "mcp/automations/mcp-servers/mcp-servers.json")); err != nil {
 		t.Errorf("mcp file name not preserved: %v", err)
 	}
-	// non-markdown skill dir is skipped
+
 	if _, err := findManifest(out, "broken"); err == nil {
 		t.Fatal("broken skill should not be imported")
 	}
-	// every manifest loads through the canonical loader
+
 	entries, err := os.ReadDir(out)
 	if err != nil {
 		t.Fatal(err)
@@ -213,7 +211,7 @@ func TestRunIsIdempotentAndProtectsUnmanagedFiles(t *testing.T) {
 	if _, err := Run(opts); err != nil {
 		t.Fatalf("second run should succeed: %v", err)
 	}
-	// An unmanaged file at a target path is skipped, not overwritten.
+
 	target := filepath.Join(out, "languages/go/agents/go-reviewer/go-reviewer.md")
 	if err := os.Remove(target); err != nil {
 		t.Fatal(err)
@@ -221,7 +219,7 @@ func TestRunIsIdempotentAndProtectsUnmanagedFiles(t *testing.T) {
 	if err := os.WriteFile(target, []byte("user content"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// Remove it from the tracking file so it is unmanaged.
+
 	tr, err := loadTracked(out)
 	if err != nil {
 		t.Fatal(err)
@@ -358,8 +356,7 @@ func TestRunReportCountsMatchWritten(t *testing.T) {
 	if _, err := Run(Options{Sources: []Source{{Name: "opencode", Root: src}}, OutputDir: out}); err != nil {
 		t.Fatal(err)
 	}
-	// Re-running over an already-seeded catalog finds only duplicates: the
-	// summary must not count entries that were not written.
+
 	report, err := Run(Options{Sources: []Source{{Name: "opencode", Root: src}}, OutputDir: out, DryRun: true})
 	if err != nil {
 		t.Fatal(err)

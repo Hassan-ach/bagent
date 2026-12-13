@@ -1,8 +1,3 @@
-// Package config loads and saves the bagent user configuration.
-//
-// The config is intentionally small: it selects a default catalog source.
-// Catalog sources are abstract so future kinds (github/git/http) can be added
-// without changing command code.
 package config
 
 import (
@@ -24,48 +19,39 @@ const (
 	envCatalog  = "BAGENT_CATALOG"
 )
 
-// Kind identifies where a catalog comes from.
 type Kind string
 
 const (
 	KindLocal  Kind = "local"
-	KindGitHub Kind = "github" // reserved; not resolved yet
-	KindGit    Kind = "git"    // reserved; not resolved yet
+	KindGitHub Kind = "github"
+	KindGit    Kind = "git"
 )
 
-// CatalogSource describes a catalog location. Only KindLocal is resolved by the
-// current CLI; other kinds are validated and reserved for future resolvers.
 type CatalogSource struct {
 	Name string `yaml:"name,omitempty" json:"name,omitempty"`
 	Kind Kind   `yaml:"kind" json:"kind"`
-	// Local catalog root.
+
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
-	// Remote catalog coordinates (future).
+
 	Repo string `yaml:"repo,omitempty" json:"repo,omitempty"`
 	Ref  string `yaml:"ref,omitempty" json:"ref,omitempty"`
 	URL  string `yaml:"url,omitempty" json:"url,omitempty"`
 }
 
-// InstallConfig controls how project installs are rendered.
 type InstallConfig struct {
-	// AgentsOnly renders only the canonical .agents/ tree and AGENTS.md,
-	// skipping harness projections such as .opencode/ or .claude/.
 	AgentsOnly bool `yaml:"agents_only,omitempty" json:"agents_only,omitempty"`
 }
 
-// Config is the user-level bagent configuration.
 type Config struct {
 	Version int           `yaml:"version" json:"version"`
 	Catalog CatalogSource `yaml:"catalog,omitempty" json:"catalog,omitempty"`
 	Install InstallConfig `yaml:"install,omitempty" json:"install,omitempty"`
 }
 
-// Default returns an empty config (no default catalog configured).
 func Default() Config {
 	return Config{Version: Version}
 }
 
-// Path returns the config file path, honoring BAGENT_CONFIG.
 func Path() string {
 	if v := strings.TrimSpace(os.Getenv(envConfig)); v != "" {
 		return v
@@ -78,7 +64,6 @@ func Path() string {
 	return filepath.Join(dir, "bagent", DefaultName)
 }
 
-// LoadPath reads a config file. A missing file returns Default().
 func LoadPath(path string) (Config, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -105,7 +90,6 @@ func LoadPath(path string) (Config, error) {
 	return cfg, nil
 }
 
-// Save writes cfg to path.
 func Save(path string, cfg Config) error {
 	if cfg.Version == 0 {
 		cfg.Version = Version
@@ -121,7 +105,6 @@ func Save(path string, cfg Config) error {
 	return fsx.WriteFile(filepath.Dir(path), filepath.Base(path), data, 0o644)
 }
 
-// Validate checks that the config is usable.
 func (c Config) Validate() error {
 	if c.Catalog.Kind == "" && c.Catalog.Path == "" && c.Catalog.Repo == "" && c.Catalog.URL == "" {
 		return nil
@@ -132,7 +115,7 @@ func (c Config) Validate() error {
 			return domain.NewConfigMissing("catalog.path")
 		}
 	case KindGitHub, KindGit:
-		// reserved for future resolvers
+
 		if strings.TrimSpace(c.Catalog.Repo) == "" && strings.TrimSpace(c.Catalog.URL) == "" {
 			return domain.NewConfigMissing(fmt.Sprintf("catalog.repo or catalog.url for %s catalogs", c.Catalog.Kind))
 		}
@@ -142,9 +125,6 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// ResolveCatalogPath returns the configured local catalog path.
-// It returns ("", false, nil) when no catalog is configured.
-// It returns an error for catalog kinds that are not locally resolvable yet.
 func (c Config) ResolveCatalogPath() (string, bool, error) {
 	if v := strings.TrimSpace(os.Getenv(envCatalog)); v != "" {
 		return ExpandHome(v), true, nil
@@ -172,7 +152,6 @@ func (c Config) ResolveCatalogPath() (string, bool, error) {
 	}
 }
 
-// ExpandHome expands a leading ~ or ~/ in a path.
 func ExpandHome(p string) string {
 	if !IsHomePath(p) {
 		return p
@@ -184,7 +163,6 @@ func ExpandHome(p string) string {
 	return filepath.Join(home, p[2:])
 }
 
-// IsHomePath reports whether ExpandHome would expand p.
 func IsHomePath(p string) bool {
 	return p == "~" || strings.HasPrefix(p, "~/")
 }

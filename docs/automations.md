@@ -26,12 +26,12 @@ flowchart TB
 
 | Kind | Resource type | Install copies canonical files | Extra harness files |
 |------|---------------|--------------------------------|---------------------|
-| Skill, agent, command, rule, workflow | not `automation` | `.agents/<type>s/<id>/` | `AGENTS.md` only (via `agentsmd`) |
-| MCP server definitions | `automation` | yes | `.mcp.json`, `.cursor/mcp.json`, `opencode.json`, … |
+| Skill, agent, command, rule, workflow | not `automation` | `.agents/<type>s/<id>/` | Each selected harness projects to its native paths (`.opencode/`, `.claude/`, …); `AGENTS.md` via `agentsmd` |
+| MCP server definitions | `automation` | yes | `.mcp.json`, `.cursor/mcp.json`, `.opencode/opencode.json`, … |
 | Hook manifests | `automation` | yes (including helper scripts) | `.claude/settings.json`, `.cursor/hooks.json`, … |
 | OpenCode plugins | `automation` | yes | `.opencode/plugins/**` for `.ts` / `.js` |
 
-Install order (see [Installation pipeline](installation.md)): canonical copy first, then adapter pass calls `automation.Render` for every installed `automation` and every selected harness name.
+Install order (see [Installation pipeline](installation.md)): canonical copy first, then the adapter pass handles every installed `automation` for each selected harness whose layout supports it. An adapter that implements `domain.AutomationAdapter` renders the automation itself (OpenCode merges `mcp.servers` and `plugins` into `.opencode/opencode.json`); otherwise the installer calls `automation.Render(resource, layout.Harness)`.
 
 ## Not included in the default baseline
 
@@ -46,20 +46,20 @@ Install order (see [Installation pipeline](installation.md)): canonical copy fir
 Add them explicitly when you want them:
 
 ```bash
-bagent add mcp-servers --harness cursor --yes
-bagent add hooks plugins --harness opencode --yes
+bagent init --harness cursor --yes     # choose the runtime first
+bagent add mcp-servers --yes
 
-# Portable MCP + multi-client hook JSON:
-bagent add mcp-servers hooks --harness generic --yes
+bagent init --harness opencode --yes
+bagent add hooks plugins --yes
 ```
 
-Always pass `--harness` (or set harnesses in config) for the runtime you actually use. Markdown capabilities and MCP/hooks are independent.
+`add` has no `--harness` flag: the harness list comes from the project config (`init --harness`). Markdown capabilities and MCP/hooks are independent.
 
 ## MCP servers
 
 ### How parsing works
 
-For each `.json` file in the automation resource, `automation.Parse` looks for:
+For each `.json` file in the automation resource, `automation.Parse` looks for (a resource may carry several kinds; every payload found is rendered, so MCP servers and hooks in one resource both apply):
 
 - `mcpServers`
 - `servers`
@@ -75,16 +75,14 @@ Entries become neutral `Server` values: command/args/env (stdio) or `url` (HTTP/
 | `cursor` | `.cursor/mcp.json` | `mcpServers` |
 | `gemini` | `.gemini/settings.json` | `mcpServers` (merged with hooks if both exist) |
 | `codex` | `.codex/config.toml` | `[mcp_servers.NAME]` |
-| `opencode` | `opencode.json` | `mcp` with `local` / `remote` entries |
-| `generic` | `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | shared `mcpServers` |
+| `opencode` | `.opencode/opencode.json` | `mcp.servers` with `type: local` (`command` array) / `type: remote` (`url`) |
 
 ```mermaid
 flowchart LR
   JSON[mcp-servers.json] --> PARSE[Parse → Bundle MCP]
   PARSE --> C[claude .mcp.json]
   PARSE --> U[cursor .cursor/mcp.json]
-  PARSE --> O[opencode.json]
-  PARSE --> G[generic → multiple paths]
+  PARSE --> O[.opencode/opencode.json]
 ```
 
 Multiple automation resources can contribute to the same JSON file; the installer **deep-merges** objects before write.
@@ -114,7 +112,6 @@ Parsed hooks become `Bundle` entries with `event`, `matcher`, and `command` stri
 | `gemini` | `.gemini/settings.json` | `hooks`; events mapped via `geminiEvents`; timeout → ms |
 | `codex` | `.codex/hooks.json` | Claude-like hook groups |
 | `opencode` | `.opencode/hooks/README.md` only | OpenCode runs hooks through **plugins**, not static hook JSON |
-| `generic` | Claude + Cursor + Gemini outputs | Three dialects in one install |
 
 ```mermaid
 flowchart TD
@@ -123,7 +120,6 @@ flowchart TD
   E -->|claude| CS[.claude/settings.json]
   E -->|cursor| CH[.cursor/hooks.json]
   E -->|opencode| RD[README — use plugins]
-  E -->|generic| ALL[claude + cursor + gemini files]
 ```
 
 ### Event name mapping
@@ -156,11 +152,11 @@ Every path in `manifest.files` is copied by the installer to:
 
 | File type | Harness | Extra output |
 |-----------|---------|----------------|
-| `.ts`, `.js` | `opencode` | `.opencode/plugins/<same-relative-path>` |
+| `.ts`, `.js` | `opencode` | `.opencode/plugins/<same-relative-path>` plus a `plugins` entry in `.opencode/opencode.json` |
 | `.md` | any | stays under `.agents/automations/<id>/` (documentation) |
 | `.py`, shell, other | any | canonical tree only — **no** automatic placement in `.cursor/` etc. |
 
-If no native representation exists for a harness, render may add:
+If the harness is known but has no native representation for this automation kind, render may add:
 
 ```text
 .agents/automations/<id>/README.md
@@ -243,7 +239,7 @@ Hook commands should reference paths valid **after** install, for example:
 | Tests | `internal/automation/automation_test.go` |
 | Seeded examples | `catalog/mcp/.../mcp-servers`, `catalog/automation/hooks/...`, `catalog/automation/plugins/...` |
 
-For adapter wiring and `generic` behavior, see [Harness adapters](adapters.md).
+For adapter wiring, see [Harness adapters](adapters.md).
 
 ## Related reading
 

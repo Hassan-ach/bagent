@@ -1,6 +1,5 @@
 package domain
 
-// ProjectConfig is the desired state stored in .agents/config.yaml.
 type ProjectConfig struct {
 	Version    int                `yaml:"version" json:"version"`
 	Project    string             `yaml:"project,omitempty" json:"project,omitempty"`
@@ -13,7 +12,6 @@ type ProjectConfig struct {
 	Conflict   ConflictPolicy     `yaml:"conflict_policy,omitempty" json:"conflict_policy,omitempty"`
 }
 
-// Clone returns a deep copy of c.
 func (c ProjectConfig) Clone() ProjectConfig {
 	out := c
 	out.Resources = append([]SelectedResource(nil), c.Resources...)
@@ -25,7 +23,6 @@ func (c ProjectConfig) Clone() ProjectConfig {
 	return out
 }
 
-// SelectedResource records a resource selected for a project.
 type SelectedResource struct {
 	ID           string   `yaml:"id" json:"id"`
 	Constraint   string   `yaml:"constraint,omitempty" json:"constraint,omitempty"`
@@ -34,7 +31,6 @@ type SelectedResource struct {
 	Dependencies []string `yaml:"dependencies,omitempty" json:"dependencies,omitempty"`
 }
 
-// CatalogRef references an additional catalog source.
 type CatalogRef struct {
 	Name string `yaml:"name" json:"name"`
 	URL  string `yaml:"url,omitempty" json:"url,omitempty"`

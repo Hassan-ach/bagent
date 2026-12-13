@@ -1,5 +1,3 @@
-// Package manifest reads and writes canonical resource manifests, project
-// configuration, install records and lockfiles.
 package manifest
 
 import (
@@ -31,8 +29,6 @@ type sourceDoc struct {
 	Revision string `yaml:"revision,omitempty"`
 }
 
-// LoadSource reads the provenance recorded next to an imported resource.
-// A missing source.yaml yields an empty ref.
 func LoadSource(dir string) (domain.SourceRef, error) {
 	var src sourceDoc
 	data, err := os.ReadFile(filepath.Join(dir, SourceFile))
@@ -48,7 +44,6 @@ func LoadSource(dir string) (domain.SourceRef, error) {
 	return domain.SourceRef{Catalog: src.Catalog, Path: src.Path, URL: src.URL, Revision: src.Revision}, nil
 }
 
-// LoadResource loads one canonical resource from dir.
 func LoadResource(dir string) (domain.Resource, error) {
 	var r domain.Resource
 	data, err := os.ReadFile(filepath.Join(dir, ManifestFile))
@@ -91,7 +86,18 @@ func LoadResource(dir string) (domain.Resource, error) {
 	return r, nil
 }
 
-// SaveResource writes a canonical resource into dir.
+func LoadManifest(dir string) (domain.Manifest, error) {
+	var m domain.Manifest
+	data, err := os.ReadFile(filepath.Join(dir, ManifestFile))
+	if err != nil {
+		return m, fmt.Errorf("read %s: %w", ManifestFile, err)
+	}
+	if err := yaml.Unmarshal(data, &m); err != nil {
+		return m, fmt.Errorf("parse %s: %w", ManifestFile, err)
+	}
+	return m, nil
+}
+
 func SaveResource(dir string, r domain.Resource) error {
 	data, err := yaml.Marshal(r.Manifest)
 	if err != nil {
@@ -126,7 +132,6 @@ func sortedKeys(m map[string][]byte) []string {
 	return keys
 }
 
-// LoadProject reads .agents/config.yaml.
 func LoadProject(path string) (domain.ProjectConfig, error) {
 	var c domain.ProjectConfig
 	data, err := os.ReadFile(path)
@@ -139,7 +144,6 @@ func LoadProject(path string) (domain.ProjectConfig, error) {
 	return c, nil
 }
 
-// SaveProject writes .agents/config.yaml.
 func SaveProject(path string, c domain.ProjectConfig) error {
 	data, err := yaml.Marshal(c)
 	if err != nil {
@@ -148,7 +152,6 @@ func SaveProject(path string, c domain.ProjectConfig) error {
 	return fsx.WriteFile(filepath.Dir(path), filepath.Base(path), data, 0o644)
 }
 
-// LoadLockfile reads a lockfile. A missing lockfile returns an empty one.
 func LoadLockfile(path string) (domain.Lockfile, error) {
 	var l domain.Lockfile
 	data, err := os.ReadFile(path)
@@ -176,7 +179,6 @@ func SaveLockfile(path string, l domain.Lockfile) error {
 	return fsx.WriteFile(filepath.Dir(path), filepath.Base(path), append(data, '\n'), 0o644)
 }
 
-// LoadInstalled reads .agents/manifest.json. A missing file returns empty.
 func LoadInstalled(path string) ([]domain.InstalledEntry, error) {
 	var entries []domain.InstalledEntry
 	data, err := os.ReadFile(path)
@@ -195,7 +197,6 @@ func LoadInstalled(path string) ([]domain.InstalledEntry, error) {
 	return entries, nil
 }
 
-// SaveInstalled writes .agents/manifest.json.
 func SaveInstalled(path string, entries []domain.InstalledEntry) error {
 	if entries == nil {
 		entries = []domain.InstalledEntry{}

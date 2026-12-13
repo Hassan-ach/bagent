@@ -6,63 +6,94 @@ import (
 	"sort"
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
+	"github.com/Hassan-ach/bagent/internal/automation"
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-type config struct {
-	Agents   []configEntry `json:"agents,omitempty"`
-	Commands []configEntry `json:"commands,omitempty"`
-	Skills   []configEntry `json:"skills,omitempty"`
-	Rules    []configEntry `json:"rules,omitempty"`
+const configPath = ".opencode/opencode.json"
+
+type Config struct {
+	Instructions []string `json:"instructions,omitempty"`
+	MCP          *MCP     `json:"mcp,omitempty"`
+	Plugins      []string `json:"plugins,omitempty"`
 }
 
-type configEntry struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Version     string `json:"version"`
-	Description string `json:"description"`
+type MCP struct {
+	Servers map[string]map[string]any `json:"servers,omitempty"`
 }
 
-// RenderConfig renders .opencode/opencode.json from resources. It is kept
-// separate from Render so an installation never emits this shared file twice.
-func RenderConfig(resources []domain.Resource) ([]domain.OutputFile, error) {
-	cfg := config{}
-	for _, r := range resources {
-		entry := configEntry{
-			ID:          r.Manifest.ID,
-			Name:        r.Manifest.Name,
-			Version:     r.Manifest.Version,
-			Description: r.Manifest.Description,
-		}
-		switch r.Manifest.Type {
-		case domain.TypeAgent:
-			cfg.Agents = append(cfg.Agents, entry)
-		case domain.TypeCommand:
-			cfg.Commands = append(cfg.Commands, entry)
-		case domain.TypeSkill:
-			cfg.Skills = append(cfg.Skills, entry)
-		case domain.TypeRule:
-			cfg.Rules = append(cfg.Rules, entry)
-		}
-	}
-	sortByID(cfg.Agents)
-	sortByID(cfg.Commands)
-	sortByID(cfg.Skills)
-	sortByID(cfg.Rules)
-
+func ConfigOutput(cfg Config) ([]domain.OutputFile, error) {
+	normalize(&cfg)
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("render opencode config: %w", err)
 	}
 	data = append(data, '\n')
-
-	out, err := adapters.NewOutput(".opencode/opencode.json", data)
+	out, err := adapters.NewOutput(configPath, data)
 	if err != nil {
 		return nil, fmt.Errorf("render opencode config: %w", err)
 	}
 	return []domain.OutputFile{out}, nil
 }
 
-func sortByID(entries []configEntry) {
-	sort.Slice(entries, func(i, j int) bool { return entries[i].ID < entries[j].ID })
+func normalize(cfg *Config) {
+	sort.Strings(cfg.Instructions)
+	cfg.Instructions = compact(cfg.Instructions)
+	sort.Strings(cfg.Plugins)
+	cfg.Plugins = compact(cfg.Plugins)
+}
+
+func InstructionsFor(r domain.Resource) []string {
+	id := adapters.SafeID(r.Manifest.ID)
+	files := append([]string(nil), r.Manifest.Files...)
+	if len(files) == 0 {
+		files = []string{"SKILL.md"}
+	}
+	sort.Strings(files)
+	out := make([]string, 0, len(files))
+	for _, f := range files {
+		out = append(out, fmt.Sprintf(".agents/%s/%s/%s", r.Manifest.Type.Plural(), id, f))
+	}
+	return out
+}
+
+func MCPServers(b automation.Bundle) map[string]map[string]any {
+	out := map[string]map[string]any{}
+	for _, s := range b.Servers {
+		if s.Name == "" {
+			continue
+		}
+		if s.URL != "" {
+			doc := map[string]any{"type": "remote", "url": s.URL, "enabled": true}
+			if s.Description != "" {
+				doc["description"] = s.Description
+			}
+			out[s.Name] = doc
+			continue
+		}
+		doc := map[string]any{
+			"type":    "local",
+			"command": append([]string{s.Command}, s.Args...),
+			"enabled": true,
+		}
+		if len(s.Env) > 0 {
+			doc["environment"] = s.Env
+		}
+		if s.Description != "" {
+			doc["description"] = s.Description
+		}
+		out[s.Name] = doc
+	}
+	return out
+}
+
+func compact(values []string) []string {
+	out := values[:0]
+	for i, v := range values {
+		if i > 0 && v == values[i-1] {
+			continue
+		}
+		out = append(out, v)
+	}
+	return out
 }

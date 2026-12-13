@@ -21,8 +21,8 @@ classDiagram
     Origin Origin
   }
   class Manifest {
-    id name version type category
-    dependencies compatibility files
+    id name version type category description tags
+    dependencies compatibility requirements files deprecated
   }
   class Content {
     body string
@@ -72,11 +72,14 @@ resources:
   - id: golang-patterns
     direct: true
     constraint: ""
-    dependencies: [other-id]  # populated from resolver
+    catalog: ""
+    dependencies: [other-id]  # filled from the catalog manifest during apply
+profiles: [go-backend]
+catalogs: []
 conflict_policy: fail   # fail | skip | backup | force
 ```
 
-`SelectedResource.direct` distinguishes user-chosen IDs from transitive dependencies (important for `remove` and display).
+`SelectedResource.direct` distinguishes user-chosen IDs from transitive dependencies (important for `remove` and display). `profiles` records the profiles an install came from, and `catalogs` lists extra catalog sources.
 
 ## Lockfile
 
@@ -106,7 +109,7 @@ erDiagram
 | `keep` | Already satisfied |
 | `remove` | Drop from project |
 
-`Reasons` map explains why each ID entered the plan (direct, transitive, sync skew, etc.).
+`Reasons` records dependency edges that pulled an ID into a resolver plan (for example `transitive:parent:child`). Per-action explanations such as sync version skew live in `PlanAction.Because`.
 
 ## Conflict policy
 
@@ -146,10 +149,10 @@ classDiagram
 | Error | Typical cause |
 |-------|----------------|
 | `ErrNotFound` | Unknown resource or adapter |
-| `ErrCycle` | Circular `depends_on` |
+| `ErrCycle` | Circular `dependencies` |
 | `ErrVersionConflict` | Constraint not satisfied |
 | `ErrManagedFileModified` | Local edit blocks install |
-| `ErrUnsupportedFeature` | Strict adapter render |
+| `ErrUnsupportedFeature` | Strict adapter render (no CLI flag enables strict mode today) |
 
 ## Related reading
 

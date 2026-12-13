@@ -1,5 +1,3 @@
-// Package testcatalog provides an in-memory catalog implementation for use
-// by unit tests only. Production code uses catalog.NewFS (filesystem-backed).
 package testcatalog
 
 import (
@@ -13,7 +11,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/semver"
 )
 
-// MemoryCatalog is an in-memory catalog used by tests.
 type MemoryCatalog struct {
 	name      string
 	resources map[string]domain.Resource
@@ -21,7 +18,6 @@ type MemoryCatalog struct {
 
 var _ domain.Catalog = (*MemoryCatalog)(nil)
 
-// NewMemory builds a catalog from resources. Later entries win on duplicate id.
 func NewMemory(resources ...domain.Resource) *MemoryCatalog {
 	c := &MemoryCatalog{name: "memory", resources: map[string]domain.Resource{}}
 	for _, r := range resources {

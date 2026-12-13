@@ -75,6 +75,13 @@ func TestScan(t *testing.T) {
 			t.Errorf("%s = kind %q id %q, want %q %q", p, f.Kind, f.ID, w.kind, w.id)
 		}
 	}
+
+	if f := byPath["scripts/build.sh"]; !f.Ambiguous {
+		t.Error("scripts/build.sh should be marked ambiguous")
+	}
+	if f := byPath["skills/foo/SKILL.md"]; f.Ambiguous {
+		t.Error("skills should not be marked ambiguous")
+	}
 	for _, noise := range []string{"src/hooks/useThing.ts", "packages/app/src/hooks/x.ts", "node_modules/skills/noise/SKILL.md", "skills/foo/asset.txt", "AGENTS.md"} {
 		if _, ok := byPath[noise]; ok {
 			t.Errorf("unexpected finding %s", noise)

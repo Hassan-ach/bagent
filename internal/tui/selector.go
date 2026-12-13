@@ -1,6 +1,3 @@
-// Package tui implements the interactive terminal selectors: a scrollable,
-// filterable checkbox list and a single-choice list. The state machine is pure
-// and unit-testable; terminal handling lives in terminal.go.
 package tui
 
 import (
@@ -12,10 +9,8 @@ import (
 	"github.com/Hassan-ach/bagent/internal/search"
 )
 
-// ErrAborted is returned when the user cancels a selector.
 var ErrAborted = errors.New("selection aborted")
 
-// Item is one selectable row.
 type Item struct {
 	ID       string
 	Label    string
@@ -23,48 +18,38 @@ type Item struct {
 	Selected bool
 }
 
-// Selector is a keyboard-driven list with optional multi-select.
 type Selector struct {
 	Title  string
 	Items  []Item
-	Height int  // visible rows, defaults to 15
-	Single bool // single choice: cursor is the answer, space is a no-op
+	Height int
+	Single bool
 	Hint   string
 
-	// Prompt, when set, renders an editable input line (e.g. "search> ")
-	// instead of the default "filter: …" status line.
 	Prompt string
-	// Controls, when set, replaces the default key-hint line.
+
 	Controls string
 
 	filter string
 	cursor int
 }
 
-// New builds a multi-select selector.
 func New(title string, items []Item) *Selector {
 	return &Selector{Title: title, Items: items, Height: 15}
 }
 
-// NewSingle builds a single-choice selector.
 func NewSingle(title string, items []Item) *Selector {
 	return &Selector{Title: title, Items: items, Height: 15, Single: true}
 }
 
-// Filter returns the current filter text.
 func (s *Selector) Filter() string { return s.filter }
 
-// SetFilter seeds the filter text and resets the cursor. Callers use it to
-// pre-fill a picker from a --search query.
 func (s *Selector) SetFilter(q string) {
 	s.filter = q
 	s.cursor = 0
 }
 
-// Cursor returns the cursor position within the filtered view.
 func (s *Selector) Cursor() int { return s.cursor }
 
-// Visible returns the indexes of items matching the filter.
 func (s *Selector) Visible() []int {
 	out := make([]int, 0, len(s.Items))
 	for i, item := range s.Items {
@@ -75,8 +60,6 @@ func (s *Selector) Visible() []int {
 	return out
 }
 
-// Selected returns the chosen IDs in their original order. In single mode it
-// returns the item under the cursor.
 func (s *Selector) Selected() []string {
 	if s.Single {
 		visible := s.Visible()
@@ -94,7 +77,6 @@ func (s *Selector) Selected() []string {
 	return out
 }
 
-// CountSelected returns how many items are checked.
 func (s *Selector) CountSelected() int {
 	n := 0
 	for _, item := range s.Items {
@@ -105,9 +87,6 @@ func (s *Selector) CountSelected() int {
 	return n
 }
 
-// HandleKey applies one key token. It reports whether the selector is done.
-// Tokens: up, down, pageup, pagedown, toggle, confirm, abort, backspace, or a
-// printable rune.
 func (s *Selector) HandleKey(key string) (done bool) {
 	visible := s.Visible()
 	switch key {
@@ -148,8 +127,6 @@ func (s *Selector) HandleKey(key string) (done bool) {
 	return false
 }
 
-// Aborted reports whether the last done key was an abort. The caller checks it
-// after HandleKey returns true.
 func (s *Selector) Aborted(key string) bool { return key == "abort" }
 
 func (s *Selector) height() int {
@@ -159,9 +136,6 @@ func (s *Selector) height() int {
 	return s.Height
 }
 
-// Render draws one frame. It is deterministic, which makes it testable.
-// In raw terminal mode a bare newline only moves the cursor down, so every
-// line is terminated with CRLF.
 func (s *Selector) Render(w io.Writer) {
 	visible := s.Visible()
 	var b strings.Builder
@@ -244,7 +218,6 @@ func min(a, b int) int {
 	return b
 }
 
-// StripANSI removes escape sequences, used by tests to assert on frames.
 func StripANSI(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

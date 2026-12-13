@@ -1,7 +1,3 @@
-// Package logging provides structured logging for bagent.
-//
-// It wraps log/slog with a small interface so the rest of the codebase can
-// log without importing slog directly, and so tests can substitute a fake.
 // The default level is warn so CI runs stay quiet; --debug raises it to
 // debug. Output goes to stderr so it never corrupts piped stdout.
 package logging
@@ -12,7 +8,6 @@ import (
 	"log/slog"
 )
 
-// Level mirrors slog.Level for configuration purposes.
 type Level = slog.Level
 
 const (
@@ -22,13 +17,12 @@ const (
 	LevelError = slog.LevelError
 )
 
-// Logger is the bagent logging interface.
 type Logger interface {
 	Debug(msg string, args ...any)
 	Info(msg string, args ...any)
 	Warn(msg string, args ...any)
 	Error(msg string, args ...any)
-	// With returns a logger with the given attributes permanently attached.
+
 	With(args ...any) Logger
 }
 
@@ -36,15 +30,12 @@ type logger struct {
 	*slog.Logger
 }
 
-// Compile-time interface check.
 var _ Logger = (*logger)(nil)
 
 type ctxKey int
 
 const loggerCtxKey ctxKey = iota
 
-// New creates a Logger that writes to w at the given level.
-// A nil w defaults to os.Stderr.
 func New(w io.Writer, level Level) Logger {
 	if w == nil {
 		w = discard{}
@@ -54,7 +45,6 @@ func New(w io.Writer, level Level) Logger {
 	return &logger{slog.New(h)}
 }
 
-// NewText creates a Logger that writes human-readable text to w at level.
 func NewText(w io.Writer, level Level) Logger {
 	if w == nil {
 		w = discard{}
@@ -80,12 +70,10 @@ func (l *logger) Error(msg string, args ...any) {
 	l.Logger.Error(msg, args...)
 }
 
-// With returns a logger with the given attributes permanently attached.
 func (l *logger) With(args ...any) Logger {
 	return &logger{l.Logger.With(args...)}
 }
 
-// FromContext returns the Logger stored in ctx, or a no-op logger if none.
 func FromContext(ctx context.Context) Logger {
 	if l, ok := ctx.Value(loggerCtxKey).(Logger); ok {
 		return l
@@ -93,12 +81,10 @@ func FromContext(ctx context.Context) Logger {
 	return Noop
 }
 
-// WithContext returns ctx with l attached.
 func WithContext(ctx context.Context, l Logger) context.Context {
 	return context.WithValue(ctx, loggerCtxKey, l)
 }
 
-// Noop is a Logger that discards all output.
 var Noop Logger = noopLogger{}
 
 type noopLogger struct{}
@@ -125,17 +111,12 @@ const (
 	AttrErr      = "err"
 )
 
-// Op returns an attribute naming the current operation.
 func Op(op string) any { return slog.String(AttrOp, op) }
 
-// Resource returns an attribute naming a resource id.
 func Resource(id string) any { return slog.String(AttrResource, id) }
 
-// Harness returns an attribute naming a harness.
 func Harness(name string) any { return slog.String(AttrHarness, name) }
 
-// Path returns an attribute naming a file path.
 func Path(p string) any { return slog.String(AttrPath, p) }
 
-// Attr returns a generic log attribute with the given key and value.
 func Attr(key string, value any) any { return slog.Any(key, value) }

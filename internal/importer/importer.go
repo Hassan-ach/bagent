@@ -1,5 +1,3 @@
-// Package importer converts third-party resource files into the canonical
-// bagent format and exports project configuration.
 package importer
 
 import (
@@ -55,7 +53,6 @@ func base(r domain.Resource, id, category, description, body, file string, typ d
 	}
 }
 
-// FromSKILLMD imports a generic SKILL.md file as a canonical skill.
 func FromSKILLMD(path, category string) (domain.Resource, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -78,7 +75,6 @@ func FromSKILLMD(path, category string) (domain.Resource, error) {
 	return r, nil
 }
 
-// FromAgentMD imports a harness-specific agent file as a canonical agent.
 func FromAgentMD(path, category string) (domain.Resource, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -102,7 +98,6 @@ func FromAgentMD(path, category string) (domain.Resource, error) {
 	return r, nil
 }
 
-// FromCommandMD imports a harness-specific command file.
 func FromCommandMD(path, category string) (domain.Resource, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -124,7 +119,6 @@ func FromCommandMD(path, category string) (domain.Resource, error) {
 	return base(domain.Resource{}, id, category, description, body, file, domain.TypeCommand), nil
 }
 
-// ExportProject copies the project state files into dest.
 func ExportProject(root, dest string) ([]string, error) {
 	names := []string{"config.yaml", "manifest.json", "bagent.lock.json"}
 	files := []string{}

@@ -12,7 +12,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/manifest"
 )
 
-// FSCatalog loads canonical resources from a catalog directory tree.
 type FSCatalog struct {
 	name      string
 	root      string
@@ -21,8 +20,14 @@ type FSCatalog struct {
 
 var _ domain.Catalog = (*FSCatalog)(nil)
 
-// NewFS loads all resources below root. An empty tree is valid.
 func NewFS(root string) (*FSCatalog, error) {
+	return NewFSWithSkip(root, nil)
+}
+
+// NewFSWithSkip loads resources below root, pruning directories for which
+// skip returns true. It lets a caller treat a tree as a catalog while ignoring
+// a nested subtree (for example a legacy .agents/fetched catalog).
+func NewFSWithSkip(root string, skip func(path string) bool) (*FSCatalog, error) {
 	c := &FSCatalog{name: "official", root: root, resources: map[string]domain.Resource{}}
 	if _, err := os.Stat(root); os.IsNotExist(err) {
 		return c, nil
@@ -31,7 +36,13 @@ func NewFS(root string) (*FSCatalog, error) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || d.Name() != manifest.ManifestFile {
+		if d.IsDir() {
+			if skip != nil && skip(path) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Name() != manifest.ManifestFile {
 			return nil
 		}
 		dir := filepath.Dir(path)
@@ -54,13 +65,10 @@ func NewFS(root string) (*FSCatalog, error) {
 	return c, nil
 }
 
-// Name returns the catalog name.
 func (c *FSCatalog) Name() string { return c.name }
 
-// Root returns the catalog root path.
 func (c *FSCatalog) Root() string { return c.root }
 
-// Get returns a resource by id.
 func (c *FSCatalog) Get(_ context.Context, id string) (domain.Resource, error) {
 	r, ok := c.resources[id]
 	if !ok {
@@ -69,7 +77,6 @@ func (c *FSCatalog) Get(_ context.Context, id string) (domain.Resource, error) {
 	return r.Clone(), nil
 }
 
-// GetVersion returns a resource whose version satisfies constraint.
 func (c *FSCatalog) GetVersion(ctx context.Context, id, constraint string) (domain.Resource, error) {
 	r, err := c.Get(ctx, id)
 	if err != nil {
@@ -78,7 +85,6 @@ func (c *FSCatalog) GetVersion(ctx context.Context, id, constraint string) (doma
 	return matchVersion(r, constraint)
 }
 
-// List returns resources matching f, sorted by id.
 func (c *FSCatalog) List(_ context.Context, f domain.ListFilter) ([]domain.Resource, error) {
 	var out []domain.Resource
 	for _, r := range c.resources {
@@ -90,7 +96,6 @@ func (c *FSCatalog) List(_ context.Context, f domain.ListFilter) ([]domain.Resou
 	return out, nil
 }
 
-// Search returns resources matching q, highest score first.
 func (c *FSCatalog) Search(ctx context.Context, q domain.Query) ([]domain.SearchResult, error) {
 	var out []domain.SearchResult
 	for _, r := range c.resources {
@@ -138,7 +143,6 @@ func (c *FSCatalog) Search(ctx context.Context, q domain.Query) ([]domain.Search
 	return out, nil
 }
 
-// Categories returns category paths with per-type counts.
 func (c *FSCatalog) Categories(_ context.Context) ([]domain.Category, error) {
 	byPath := map[string]*domain.Category{}
 	for _, r := range c.resources {
@@ -157,7 +161,6 @@ func (c *FSCatalog) Categories(_ context.Context) ([]domain.Category, error) {
 	return out, nil
 }
 
-// Checksum returns the content checksum of a resource.
 func (c *FSCatalog) Checksum(ctx context.Context, id string) (string, error) {
 	r, err := c.Get(ctx, id)
 	if err != nil {

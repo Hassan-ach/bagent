@@ -1,4 +1,3 @@
-// Package codex renders canonical rules and skills into AGENTS.md sections.
 package codex
 
 import (
@@ -10,8 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders rules and skills natively as AGENTS.md sections. Other types
-// are degraded into the same file in lenient mode.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -22,6 +19,21 @@ func (a *Adapter) Name() string { return "codex" }
 
 func (a *Adapter) Capabilities() domain.Capabilities {
 	return domain.Capabilities{Types: []domain.ResourceType{domain.TypeRule, domain.TypeSkill}}
+}
+
+func (a *Adapter) Layout() domain.Layout {
+	return domain.Layout{
+		Harness:      a.Name(),
+		Instructions: []string{"AGENTS.md"},
+		Placements: []domain.Placement{
+			{Type: domain.TypeSkill, Form: domain.FormInstructions, Strategy: domain.StrategyNative},
+			{Type: domain.TypeRule, Form: domain.FormInstructions, Strategy: domain.StrategyNative},
+			{Type: domain.TypeAgent, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeCommand, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeWorkflow, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcp_servers", Strategy: domain.StrategyNative},
+		},
+	}
 }
 
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {

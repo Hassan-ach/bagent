@@ -24,9 +24,9 @@ catalog/
       automations/<id>/
 ```
 
-Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog and match `^[a-z0-9][a-z0-9-]*$` (lowercase letters, digits and hyphens; must start with a letter or digit).
+Discovery rule (`internal/catalog/fs.go`): any file named `manifest.yaml` defines one resource in its parent directory. IDs must be **globally unique** across the catalog; loading rejects empty and duplicate IDs. `bagent validate` enforces the ID pattern `^[a-z0-9][a-z0-9-]*$` (lowercase letters, digits and hyphens; must start with a letter or digit, see `internal/validation`).
 
-**Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add` and the right `--harness`. See [Automations (MCP, hooks, scripts)](automations.md).
+**Automations** (`type: automation`) hold MCP JSON, hook manifests, and plugin/script assets. They are not part of the default `baseline.yaml` set; choose the harness with `init --harness` (or the project config), then install IDs such as `mcp-servers`, `hooks`, and `plugins` with `bagent add`. See [Automations (MCP, hooks, scripts)](automations.md).
 
 ```mermaid
 flowchart TD
@@ -95,10 +95,10 @@ installed resources (an invalid `--type` is an error).
 `bagent validate`:
 
 - Single resource directory — manifest + files integrity
-- Whole catalog — duplicate IDs, schema rules, broken references, dependency
-  cycles (the error names the cycle)
+- Whole catalog — duplicate IDs, ID pattern, broken references, dependency
+  cycles (the error names the cycle), and every profile and its referenced IDs
 
-JSON Schemas under [`schemas/`](../schemas/) are the contract for manifests, project config, and lockfile.
+The checks are hand-written in `internal/validation`; nothing at runtime loads the JSON Schemas under [`schemas/`](../schemas/). Those files are the documented contract for manifests, project config, and lockfile, not an enforced one.
 
 ## Remote sources (`bagent fetch`)
 
@@ -113,7 +113,7 @@ bagent fetch https://github.com/owner/repo --yes --to catalog
 
 The repository is shallow-cloned into `<tmp>/bagent/repos` (reused on later runs, cleared on reboot; `--refresh` re-fetches) and scanned for `manifest.yaml` resources and conventional agent trees (`skills/`, `agents/`, `commands/`, `rules/`, `hooks/`, `plugins/`, `mcp-configs/`, `workflows/`, `scripts/`, including harness directories such as `.claude/`). Root `AGENTS.md` files are not imported because they are project-specific entrypoints. A checkbox selector picks the findings; a second selector chooses where they are persisted:
 
-- **Project** — kept in the project's local catalog (`<project>/.agents/fetched/`, layered over the configured catalog for that project only) and installed into `<project>/.agents/` plus the harness outputs; `AGENTS.md` is regenerated and the entries are marked `local` in `manifest.json`. No `<project>/catalog` directory is created, and the workspace must already be initialized. `bagent config set-agents-only true` limits the install to `.agents/` + `AGENTS.md`.
+- **Project** — kept in the project tree (`<project>/.agents/<plural>/<id>/`, with `manifest.yaml` and `source.yaml`, layered over the configured catalog for that project only) and installed into `<project>/.agents/` plus the harness outputs; `AGENTS.md` is regenerated and the entries are marked `local` in `manifest.json`. No `<project>/catalog` directory is created, and the workspace must already be initialized. `bagent config set-agents-only true` limits the install to `.agents/` + `AGENTS.md`.
 - **Catalog** — the resolved shared catalog. You pick an existing category or create a new one first.
 - **Preview only** / **Cancel**.
 

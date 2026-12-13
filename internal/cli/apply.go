@@ -48,15 +48,28 @@ func installedRows(ctx context.Context, a *app.App, cmd *cobra.Command, entries 
 	return rows
 }
 
-// ensureHarnessDefaults fills empty harnesses and optionally appends agentsmd.
-func ensureHarnessDefaults(harnesses []string, withAgentsMD bool) []string {
+// ensureHarnessDefaults fills empty harnesses and appends the instructions
+// entrypoint adapter when requested. Every adapter owns its own outputs, so
+// harnesses are only de-duplicated, never subsumed.
+func ensureHarnessDefaults(a *app.App, harnesses []string, withAgentsMD bool) []string {
 	if len(harnesses) == 0 {
-		harnesses = []string{"opencode"}
+		harnesses = []string{defaultHarness(a)}
 	}
-	if withAgentsMD && !containsString(harnesses, "generic") && !containsString(harnesses, "agentsmd") {
-		harnesses = append(harnesses, "agentsmd")
+	if withAgentsMD {
+		hasEntrypoint := false
+		for _, h := range harnesses {
+			if a.Registry.IsEntrypoint(h) {
+				hasEntrypoint = true
+				break
+			}
+		}
+		if !hasEntrypoint {
+			if name := a.Registry.DefaultEntrypoint(); name != "" {
+				harnesses = append(harnesses, name)
+			}
+		}
 	}
-	return harnesses
+	return appendUnique(harnesses)
 }
 
 func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD bool) {
@@ -69,11 +82,10 @@ func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD 
 	if cfg.Conflict == "" {
 		cfg.Conflict = domain.ConflictFail
 	}
-	cfg.Harnesses = ensureHarnessDefaults(cfg.Harnesses, withAgentsMD)
+	cfg.Harnesses = ensureHarnessDefaults(a, cfg.Harnesses, withAgentsMD)
 	a.SetHarnesses(cfg.Harnesses)
 }
 
-// confirmApply reports whether to run the install. false with nil error means preview or cancel.
 func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
 	if assumeYes {
 		return true, nil
@@ -108,8 +120,6 @@ func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, u
 	return previewAndApplyWithHarnesses(cmd, a, cfg, nil, useTUI, assumeYes, shortResult)
 }
 
-// previewAndApplyWithHarnesses is previewAndApply with an explicit adapter list
-// for rendering. The persisted project config keeps its own harness list.
 func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, renderHarnesses []string, useTUI, assumeYes, shortResult bool) error {
 	installed, err := loadInstalled(a)
 	if err != nil {
@@ -139,7 +149,7 @@ func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.Pro
 		reportApply(cmd, result, "Installed %d resource(s)\n")
 	} else {
 		reportApply(cmd, result, "Installed %d resource(s) into %s\n", a.Root+"/"+agentsDir)
-		if containsString(cfg.Harnesses, "agentsmd") || containsString(cfg.Harnesses, "generic") {
+		if a.Registry.HasEntrypoint(cfg.Harnesses) {
 			out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
 		}
 	}
@@ -150,8 +160,6 @@ func addResourcesAndApply(cmd *cobra.Command, a *app.App, newIDs []string, useTU
 	return addResourcesAndApplyWithHarnesses(cmd, a, newIDs, nil, useTUIConfirm, assumeYes)
 }
 
-// addResourcesAndApplyWithHarnesses is addResourcesAndApply with an explicit
-// adapter list for rendering; the saved config keeps its harnesses.
 func addResourcesAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, newIDs, renderHarnesses []string, useTUIConfirm, assumeYes bool) error {
 	cfg, err := loadConfig(a)
 	if err != nil {
@@ -186,8 +194,6 @@ func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, 
 	return nil
 }
 
-// reportApply prints what an apply actually changed: resources, harness
-// projections, and any conflicts handled by the policy.
 func reportApply(cmd *cobra.Command, result domain.ApplyResult, appliedFmt string, args ...interface{}) {
 	out(cmd, appliedFmt, append([]interface{}{result.Changed}, args...)...)
 	if result.Rendered > 0 {
@@ -212,6 +218,16 @@ func reportApply(cmd *cobra.Command, result domain.ApplyResult, appliedFmt strin
 	if result.Changed == 0 && result.Rendered == 0 && len(result.Conflicts) == 0 && len(result.Unmanaged) == 0 {
 		out(cmd, "No files changed.\n")
 	}
+}
+
+func defaultHarness(a *app.App) string {
+	if _, err := a.Registry.Get("opencode"); err == nil {
+		return "opencode"
+	}
+	if names := a.Registry.Names(); len(names) > 0 {
+		return names[0]
+	}
+	return "opencode"
 }
 
 func containsString(list []string, want string) bool {

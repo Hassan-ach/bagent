@@ -3,8 +3,9 @@ ALIAS := bgt
 BIN_DIR := bin
 COVERAGE := coverage.out
 THRESHOLD := 80
+INSTALL_DIR ?= $(HOME)/.local/bin
 
-.PHONY: build test cover lint e2e clean alias-check
+.PHONY: build test cover lint e2e clean alias-check install uninstall
 
 build:
 	mkdir -p $(BIN_DIR)
@@ -38,3 +39,15 @@ e2e: build
 
 clean:
 	rm -rf $(BIN_DIR) $(COVERAGE)
+
+install: build
+	@mkdir -p $(INSTALL_DIR)
+	install -m 0755 $(BIN_DIR)/$(BINARY) $(INSTALL_DIR)/$(BINARY)
+	install -m 0755 $(BIN_DIR)/$(ALIAS)   $(INSTALL_DIR)/$(ALIAS)
+	@echo "Installed $(BINARY) and $(ALIAS) to $(INSTALL_DIR)"
+	@echo "Ensure $(INSTALL_DIR) is on your PATH, e.g.:"
+	@echo "  export PATH=\"$$HOME/.local/bin:$$PATH\""
+
+uninstall:
+	rm -f $(INSTALL_DIR)/$(BINARY) $(INSTALL_DIR)/$(ALIAS)
+	@echo "Removed $(BINARY) and $(ALIAS) from $(INSTALL_DIR)"

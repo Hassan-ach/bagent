@@ -111,14 +111,14 @@ func TestCatalogRejectsDependencyCycle(t *testing.T) {
 			}
 		})
 	}
-	// A cycle and an unrelated problem are both reported.
+
 	missing := mk("a", "b")
 	missing.Manifest.Dependencies = append(missing.Manifest.Dependencies, domain.Dependency{ID: "gone"})
 	if err := Catalog([]domain.Resource{missing, mk("b", "a")}); err == nil ||
 		!strings.Contains(err.Error(), "dependency cycle") || !strings.Contains(err.Error(), "missing dependency gone") {
 		t.Fatalf("err = %v, want both a cycle and the missing dependency", err)
 	}
-	// A diamond is not a cycle.
+
 	if err := Catalog([]domain.Resource{mk("a", "b", "c"), mk("b", "d"), mk("c", "d"), mk("d")}); err != nil {
 		t.Fatalf("diamond rejected: %v", err)
 	}

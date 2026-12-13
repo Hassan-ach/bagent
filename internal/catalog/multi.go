@@ -7,7 +7,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Multi layers several catalogs. Earlier catalogs win on duplicate IDs.
 type Multi struct {
 	name     string
 	catalogs []domain.Catalog
@@ -15,15 +14,12 @@ type Multi struct {
 
 var _ domain.Catalog = (*Multi)(nil)
 
-// NewMulti combines catalogs into one source.
 func NewMulti(name string, catalogs ...domain.Catalog) *Multi {
 	return &Multi{name: name, catalogs: catalogs}
 }
 
-// Name returns the combined catalog name.
 func (m *Multi) Name() string { return m.name }
 
-// Get returns the first matching resource across the layers.
 func (m *Multi) Get(ctx context.Context, id string) (domain.Resource, error) {
 	for _, c := range m.catalogs {
 		r, err := c.Get(ctx, id)
@@ -34,7 +30,6 @@ func (m *Multi) Get(ctx context.Context, id string) (domain.Resource, error) {
 	return domain.Resource{}, domain.ErrResourceNotFound(id)
 }
 
-// GetVersion returns a resource whose version satisfies constraint.
 func (m *Multi) GetVersion(ctx context.Context, id, constraint string) (domain.Resource, error) {
 	r, err := m.Get(ctx, id)
 	if err != nil {
@@ -43,8 +38,6 @@ func (m *Multi) GetVersion(ctx context.Context, id, constraint string) (domain.R
 	return matchVersion(r, constraint)
 }
 
-// List returns the union of all layers, deduplicated by ID. The first layer
-// wins even when a lower layer's copy would match the filter.
 func (m *Multi) List(ctx context.Context, f domain.ListFilter) ([]domain.Resource, error) {
 	seen := map[string]bool{}
 	var out []domain.Resource
@@ -67,7 +60,6 @@ func (m *Multi) List(ctx context.Context, f domain.ListFilter) ([]domain.Resourc
 	return out, nil
 }
 
-// Search merges search results, keeping the highest score per ID.
 func (m *Multi) Search(ctx context.Context, q domain.Query) ([]domain.SearchResult, error) {
 	best := map[string]domain.SearchResult{}
 	for _, c := range m.catalogs {
@@ -98,7 +90,6 @@ func (m *Multi) Search(ctx context.Context, q domain.Query) ([]domain.SearchResu
 	return out, nil
 }
 
-// Categories merges category counts across the layers.
 func (m *Multi) Categories(ctx context.Context) ([]domain.Category, error) {
 	byPath := map[string]*domain.Category{}
 	for _, c := range m.catalogs {
@@ -125,7 +116,6 @@ func (m *Multi) Categories(ctx context.Context) ([]domain.Category, error) {
 	return out, nil
 }
 
-// Checksum returns the content checksum of a resource.
 func (m *Multi) Checksum(ctx context.Context, id string) (string, error) {
 	r, err := m.Get(ctx, id)
 	if err != nil {

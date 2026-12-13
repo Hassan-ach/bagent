@@ -130,12 +130,26 @@ func TestPromptDefaultsAndErrors(t *testing.T) {
 	}
 }
 
+func TestPromptHonorsNoBaselineDefault(t *testing.T) {
+	f := testFacets()
+	var out bytes.Buffer
+	sel, err := Prompt(strings.NewReader("\n\n\n"), &out, f, testBaseline(), Selection{IncludeBaseline: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sel.IncludeBaseline {
+		t.Fatal("baseline should stay disabled when the default is false")
+	}
+	if !strings.Contains(out.String(), "[y/N]") {
+		t.Fatalf("baseline prompt should show [y/N]: %q", out.String())
+	}
+}
+
 func TestPromptBaselineReview(t *testing.T) {
 	f := testFacets()
 	b := Baseline{Resources: []string{"git-workflow", "code-review", "planner", "security-review"}}
 	var out bytes.Buffer
-	// baseline yes, review yes, search "review", toggle item 2 of the filtered
-	// view (security-review), clear filter, finish.
+
 	input := "\n\ny\ny\nreview\n2\nall\n\n"
 	sel, err := Prompt(strings.NewReader(input), &out, f, b, Selection{})
 	if err != nil {
@@ -170,7 +184,7 @@ func TestPlanUsesReviewedBaseline(t *testing.T) {
 
 func TestReviewInvalidChoice(t *testing.T) {
 	var out bytes.Buffer
-	// baseline yes, review yes, invalid number, then finish
+
 	input := "\n\ny\ny\n99\n\n"
 	sel, err := Prompt(strings.NewReader(input), &out, testFacets(), testBaseline(), Selection{})
 	if err != nil {

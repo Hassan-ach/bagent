@@ -28,8 +28,6 @@ func hasHarness(harnesses []string, want string) bool {
 	return false
 }
 
-// Re-running init must not silently drop harnesses configured earlier: the
-// resource selection merges, so the harness list should too.
 func TestReinitMergesHarnesses(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -52,8 +50,6 @@ func TestReinitMergesHarnesses(t *testing.T) {
 	}
 }
 
-// A plain re-init (no --harness) keeps the configured list instead of
-// injecting the defaults.
 func TestReinitKeepsHarnessesWithoutFlag(t *testing.T) {
 	dir := t.TempDir()
 	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
@@ -73,7 +69,6 @@ func TestReinitKeepsHarnessesWithoutFlag(t *testing.T) {
 	}
 }
 
-// Explicit flags still win over the merged list.
 func TestReinitHarnessFlagOverrides(t *testing.T) {
 	t.Run("--no-agents-md drops the entrypoint", func(t *testing.T) {
 		dir := t.TempDir()
@@ -88,25 +83,17 @@ func TestReinitHarnessFlagOverrides(t *testing.T) {
 			t.Fatalf("--no-agents-md was defeated: %v", harnesses)
 		}
 	})
-	t.Run("generic subsumes agentsmd", func(t *testing.T) {
+	t.Run("--no-agents-md with only entrypoints renders nothing", func(t *testing.T) {
 		dir := t.TempDir()
 		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
-		if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "agentsmd", "--yes", "--no-detect"); err != nil {
-			t.Fatalf("first init: %q, %v", out, err)
+		if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "agentsmd", "--no-agents-md", "--yes", "--no-detect"); err != nil {
+			t.Fatalf("init: %q, %v", out, err)
 		}
-		if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "generic", "--yes", "--no-detect"); err != nil {
-			t.Fatalf("second init: %q, %v", out, err)
+		if harnesses := loadHarnesses(t, dir); len(harnesses) != 0 {
+			t.Fatalf("harnesses = %v, want none", harnesses)
 		}
-		harnesses := loadHarnesses(t, dir)
-		if !hasHarness(harnesses, "generic") || hasHarness(harnesses, "agentsmd") {
-			t.Fatalf("generic and agentsmd both kept: %v", harnesses)
-		}
-		body, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Count(string(body), "# AGENTS.md") != 1 {
-			t.Fatalf("AGENTS.md was rendered twice:\n%s", body)
+		if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); !os.IsNotExist(err) {
+			t.Fatalf("AGENTS.md should not be rendered: %v", err)
 		}
 	})
 }

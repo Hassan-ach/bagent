@@ -9,7 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// initAndBump installs alpha, then bumps its catalog version to 0.2.0.
 func initAndBump(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()

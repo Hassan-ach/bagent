@@ -1,6 +1,3 @@
-// Package agentsmd renders the root AGENTS.md entrypoint: a routing document
-// that tells an agent where to find each capability instead of inlining every
-// resource body.
 package agentsmd
 
 import (
@@ -13,7 +10,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders all resource types into one AGENTS.md routing document.
 type Adapter struct{}
 
 var (
@@ -31,12 +27,22 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}}
 }
 
-// Render produces the routing fragment for a single resource.
+func (a *Adapter) Layout() domain.Layout {
+	types := []domain.ResourceType{
+		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeWorkflow,
+	}
+	l := domain.Layout{Harness: a.Name(), Instructions: []string{"AGENTS.md"}}
+	for _, t := range types {
+		l.Placements = append(l.Placements, domain.Placement{Type: t, Form: domain.FormInstructions, Strategy: domain.StrategyNative})
+	}
+	l.Placements = append(l.Placements, domain.Placement{Type: domain.TypeAutomation, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported})
+	return l
+}
+
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	return a.RenderAll(ctx, []domain.Resource{r}, cfg)
 }
 
-// RenderAll writes one AGENTS.md that routes an agent to the installed files.
 func (a *Adapter) RenderAll(ctx context.Context, resources []domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()

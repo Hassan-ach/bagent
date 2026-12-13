@@ -41,8 +41,7 @@ func newInitCommand() *cobra.Command {
 			if boolFlag(cmd, "full") && len(profiles) == 0 {
 				return fmt.Errorf("--full requires --profile")
 			}
-			// Validate an explicit --harness before any prompt so bad input
-			// fails fast, even when the TUI picker runs later.
+
 			var explicitHarness []string
 			if cmd.Flags().Changed("harness") {
 				explicitHarness = stringSliceFlag(cmd, "harness")
@@ -83,7 +82,7 @@ func newInitCommand() *cobra.Command {
 						}
 						baselineOverride = kept
 					}
-					registered := append(a.Registry.Names(), "generic")
+					registered := a.Registry.Names()
 					preselected := explicitHarness
 					if len(preselected) == 0 {
 						preselected = []string{"opencode"}
@@ -194,8 +193,7 @@ func newInitCommand() *cobra.Command {
 				return fmt.Errorf("no resources selected")
 			}
 			warnDuplicateNames(cmd, a, ids)
-			// Validate only what the user asked for: the auto-appended
-			// agentsmd entrypoint is always handled by the CLI itself.
+
 			requested := explicitHarness
 			if len(harnessChoice) > 0 {
 				requested = harnessChoice
@@ -221,19 +219,14 @@ func newInitCommand() *cobra.Command {
 			case !errors.Is(err, os.ErrNotExist):
 				return fmt.Errorf("read existing project config: %w (fix or remove %s to re-init)", err, prevPath)
 			}
-			harnesses = ensureHarnessDefaults(harnesses, !noAgentsMD)
-			// Explicit flags and aliases win over the merged list:
-			// --no-agents-md must really drop the entrypoint, and "generic"
-			// renders through the agentsmd adapter (keeping both would
-			// duplicate AGENTS.md content).
+			harnesses = ensureHarnessDefaults(a, harnesses, !noAgentsMD)
+			// Explicit flags win over the merged list: --no-agents-md must
+			// really drop every instructions entrypoint.
 			if noAgentsMD {
-				harnesses = withoutHarness(harnesses, "agentsmd")
+				harnesses = a.Registry.WithoutEntrypoints(harnesses)
 			}
-			if containsString(harnesses, "generic") {
-				harnesses = withoutHarness(harnesses, "agentsmd")
-			}
-			// Do not carry unregistered names from an old config forever.
-			known := append(append([]string{}, a.Registry.Names()...), "generic")
+
+			known := a.Registry.Names()
 			kept := harnesses[:0]
 			for _, h := range harnesses {
 				if !containsString(known, h) {
@@ -262,12 +255,12 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().Bool("full", false, "include full_resources extras from the selected profiles")
 	cmd.Flags().StringSliceP("language", "l", nil, "language facet, e.g. go (repeatable)")
 	cmd.Flags().StringSliceP("strategy", "s", nil, "strategy facet, e.g. tdd (repeatable)")
-	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render, or generic (repeatable; init only adds, edit .agents/config.yaml to remove)")
+	cmd.Flags().StringSlice("harness", []string{"opencode"}, "harness adapter(s) to render (repeatable; init only adds, edit .agents/config.yaml to remove)")
 	cmd.Flags().Bool("yes", false, "apply the previewed plan")
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
 	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
 	cmd.Flags().Bool("no-tui", false, "use the typed prompt instead of the interactive selector")
-	cmd.Flags().Bool("no-agents-md", false, "do not generate the AGENTS.md entrypoint")
+	cmd.Flags().Bool("no-agents-md", false, "drop every instructions entrypoint (AGENTS.md, CLAUDE.md, ...)")
 	cmd.Flags().Bool("no-baseline", false, "exclude the general baseline resources")
 	cmd.Flags().StringSlice("exclude", nil, "resource IDs to drop from the selection (repeatable)")
 	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
@@ -275,9 +268,6 @@ func newInitCommand() *cobra.Command {
 	return cmd
 }
 
-// warnDuplicateNames reports resources that expose the same harness-visible
-// name (for example two frameworks both shipping a "tdd" skill), since harness
-// registries may key on that name.
 func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 	seen := make(map[string]string, len(ids))
 	for _, id := range ids {
@@ -296,18 +286,8 @@ func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 
 // validateHarnesses rejects adapter names this binary cannot render, instead
 // of silently writing a config entry with no output.
-func withoutHarness(harnesses []string, drop string) []string {
-	out := make([]string, 0, len(harnesses))
-	for _, h := range harnesses {
-		if h != drop {
-			out = append(out, h)
-		}
-	}
-	return out
-}
-
 func validateHarnesses(a *app.App, harnesses []string) error {
-	known := append(append([]string{}, a.Registry.Names()...), "generic")
+	known := a.Registry.Names()
 	for _, h := range harnesses {
 		if !containsString(known, h) {
 			return fmt.Errorf("unknown harness %q: available: %s", h, strings.Join(known, ", "))
@@ -324,7 +304,6 @@ func namedItems(names []string, selected []string) []tui.Item {
 	return items
 }
 
-// resolveSetupFile checks the flag, then the catalog directory, then the cwd.
 func resolveSetupFile(cmd *cobra.Command, flag, name, catalogDir string) []string {
 	if value := stringFlag(cmd, flag); value != "" {
 		return []string{value}

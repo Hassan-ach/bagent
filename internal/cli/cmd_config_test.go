@@ -76,12 +76,12 @@ func TestConfigCatalogUsedByDefault(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.yaml")
 	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
-	// Point config at the catalog and run list/init from a project dir that has no catalog.
+
 	project := t.TempDir()
 	if _, err := runCLIWithConfig(t, project, cfgPath, "config", "set-catalog", filepath.Join(dir, "catalog")); err != nil {
 		t.Fatal(err)
 	}
-	// init uses the configured catalog without --catalog
+
 	if out, err := runCLIWithConfig(t, project, cfgPath, "init", "--resource", "skill-a", "--harness", "stub", "--yes", "--no-detect"); err != nil {
 		t.Fatalf("init: %v\n%s", err, out)
 	}
@@ -97,12 +97,12 @@ func TestConfigCatalogUsedByDefault(t *testing.T) {
 func TestCatalogFlagOverridesConfig(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.yaml")
-	// Configure a broken catalog path.
+
 	if err := config.Save(cfgPath, config.Config{Version: 1, Catalog: config.CatalogSource{Kind: config.KindLocal, Path: filepath.Join(dir, "missing")}}); err != nil {
 		t.Fatal(err)
 	}
 	writeCatalogResource(t, dir, "go", "skill-a", domain.TypeSkill)
-	// Explicit --catalog should win.
+
 	project := t.TempDir()
 	out, err := runCLIWithConfig(t, project, cfgPath, "--catalog", filepath.Join(dir, "catalog"), "init", "--resource", "skill-a", "--harness", "stub", "--yes", "--no-detect")
 	if err != nil {
@@ -132,7 +132,7 @@ func TestConfigSetAgentsOnly(t *testing.T) {
 
 func runCLIWithConfig(t *testing.T, dir, cfgPath string, args ...string) (string, error) {
 	t.Helper()
-	// ensure config dir exists for save
+
 	_ = os.MkdirAll(filepath.Dir(cfgPath), 0o755)
 	full := append([]string{"--dir", dir, "--config", cfgPath}, args...)
 	var stdout, stderr stringsBuilder
@@ -163,8 +163,6 @@ func TestConfigSetCatalogRejectsMissingPath(t *testing.T) {
 	}
 }
 
-// A relative catalog path is resolved against the cwd at set time; storing it
-// verbatim would silently break the same config from another directory.
 func TestConfigSetCatalogStoresAbsolutePath(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.yaml")

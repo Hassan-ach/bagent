@@ -1,6 +1,3 @@
-// Package detect inspects a project directory and recommends canonical
-// resources. It is strictly read-only: recommendations are suggestions for the
-// user to approve, never an installation.
 package detect
 
 import (
@@ -15,8 +12,6 @@ import (
 	"strings"
 )
 
-// Recommendation is a single detection result. ResourceIDs are suggestions
-// from the canonical catalog; nothing is installed without user approval.
 type Recommendation struct {
 	Language    string
 	Framework   string
@@ -37,8 +32,6 @@ var (
 	typescriptResources = []string{"typescript-patterns", "frontend-patterns", "tdd-workflow", "code-review", "git-workflow"}
 )
 
-// frameworkHints is checked in this order so a result is deterministic even
-// when a package declares several frameworks.
 var frameworkHints = []struct {
 	dependency string
 	framework  string
@@ -56,9 +49,6 @@ const (
 	confidenceMalformed = 0.5
 )
 
-// Detect inspects dir for known project markers and returns recommendations in
-// a deterministic order (language, then evidence). Missing markers and
-// permission errors are skipped; other errors are returned with context.
 func Detect(dir string) ([]Recommendation, error) {
 	info, err := os.Stat(dir)
 	if err != nil {

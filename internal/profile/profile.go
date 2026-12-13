@@ -1,4 +1,3 @@
-// Package profile loads and composes predefined resource collections.
 package profile
 
 import (
@@ -14,11 +13,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Profile is a named, reusable collection of canonical resource IDs. A
-// profile may extend other profiles; their resources are appended during
-// composition. FullResources holds extra resources that are only selected
-// when composition is asked for the full profile (--full); entries already
-// in Resources must not be repeated there.
 type Profile struct {
 	ID            string   `yaml:"id"`
 	Name          string   `yaml:"name"`
@@ -28,13 +22,10 @@ type Profile struct {
 	Extends       []string `yaml:"extends,omitempty"`
 }
 
-// Load reads every *.yaml file in dir. A missing dir yields an empty map.
 func Load(dir string) (map[string]Profile, error) {
 	return loadDir(dir, false)
 }
 
-// LoadRequired reads every *.yaml file in dir and reports a missing directory
-// as an error. Use when the path was given explicitly.
 func LoadRequired(dir string) (map[string]Profile, error) {
 	return loadDir(dir, true)
 }
@@ -85,11 +76,6 @@ func clone(p Profile) Profile {
 	return p
 }
 
-// Compose expands the selected profile IDs into a deduplicated list of
-// resource IDs. Explicitly selected profiles are emitted first, in the order
-// given; resources inherited through Extends follow in declaration order. When
-// full is true each profile's FullResources are appended after its Resources.
-// Cycles and unknown references are reported as errors.
 func Compose(profiles map[string]Profile, ids []string, full bool) ([]string, error) {
 	out := make([]string, 0)
 	seenResources := make(map[string]struct{})
@@ -169,8 +155,6 @@ func Validate(p Profile) error {
 	return nil
 }
 
-// ValidateWith validates p and resolves its Extends references against the
-// supplied profile map.
 func ValidateWith(p Profile, profiles map[string]Profile) error {
 	if err := Validate(p); err != nil {
 		return err
@@ -183,8 +167,6 @@ func ValidateWith(p Profile, profiles map[string]Profile) error {
 	return nil
 }
 
-// ValidateAll validates every profile, including extends references, in a
-// deterministic (ID-sorted) order.
 func ValidateAll(profiles map[string]Profile) error {
 	ids := make([]string, 0, len(profiles))
 	for id := range profiles {

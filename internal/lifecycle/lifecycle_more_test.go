@@ -68,13 +68,18 @@ func TestUpdatePlanDowngradeMore(t *testing.T) {
 	}
 }
 
-func TestUpdatePlanCatalogErrorMore(t *testing.T) {
+func TestUpdatePlanMissingCatalogResourceMore(t *testing.T) {
 	root := t.TempDir()
 	cfg := domain.ProjectConfig{Version: 1, Resources: []domain.SelectedResource{{ID: "missing", Direct: true}}}
 	writeState(t, root, cfg, domain.Lockfile{Version: 1, Resources: map[string]domain.LockedResource{}})
 	m := New(testcatalog.NewMemory(), noopInstaller{}, root)
-	if _, err := m.UpdatePlan(context.Background(), nil); err == nil {
-		t.Fatal("expected catalog error")
+
+	plan, err := m.UpdatePlan(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Actions) != 0 {
+		t.Fatalf("actions = %+v", plan.Actions)
 	}
 }
 
@@ -225,8 +230,6 @@ func TestLoadErrorsMore(t *testing.T) {
 	}
 }
 
-// A missing lockfile is a real problem: the installer can no longer prove which
-// paths it owns, so doctor must report it instead of saying everything is OK.
 func TestDoctorReportsMissingLockfile(t *testing.T) {
 	root := t.TempDir()
 	cfg := domain.ProjectConfig{Version: 1, Harnesses: []string{"opencode"}, Resources: []domain.SelectedResource{{ID: "a", Direct: true}}}

@@ -46,7 +46,7 @@ func run(t *testing.T, binary, project string, args ...string) (string, error) {
 	t.Helper()
 	full := append([]string{"--dir", project, "--catalog", catalog}, args...)
 	cmd := exec.Command(binary, full...)
-	// Keep the user's real config out of black-box runs.
+
 	cmd.Env = append(os.Environ(), "BAGENT_CONFIG="+filepath.Join(t.TempDir(), "config.yaml"))
 	var out bytes.Buffer
 	cmd.Stdout = &out
@@ -108,7 +108,7 @@ func TestRemoveBlockedByDependent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("init: %q, %v", out, err)
 	}
-	// Record a dependency in the project config, then removal must be refused.
+
 	cfgPath := filepath.Join(project, ".agents", "config.yaml")
 	cfg, err := manifest.LoadProject(cfgPath)
 	if err != nil {

@@ -154,8 +154,6 @@ func newBrowseCommand() *cobra.Command {
 	return cmd
 }
 
-// catalogEmptyMessage distinguishes an empty catalog from an empty filter
-// or search result.
 func catalogEmptyMessage(q string, filter domain.ListFilter) string {
 	if q != "" || filter.Category != "" || filter.Type != "" || filter.Tag != "" {
 		return "No resources match."

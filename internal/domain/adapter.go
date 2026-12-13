@@ -13,13 +13,11 @@ type Adapter interface {
 	Render(ctx context.Context, r Resource, cfg RenderConfig) ([]OutputFile, error)
 }
 
-// Capabilities declares what an adapter can render.
 type Capabilities struct {
 	Types    []ResourceType
 	Features []Feature
 }
 
-// Supports reports whether the adapter can render t.
 func (c Capabilities) Supports(t ResourceType) bool {
 	for _, v := range c.Types {
 		if v == t {
@@ -29,7 +27,6 @@ func (c Capabilities) Supports(t ResourceType) bool {
 	return false
 }
 
-// SupportsFeature reports whether the adapter can render f.
 func (c Capabilities) SupportsFeature(f Feature) bool {
 	for _, v := range c.Features {
 		if v == f {
@@ -39,13 +36,11 @@ func (c Capabilities) SupportsFeature(f Feature) bool {
 	return false
 }
 
-// RenderConfig carries the project root and strictness flag.
 type RenderConfig struct {
 	ProjectRoot string
 	Strict      bool
 }
 
-// OutputFile is a generated file to be written relative to the project root.
 type OutputFile struct {
 	Path    string
 	Data    []byte
@@ -53,11 +48,65 @@ type OutputFile struct {
 	Managed bool
 }
 
-// BatchAdapter can render many resources into one file set at once. The
-// installer prefers RenderAll over repeated Render calls when an adapter
-// implements it, which lets AGENTS.md be a single routing document instead of
-// concatenated fragments.
 type BatchAdapter interface {
 	Adapter
 	RenderAll(ctx context.Context, resources []Resource, cfg RenderConfig) ([]OutputFile, error)
+}
+
+type Form string
+
+const (
+	FormDir Form = "dir"
+
+	FormFile Form = "file"
+
+	FormConfig Form = "config"
+
+	FormInstructions Form = "instructions"
+
+	FormUnsupported Form = "unsupported"
+)
+
+type Placement struct {
+	Type      ResourceType
+	Form      Form
+	Dir       string
+	File      string
+	Ext       string
+	ConfigKey string
+	Strategy  SupportStrategy
+	Note      string
+}
+
+type Layout struct {
+	Harness      string
+	ConfigFile   string
+	Instructions []string
+	Placements   []Placement
+}
+
+func (l Layout) For(t ResourceType) (Placement, bool) {
+	for _, p := range l.Placements {
+		if p.Type == t {
+			return p, true
+		}
+	}
+	return Placement{}, false
+}
+
+func (l Layout) Supports(t ResourceType) bool {
+	p, ok := l.For(t)
+	return ok && p.Form != FormUnsupported && p.Strategy != StrategyUnsupported
+}
+
+func (l Layout) ReadsInstructions() bool { return len(l.Instructions) > 0 }
+
+type LayoutAdapter interface {
+	Adapter
+	Layout() Layout
+}
+
+type AutomationAdapter interface {
+	Adapter
+	RenderAutomation(ctx context.Context, r Resource, cfg RenderConfig) ([]OutputFile, error)
 }

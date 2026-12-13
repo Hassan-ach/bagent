@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -23,8 +24,8 @@ func newFetchCommand() *cobra.Command {
 		Long: "Clone a repository into a temporary directory, scan it for skills,\n" +
 			"agents, commands, rules, hooks, scripts and other resources, then let\n" +
 			"you pick what to import and where it should live:\n\n" +
-			"  Project  keep in the project's local catalog (.agents/fetched)\n" +
-			"           and install into .agents/ (requires an initialized workspace)\n" +
+			"  Project  keep manifests beside the installed copies in .agents/\n" +
+			"           and render harness outputs (requires an initialized workspace)\n" +
 			"  Catalog  add to the shared catalog",
 		Args: cobra.ExactArgs(1),
 		RunE: runFetch,
@@ -33,6 +34,7 @@ func newFetchCommand() *cobra.Command {
 	cmd.Flags().Bool("refresh", false, "discard the cached clone and fetch the repository again")
 	cmd.Flags().String("to", "catalog", "destination when running non-interactively: catalog or project")
 	cmd.Flags().String("category", "", "catalog category when running non-interactively (default: general)")
+	cmd.Flags().StringSlice("type", nil, "only import these resource types: skill, agent, command, rule, workflow, automation (repeatable)")
 	cmd.Flags().Bool("yes", false, "apply without prompting (selects every finding)")
 	cmd.Flags().Bool("no-tui", false, "use numbered prompts instead of the TUI")
 	return cmd
@@ -45,9 +47,18 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	}
 	jsonMode := boolFlag(cmd, "json")
 	interactive := interactiveTTY(cmd) && !boolFlag(cmd, "no-tui") && !boolFlag(cmd, "yes") && !jsonMode
+	rawTypes, err := cmd.Flags().GetStringSlice("type")
+	if err != nil {
+		return err
+	}
+	types, err := fetch.ParseTypes(rawTypes)
+	if err != nil {
+		return err
+	}
 	opts := fetch.RunOptions{
 		URL: args[0], Ref: stringFlag(cmd, "ref"), Refresh: boolFlag(cmd, "refresh"),
 		To: stringFlag(cmd, "to"), Yes: boolFlag(cmd, "yes"), JSON: jsonMode,
+		Types:      types,
 		CatalogDir: a.CatalogDir, ProjectRoot: a.Root,
 		Workspace:      isBagentWorkspace(a.Root),
 		ChooseCategory: func() (string, error) { return chooseCategory(cmd, a) },
@@ -81,11 +92,15 @@ func runFetch(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	installIDs := res.Report.WrittenIDs()
+	if res.InstallCatalog != "" {
+		installIDs = appendUnique(installIDs, existingCatalogIDs(res.InstallCatalog, res.SelectedIDs)...)
+	}
 	if jsonMode {
-		if res.InstallCatalog != "" && len(res.Report.WrittenIDs()) > 0 {
+		if res.InstallCatalog != "" && len(installIDs) > 0 {
 			orig := cmd.OutOrStdout()
 			cmd.SetOut(io.Discard)
-			err := installFetched(cmd, a, res.InstallCatalog, res.Report.WrittenIDs())
+			err := installFetched(cmd, a, installIDs)
 			cmd.SetOut(orig)
 			if err != nil {
 				return err
@@ -102,10 +117,24 @@ func runFetch(cmd *cobra.Command, args []string) error {
 		shownDir = res.InstallCatalog
 	}
 	printFetchReport(cmd, res.Clone, shownDir, res.DryRun, res.Report)
-	if res.InstallCatalog != "" && len(res.Report.WrittenIDs()) > 0 {
-		return installFetched(cmd, a, res.InstallCatalog, res.Report.WrittenIDs())
+	if res.InstallCatalog != "" && len(installIDs) > 0 {
+		return installFetched(cmd, a, installIDs)
 	}
 	return nil
+}
+
+func existingCatalogIDs(dir string, ids []string) []string {
+	c, err := catalog.NewFS(dir)
+	if err != nil {
+		return ids
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if _, err := c.Get(context.Background(), id); err == nil {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func requireWorkspace(root string) error {
@@ -120,15 +149,11 @@ func isBagentWorkspace(root string) bool {
 	return err == nil
 }
 
-// installFetched installs fetched ids into the project. The extra catalog holds
-// the new resources; the project's resolved catalog still provides everything
-// already installed, so adapter rendering can resolve every resource.
-func installFetched(cmd *cobra.Command, a *app.App, extraCatalogDir string, ids []string) error {
-	extra, err := catalog.NewFS(extraCatalogDir)
+func installFetched(cmd *cobra.Command, a *app.App, ids []string) error {
+	merged, err := projectCatalog(cmd, a.Root, a.CatalogDir)
 	if err != nil {
 		return err
 	}
-	merged := catalog.NewMulti("project", extra, a.Catalog)
 	adapterList := make([]domain.Adapter, 0, len(a.Harnesses))
 	for _, name := range a.Harnesses {
 		ad, err := a.Registry.Get(name)

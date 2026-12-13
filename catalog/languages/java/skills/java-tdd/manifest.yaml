@@ -1,0 +1,18 @@
+id: java-tdd
+name: java-tdd
+version: 0.1.0
+type: skill
+category: languages/java
+description: Test-driven development for Java services with 80%+ coverage (unit + integration). Covers both Quarkus 3.x (event-driven, Apache Camel) and Spring Boot (REST, MVC, JPA, Testcontainers) stacks. Use when adding features, fixing bugs, or refactoring Java services.
+tags:
+    - java
+    - languages
+    - tdd
+    - skill
+compatibility:
+    harnesses: []
+files:
+    - SKILL.md
+requirements:
+    languages:
+        - java

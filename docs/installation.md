@@ -51,22 +51,22 @@ Each write goes through `checkWrite` against known hashes from the lockfile.
 
 ### 2. Render adapters
 
-`renderAdapters` builds the full installed resource list, then for each configured harness name:
+`renderAdapters` builds the full installed resource list, then for each configured harness name it reads that adapter's `Layout`:
 
-| Harness name | Adapter behavior |
-|--------------|------------------|
-| `generic` | Uses `agentsmd` batch render + automation `generic` outputs |
-| `agentsmd` | Batch `RenderAll` → `AGENTS.md` |
-| Others | Per-resource `Render` where type supported |
-| All | `automation.Render(resource, harness)` for `automation` types |
+| Layout decision | Adapter behavior |
+|-----------------|------------------|
+| `layout.Supports(type)` | Resource is eligible for this harness |
+| Batch adapter | `RenderAll` for every eligible non-automation resource |
+| Per-resource adapter | `Render` for each eligible non-automation resource |
+| `automation` type | `adapter.RenderAutomation` when implemented, else `automation.Render(resource, layout.Harness)` |
 
-Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
+There are no name-based special cases: `agentsmd` is just the adapter whose layout places every markdown type in `AGENTS.md`, and every other adapter owns its own directories and config document. Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
 
 ### 3. Persist state
 
 - Update `.agents/config.yaml` (`syncConfig` aligns resources with installed map)
 - Write `.agents/manifest.json` (installed index)
-- Rebuild `.agents/bagent.lock.json` with fresh file hashes
+- Rebuild `.agents/bagent.lock.json` with fresh file hashes; skipped files, and files no longer on disk, keep their previous hash
 
 ## Atomic I/O
 
@@ -100,7 +100,7 @@ Before resolve, `init` uses `setup` to combine:
 2. Baseline IDs (unless disabled) — only when facets or the interactive flow are used; an explicit `--resource`/`--profile` selection is exact
 3. Explicit `--resource`, `--profile`, `--exclude` flags
 
-Then `normalizeProjectConfig` sets default harness (`opencode` if empty) and appends `agentsmd` when generating `AGENTS.md`.
+Then `ensureHarnessDefaults` sets the default harness (`opencode` if empty), merges any previously configured harnesses, and appends `agentsmd` when generating `AGENTS.md` (`normalizeProjectConfig` does the same for the `add` flow).
 
 ## Related reading
 

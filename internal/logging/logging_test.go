@@ -76,7 +76,7 @@ func TestLoggerWith(t *testing.T) {
 }
 
 func TestNoopLogger(t *testing.T) {
-	// Should not panic or write anything.
+
 	Noop.Debug("debug")
 	Noop.Info("info")
 	Noop.Warn("warn")
@@ -104,6 +104,22 @@ func TestAttr(t *testing.T) {
 	if attr == nil {
 		t.Fatal("Attr should not return nil")
 	}
+}
+
+func TestNewJSONLogger(t *testing.T) {
+	var buf bytes.Buffer
+	l := New(&buf, LevelDebug)
+	l.Info("json message", Harness("opencode"), Path("AGENTS.md"))
+	out := buf.String()
+	if !contains(out, "json message") || !contains(out, `"harness":"opencode"`) || !contains(out, `"path":"AGENTS.md"`) {
+		t.Fatalf("unexpected JSON log output: %s", out)
+	}
+}
+
+func TestNewNilWriterDiscards(t *testing.T) {
+
+	l := New(nil, LevelDebug)
+	l.Info("discarded")
 }
 
 func contains(s, substr string) bool {

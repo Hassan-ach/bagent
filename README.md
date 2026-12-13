@@ -1,6 +1,6 @@
 # bagent
 
-**Universal Agent Toolkit** — define coding-agent capabilities once in a catalog, pick what each project needs, and render them for Claude Code, Cursor, OpenCode, Codex, Gemini, or a portable “generic” layout.
+**Universal Agent Toolkit** — define coding-agent capabilities once in a catalog, pick what each project needs, and render them for Claude Code, Cursor, OpenCode, Codex, or Gemini.
 
 | | |
 |---|---|
@@ -16,6 +16,8 @@
 git clone https://github.com/Hassan-ach/bagent
 cd bagent
 make build          # produces bin/bagent and bin/bgt
+make install        # installs bagent and bgt to ~/.local/bin
+# or: ./scripts/install.sh
 ```
 
 Optional: put `bin/` on your `PATH`, or call `./bin/bagent` directly.
@@ -42,9 +44,9 @@ bagent init
 - **Desired state** — `.agents/config.yaml` (languages, strategies, harnesses, selected resource IDs)
 - **Canonical copies** — `.agents/skills/`, `.agents/agents/`, etc. (harness-neutral Markdown and shared files)
 - **Lockfile** — `.agents/bagent.lock.json` (exact versions and SHA-256 per managed file)
-- **Harness-specific files** — e.g. `.cursor/`, `opencode.json`, `.mcp.json`, produced by adapters (one-way render from canonical resources)
+- **Harness-specific files** — e.g. `.cursor/`, `.opencode/opencode.json`, `.mcp.json`, produced by adapters (one-way render from canonical resources)
 
-**Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`, or `generic` for many clients at once). Only **automations** (MCP servers, hooks, plugins) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere. Details: [`docs/automations.md`](docs/automations.md).
+**Harness** — The tool your coding agent runs in (`cursor`, `claude`, `opencode`, `codex`, `gemini`). Only **automations** (MCP servers, hooks, plugins) are harness-specific; skills, agents, commands, rules, and workflows are plain Markdown usable anywhere. Details: [`docs/automations.md`](docs/automations.md).
 
 **Baseline & facets** — `catalog/baseline.yaml` lists resources added by facet-based or interactive `init` unless you skip them (`--no-baseline` or uncheck in the UI); an explicit `--resource`/`--profile` selection is installed exactly as given. `catalog/facets.yaml` maps language and strategy names to catalog IDs for the init picker.
 
@@ -65,11 +67,11 @@ Commands: `bagent config show`, `bagent config set-catalog <path|github:owner/re
 2. `BAGENT_CATALOG` or user config `catalog.path`
 3. `<project>/catalog` (implicit default; may be absent)
 
-A project-local catalog at `.agents/fetched/` (from `fetch --to project`) is layered on top of the resolved catalog, so its resources win on duplicate IDs.
+The project tree (`.agents/`, where `fetch --to project` keeps manifests beside installed copies) is layered on top of the resolved catalog, so its resources win on duplicate IDs for `Get`/`List` (`Search` keeps the best-scoring copy). A legacy `.agents/fetched/` catalog is still read.
 
-**Global flags** (most commands): `--dir` (project root, default `.`), `--config`, `--json`, `--profiles-dir`.
+**Global flags** (most commands): `--dir` (project root, default `.`), `--catalog`, `--config`, `--json`, `--profiles-dir`, `--debug`.
 
-**Preview vs apply** — `init`, `add`, `remove`, `update`, and `sync` show a plan first. Pass `--yes` to write without the final confirmation. `doctor` and `list` are read-only.
+**Preview vs apply** — `init`, `add`, `remove`, `update`, and `sync` show a plan first. Pass `--yes` to write without the final confirmation. `doctor` and `list` (without the `--search` picker) are read-only.
 
 ## Quick start: `init`
 
@@ -84,16 +86,16 @@ bagent init --profile go-backend --harness cursor --yes
 
 bagent init --profile pstack --full --harness opencode --yes  # profile plus its extras
 
-bagent init --resource golang-patterns --harness generic --yes
+bagent init --resource golang-patterns --harness opencode --yes
 
 bagent init --language go --exclude security-review --yes
 
-bagent init --no-tui --language go --yes   # numbered prompts instead of TUI
-bagent init --no-agents-md --language go --yes  # skip AGENTS.md generation
+bagent init --interactive --yes   # numbered prompts instead of the TUI
+bagent init --no-agents-md --language go --yes  # drop all instructions entrypoints
 bagent init --no-detect --language go --yes     # skip project detection recommendations
 ```
 
-`--harness generic` writes MCP and hook shapes into the common locations most clients read (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, etc.).
+Each harness writes only its own files: select several harnesses (`--harness claude --harness cursor`) when you want several clients configured, and every adapter owns its directory and config document.
 
 ## Day-to-day commands
 
@@ -120,9 +122,9 @@ AGENTS.md                      # Routing table for agents (from agentsmd adapter
 .agents/
   config.yaml                  # Desired resources, harnesses, facets
   bagent.lock.json             # Pinned versions + hashes
-  manifest.json                # Per-file install metadata
+  manifest.json                # Per-resource install metadata (files, checksum, direct/local)
   skills/ ... agents/ ...      # Canonical resource trees
-.cursor/  .claude/  opencode.json  ...   # Harness outputs (depend on --harness)
+.cursor/  .claude/  .opencode/  ...      # Harness outputs (depend on --harness)
 ```
 
 ## How it works (short)

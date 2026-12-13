@@ -1,5 +1,3 @@
-// Package bootstrap provides the default adapter set shared by the bagent and
-// bgt binaries.
 package bootstrap
 
 import (
@@ -12,7 +10,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapters returns all built-in harness adapters in deterministic order.
 func Adapters() []domain.Adapter {
 	return []domain.Adapter{
 		agentsmd.New(),

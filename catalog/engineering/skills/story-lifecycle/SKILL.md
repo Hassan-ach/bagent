@@ -22,7 +22,7 @@ never canonical ECC execution state — see [Authority](#authority) and
 | Team already uses Jira, Linear, or Taiga | `project-flow-ops` or the matching MCP integration |
 | One-off task with no breakdown needed | just do it |
 | Architecture design first | the `architect` agent, then return here |
-| PRD creation first | the `/plan-prd` command, then return here |
+| PRD creation first | the `/prp-prd` command, then return here |
 
 ## Authority
 
@@ -368,7 +368,7 @@ Show sprint assignment when relevant.
 
 ## Related Skills
 
-- `/plan-prd` (command) — create a PRD first if requirements are unclear
+- `/prp-prd` (command) — create a PRD first if requirements are unclear
 - `architect` (agent) — design the architecture before creating stories for a new system
 - `tdd-workflow` — the test-first lane used inside `implement`
 - `verification-loop` — the verification gate used before a story reaches `review`

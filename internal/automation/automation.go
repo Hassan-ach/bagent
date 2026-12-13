@@ -1,10 +1,7 @@
-// Package automation turns the preserved runtime resources (MCP server
-// definitions, hook manifests and plugin modules) into harness-native files.
-//
 // Automations are stored once, canonically, as their original JSON/TS files.
 // Parsing normalizes them into a harness-independent Bundle; rendering emits
-// the native configuration for a chosen harness, or the formats understood by
-// most harnesses when "generic" is selected.
+// the native configuration for the chosen harness. Each harness owns its
+// output shape, so there is no shared fallback.
 package automation
 
 import (
@@ -17,7 +14,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Kind classifies an automation bundle.
 type Kind string
 
 const (
@@ -26,7 +22,6 @@ const (
 	KindPlugin Kind = "plugin"
 )
 
-// Transport is how an MCP server is reached.
 type Transport string
 
 const (
@@ -35,7 +30,6 @@ const (
 	TransportSSE   Transport = "sse"
 )
 
-// Server is one normalized MCP server definition.
 type Server struct {
 	Name        string
 	Command     string
@@ -46,7 +40,6 @@ type Server struct {
 	Description string
 }
 
-// Hook is one normalized hook handler.
 type Hook struct {
 	Event   string
 	Matcher string
@@ -54,18 +47,24 @@ type Hook struct {
 	Timeout int
 }
 
-// Bundle is the canonical, harness-independent form of one automation
-// resource.
 type Bundle struct {
 	Kind    Kind
+	Kinds   map[Kind]bool
 	Servers []Server
 	Hooks   []Hook
 	Extra   map[string][]byte
 }
 
-// Parse normalizes a canonical automation resource.
+func (b Bundle) Has(k Kind) bool {
+	if len(b.Kinds) == 0 {
+		return b.Kind == k
+	}
+	return b.Kinds[k]
+}
+
 func Parse(r domain.Resource) (Bundle, error) {
-	b := Bundle{Extra: map[string][]byte{}}
+	b := Bundle{Extra: map[string][]byte{}, Kinds: map[Kind]bool{}}
+	mark := func(k Kind) { b.Kind = k; b.Kinds[k] = true }
 	names := make([]string, 0, len(r.Content.Files))
 	for name := range r.Content.Files {
 		names = append(names, name)
@@ -82,24 +81,24 @@ func Parse(r domain.Resource) (Bundle, error) {
 			return b, fmt.Errorf("parse %s: %w", name, err)
 		}
 		if raw, ok := doc["mcpServers"]; ok {
-			b.Kind = KindMCP
+			mark(KindMCP)
 			b.Servers = append(b.Servers, parseServers(raw)...)
 		}
 		if raw, ok := doc["servers"]; ok {
-			b.Kind = KindMCP
+			mark(KindMCP)
 			b.Servers = append(b.Servers, parseServers(raw)...)
 		}
 		if raw, ok := doc["mcp"]; ok {
-			b.Kind = KindMCP
+			mark(KindMCP)
 			b.Servers = append(b.Servers, parseServers(raw)...)
 		}
 		if raw, ok := doc["hooks"]; ok {
-			b.Kind = KindHook
+			mark(KindHook)
 			b.Hooks = append(b.Hooks, parseHooks(raw)...)
 		}
 	}
-	if b.Kind == "" {
-		b.Kind = KindPlugin
+	if len(b.Kinds) == 0 {
+		mark(KindPlugin)
 	}
 	sort.SliceStable(b.Servers, func(i, j int) bool { return b.Servers[i].Name < b.Servers[j].Name })
 	return b, nil
@@ -183,7 +182,7 @@ func parseHooks(raw interface{}) []Hook {
 				continue
 			}
 			matcher, _ := group["matcher"].(string)
-			// Claude/Codex/Gemini style: {matcher, hooks: [...]}
+
 			if handlers, ok := group["hooks"].([]interface{}); ok {
 				for _, h := range handlers {
 					handler, ok := h.(map[string]interface{})
@@ -201,7 +200,7 @@ func parseHooks(raw interface{}) []Hook {
 				}
 				continue
 			}
-			// Cursor style: {command, matcher}
+
 			if command, ok := group["command"].(string); ok && command != "" {
 				out = append(out, Hook{Event: event, Matcher: matcher, Command: command})
 			}
@@ -222,21 +221,34 @@ func toStrings(raw interface{}) []string {
 	return out
 }
 
-// Render produces native files for harness. Unknown harnesses fall back to
-// the generic layout.
 func Render(r domain.Resource, harness string) ([]domain.OutputFile, error) {
 	b, err := Parse(r)
 	if err != nil {
 		return nil, err
 	}
-	switch b.Kind {
-	case KindMCP:
-		return renderMCP(b, harness)
-	case KindHook:
-		return renderHooks(b, harness)
-	default:
-		return renderPlugin(b, r.Manifest.ID, harness)
+	var files []domain.OutputFile
+	if b.Has(KindMCP) {
+		out, err := renderMCP(b, harness)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, out...)
 	}
+	if b.Has(KindHook) {
+		out, err := renderHooks(b, harness)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, out...)
+	}
+	if b.Has(KindPlugin) {
+		out, err := renderPlugin(b, r.Manifest.ID, harness)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, out...)
+	}
+	return files, nil
 }
 
 func output(path string, data []byte) domain.OutputFile {
@@ -253,21 +265,8 @@ func renderMCP(b Bundle, harness string) ([]domain.OutputFile, error) {
 		return jsonOutput(".gemini/settings.json", map[string]interface{}{"mcpServers": plainServers(b.Servers)})
 	case "codex":
 		return []domain.OutputFile{output(".codex/config.toml", []byte(codexMCP(b.Servers)))}, nil
-	case "opencode":
-		return jsonOutput("opencode.json", map[string]interface{}{"mcp": opencodeServers(b.Servers)})
 	default:
-		// generic: the mcpServers shape read by Claude Code, Cursor, VS Code,
-		// Copilot, Kiro and others, written to every common location.
-		servers := plainServers(b.Servers)
-		files := []domain.OutputFile{}
-		for _, path := range []string{".mcp.json", ".cursor/mcp.json", ".gemini/settings.json"} {
-			f, err := jsonOutput(path, map[string]interface{}{"mcpServers": servers})
-			if err != nil {
-				return nil, err
-			}
-			files = append(files, f...)
-		}
-		return files, nil
+		return nil, fmt.Errorf("automation: harness %q has no native MCP representation", harness)
 	}
 }
 
@@ -322,31 +321,6 @@ func claudeServers(servers []Server) map[string]interface{} {
 	return out
 }
 
-func opencodeServers(servers []Server) map[string]interface{} {
-	out := map[string]interface{}{}
-	for _, s := range servers {
-		if s.URL != "" {
-			typ := "remote"
-			doc := map[string]interface{}{"type": typ, "url": s.URL, "enabled": true}
-			if s.Description != "" {
-				doc["description"] = s.Description
-			}
-			out[s.Name] = doc
-			continue
-		}
-		command := append([]string{s.Command}, s.Args...)
-		doc := map[string]interface{}{"type": "local", "command": command, "enabled": true}
-		if len(s.Env) > 0 {
-			doc["environment"] = s.Env
-		}
-		if s.Description != "" {
-			doc["description"] = s.Description
-		}
-		out[s.Name] = doc
-	}
-	return out
-}
-
 func codexMCP(servers []Server) string {
 	var b strings.Builder
 	for _, s := range servers {
@@ -385,8 +359,6 @@ func tomlKey(s string) string {
 	return s
 }
 
-// Cursor and Gemini name lifecycle events differently from Claude. Only
-// documented equivalents are mapped; unknown events keep their name.
 var cursorEvents = map[string]string{
 	"PreToolUse":         "preToolUse",
 	"PostToolUse":        "postToolUse",
@@ -433,32 +405,10 @@ func renderHooks(b Bundle, harness string) ([]domain.OutputFile, error) {
 		return jsonOutput(".gemini/settings.json", map[string]interface{}{"hooks": geminiHooks(b.Hooks)})
 	case "codex":
 		return jsonOutput(".codex/hooks.json", map[string]interface{}{"hooks": claudeHooks(b.Hooks)})
-	case "opencode":
-		note := "# Hooks in OpenCode\n\nOpenCode does not read hook manifests; hooks run through a plugin.\n" +
-			"The canonical hook files are preserved in `.agents/automations/` and a plugin\n" +
-			"can be added with `bagent add <plugin-id> --harness opencode`.\n"
-		return []domain.OutputFile{output(".opencode/hooks/README.md", []byte(note))}, nil
 	case "claude":
 		return jsonOutput(".claude/settings.json", map[string]interface{}{"hooks": claudeHooks(b.Hooks)})
 	default:
-		// generic: the three JSON hook dialects cover the majority of harnesses.
-		files := []domain.OutputFile{}
-		cursor, err := renderHooks(b, "cursor")
-		if err != nil {
-			return nil, err
-		}
-		gemini, err := renderHooks(b, "gemini")
-		if err != nil {
-			return nil, err
-		}
-		claude, err := renderHooks(b, "claude")
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, claude...)
-		files = append(files, cursor...)
-		files = append(files, gemini...)
-		return files, nil
+		return nil, fmt.Errorf("automation: harness %q has no native hook representation", harness)
 	}
 }
 
@@ -534,8 +484,6 @@ func renderPlugin(b Bundle, id, harness string) ([]domain.OutputFile, error) {
 	for _, name := range names {
 		ext := strings.ToLower(name[strings.LastIndex(name, ".")+1:])
 		switch {
-		case harness == "opencode" && (ext == "ts" || ext == "js"):
-			files = append(files, output(".opencode/plugins/"+name, b.Extra[name]))
 		case ext == "md":
 			files = append(files, output(".agents/automations/"+id+"/"+name, b.Extra[name]))
 		}

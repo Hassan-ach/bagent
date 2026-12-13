@@ -1,6 +1,3 @@
-// Package hash provides deterministic SHA-256 hashing for files and
-// directories. SHA-256 comes from the standard library, avoiding an external
-// dependency while satisfying the spec's content-hash requirement.
 package hash
 
 import (
@@ -13,13 +10,11 @@ import (
 	"sort"
 )
 
-// Bytes returns the hex SHA-256 of b.
 func Bytes(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }
 
-// File returns the hex SHA-256 of the file at path.
 func File(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -33,8 +28,6 @@ func File(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// Dir returns a deterministic hash over every regular file below dir.
-// File names are part of the hash, so renames change it.
 func Dir(dir string) (string, error) {
 	type entry struct {
 		path string

@@ -8,20 +8,14 @@ import (
 	"golang.org/x/term"
 )
 
-// MultiSelect runs a checkbox list on a real terminal and returns the checked
-// IDs. Users scroll with arrows, toggle with space, filter by typing, confirm
-// with enter and cancel with q or ctrl-c.
 func MultiSelect(in *os.File, out io.Writer, title string, items []Item) ([]string, error) {
 	return run(in, out, New(title, items))
 }
 
-// SingleSelect runs a single-choice list and returns the chosen ID.
 func SingleSelect(in *os.File, out io.Writer, title string, items []Item) (string, error) {
 	return RunSingle(in, out, NewSingle(title, items))
 }
 
-// RunSingle runs a prepared single-choice selector and returns the chosen ID.
-// Callers use it to customise Prompt, Controls, or Height before drawing.
 func RunSingle(in *os.File, out io.Writer, s *Selector) (string, error) {
 	if err := runSelector(in, out, s); err != nil {
 		return "", err
@@ -71,14 +65,13 @@ func runSelector(in *os.File, out io.Writer, s *Selector) error {
 	}
 }
 
-// ReadKey translates raw terminal bytes into selector tokens.
 func ReadKey(r *bufio.Reader) (string, error) {
 	b, err := r.ReadByte()
 	if err != nil {
 		return "", err
 	}
 	switch b {
-	case 3: // ctrl-c
+	case 3:
 		return "abort", nil
 	case 13, 10:
 		return "confirm", nil
@@ -95,7 +88,7 @@ func ReadKey(r *bufio.Reader) (string, error) {
 
 func readEscape(r *bufio.Reader) (string, error) {
 	if r.Buffered() < 2 {
-		// A lone escape key: treat as abort. Arrow keys arrive as one burst.
+
 		return "abort", nil
 	}
 	first, err := r.ReadByte()
@@ -119,7 +112,7 @@ func readEscape(r *bufio.Reader) (string, error) {
 	case 'D':
 		return "left", nil
 	case '5':
-		// page up is ESC [ 5 ~
+
 		if tilde, _ := r.ReadByte(); tilde == '~' {
 			return "pageup", nil
 		}

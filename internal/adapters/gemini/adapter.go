@@ -1,4 +1,3 @@
-// Package gemini renders canonical resources into a root GEMINI.md.
 package gemini
 
 import (
@@ -10,7 +9,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
-// Adapter renders all resource types as sections of a single GEMINI.md.
 type Adapter struct{}
 
 var _ domain.Adapter = (*Adapter)(nil)
@@ -23,6 +21,18 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	return domain.Capabilities{Types: []domain.ResourceType{
 		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeWorkflow,
 	}}
+}
+
+func (a *Adapter) Layout() domain.Layout {
+	types := []domain.ResourceType{
+		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeWorkflow,
+	}
+	l := domain.Layout{Harness: a.Name(), Instructions: []string{"GEMINI.md"}, ConfigFile: ".gemini/settings.json"}
+	for _, t := range types {
+		l.Placements = append(l.Placements, domain.Placement{Type: t, Form: domain.FormInstructions, Strategy: domain.StrategyNative})
+	}
+	l.Placements = append(l.Placements, domain.Placement{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcpServers", Strategy: domain.StrategyNative})
+	return l
 }
 
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {

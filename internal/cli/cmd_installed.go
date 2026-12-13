@@ -74,9 +74,6 @@ func newRemoveCommand() *cobra.Command {
 	return cmd
 }
 
-// prepareRemoval checks that nothing depends on ids and prints the remove plan.
-// Ids are deduplicated and unknown ids are reported instead of pretending to
-// remove them.
 func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, ids []string) (domain.InstallPlan, error) {
 	ids = appendUnique(nil, ids...)
 	entries, err := loadInstalled(a)
@@ -100,8 +97,7 @@ func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, id
 		out(cmd, "Nothing to remove.\n")
 		return plan, nil
 	}
-	// Check dependents against the project that remains after this batch, so
-	// a resource can be removed together with what depends on it.
+
 	remaining := cfg.Clone()
 	drop := map[string]bool{}
 	for _, id := range present {
@@ -132,7 +128,6 @@ func prepareRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, id
 	return plan, nil
 }
 
-// applyRemoval drops the planned ids from the config and applies the removal plan.
 func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, plan domain.InstallPlan) error {
 	remove := map[string]bool{}
 	for _, action := range plan.Actions {
@@ -156,8 +151,6 @@ func applyRemoval(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, plan
 	return nil
 }
 
-// installedEmptyMessage distinguishes an empty project from an empty
-// filter or search result.
 func installedEmptyMessage(cmd *cobra.Command, q string) string {
 	if q != "" || stringFlag(cmd, "type") != "" || stringFlag(cmd, "category") != "" {
 		return "No resources match."

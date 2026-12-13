@@ -1,38 +1,70 @@
 # Harness adapters
 
-Adapters translate **canonical** resources into files a specific coding agent runtime reads. They implement `domain.Adapter`; the installer calls them during every successful `Apply`.
+Adapters are the single authority for **where a harness discovers each resource type** and **how bagent writes it there**. They implement `domain.Adapter` plus `domain.LayoutAdapter`; the installer never special-cases adapter names.
 
 ## Rendering model
 
 ```mermaid
 flowchart TB
-  subgraph canonical [Canonical in .agents/]
+  subgraph canonical [Canonical store .agents/]
     S[skills/...]
     A[agents/...]
     AU[automations/...]
   end
 
   subgraph render [renderAdapters]
-    MD[agentsmd → AGENTS.md]
-    H1[cursor / claude / ...]
-    AUTO[automation.Render]
+    L[adapter.Layout]
+    MD[adapter.Render / RenderAll]
+    AUTO[adapter.RenderAutomation]
   end
 
   subgraph out [Project root]
     AG[AGENTS.md]
+    OC[.opencode/opencode.json]
     MCP[MCP configs]
-    HK[hook configs]
-    OC[opencode.json]
+    HK[hook docs / plugins]
   end
 
-  canonical --> MD --> AG
-  canonical --> H1
-  canonical --> AUTO --> MCP
+  canonical --> L
+  L --> MD
+  L --> AUTO
+  MD --> AG
+  MD --> OC
+  AUTO --> MCP
   AUTO --> HK
-  H1 --> OC
 ```
 
 **One-way rule:** adapters read `domain.Resource`; they never modify catalog files or canonical copies under `.agents/`.
+
+`.agents/` remains bagent's canonical store (payloads, `config.yaml`, `manifest.json`, `bagent.lock.json`). It is not a harness projection, so it is written by the installer, not by an adapter. Every *harness* write goes through an adapter.
+
+## Discovery layout
+
+`domain.Layout` records, per harness:
+
+| Field | Meaning |
+|-------|---------|
+| `Harness` | adapter name used by the shared automation renderer |
+| `ConfigFile` | primary config document, e.g. `.opencode/opencode.json` |
+| `Instructions` | instruction entrypoints the harness reads, e.g. `AGENTS.md` (descriptive: entrypoint status comes from a `FormInstructions` placement) |
+| `Placements` | one `domain.Placement` per resource type |
+
+Each placement declares a `Form` (`dir`, `file`, `config`, `instructions`, `unsupported`), the project-relative `Dir`, the primary `File` or `Ext`, a `ConfigKey`, a `Strategy` (`native` / `degraded` / `unsupported`), and an optional note. When a harness changes its discovery rules, only its adapter's layout changes.
+
+The installer renders a resource through an adapter only when `layout.Supports(type)`. For `type: automation` it uses `adapter.RenderAutomation` when the adapter implements `domain.AutomationAdapter`, and otherwise the shared `automation.Render` keyed by `layout.Harness`.
+
+### OpenCode V2 layout
+
+Encoded in `internal/adapters/opencode` from `opencode-discovery.md`:
+
+| Type | Placement | Notes |
+|------|-----------|-------|
+| skill | `.opencode/skills/<id>/SKILL.md` (`dir`) | OpenCode also reads `.agents/skills` and `.claude/skills` for compatibility |
+| agent | `.opencode/agents/<id>.md` (`file`) | frontmatter `name` is the stable bagent ID (OpenCode lets `name` override the path-derived agent ID), plus `description`, `mode`, `permissions` |
+| command | `.opencode/commands/<id>.md` (`file`) | `$ARGUMENTS` template |
+| rule | `.opencode/opencode.json` → `instructions` (`config`) | V2 has no `.rules/` discovery |
+| workflow | `.opencode/degraded/<id>.md` (`file`, degraded) | no native representation |
+| automation | `.opencode/opencode.json` → `mcp.servers` / `plugins` (`config`) | MCP servers merge under `mcp.servers`, `.ts`/`.js` plugins land in `.opencode/plugins/` and are listed in `plugins`, hooks become a README note |
 
 ## Built-in adapters
 
@@ -41,51 +73,45 @@ Registered in `internal/bootstrap/adapters.go`:
 | Name | Primary outputs | Batch? |
 |------|-----------------|--------|
 | `agentsmd` | `AGENTS.md` routing index | Yes (`RenderAll`) |
-| `opencode` | `opencode.json`, hook docs | Per resource |
-| `claude` | `.mcp.json`, `.claude/settings.json` | Per resource |
-| `cursor` | `.cursor/mcp.json`, `.cursor/hooks.json` | Per resource |
-| `gemini` | `.gemini/settings.json` (merged) | Per resource |
-| `codex` | `.codex/config.toml`, `.codex/hooks.json` | Per resource |
-
-### Special name: `generic`
-
-Not a separate Go type. In the installer, harness `generic`:
-
-1. Runs **agentsmd** batch render (like `agentsmd` harness).
-2. Runs **automation.Render** with harness key `generic`, emitting MCP/hook shapes for multiple clients (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, Claude/Cursor/Gemini hook files).
-
-Use when you want maximum portability without picking one vendor.
+| `opencode` | `.opencode/{skills,agents,commands,degraded}/`, `.opencode/opencode.json` | Yes |
+| `claude` | `.claude/{skills,agents,commands}/`, `CLAUDE.md`, `.mcp.json`, `.claude/settings.json` | Per resource |
+| `cursor` | `.cursor/rules/*.mdc`, `.cursor/skills/`, `.cursor/mcp.json`, `.cursor/hooks.json` | Per resource |
+| `gemini` | `GEMINI.md`, `.gemini/settings.json` (merged) | Per resource |
+| `codex` | `AGENTS.md` sections, `.codex/config.toml`, `.codex/hooks.json` | Per resource |
 
 ### Default harnesses on init
 
-If none specified, CLI defaults to `opencode`. When generating AGENTS.md, `agentsmd` is appended to the harness list unless `generic` or `agentsmd` is already present (`ensureHarnessDefaults`). Re-running `init` merges requested harnesses with the configured list instead of replacing it; `--no-agents-md` and `generic` still remove or replace `agentsmd`.
+If none specified, the CLI defaults to `opencode`. When generating AGENTS.md, the instructions entrypoint adapter is appended unless one is already selected (`ensureHarnessDefaults`). Entrypoints are discovered from adapter layouts (`FormInstructions`), not hardcoded names. Each harness keeps its own outputs, so selecting several harnesses renders each one's files independently. Re-running `init` merges requested harnesses with the configured list; `--no-agents-md` removes every instructions entrypoint.
 
 ## Automations pipeline
 
-Markdown adapters (`agentsmd`, etc.) do not handle MCP or hooks. For `type: automation`, the installer calls **`automation.Render`** (see [Automations (MCP, hooks, scripts)](automations.md) for behavior, limitations, and examples).
+Markdown adapters do not handle MCP or hooks. For `type: automation`:
+
+1. If the adapter implements `domain.AutomationAdapter`, it renders the automation itself (OpenCode merges `mcp.servers` and `plugins` into its config).
+2. Otherwise the installer calls `automation.Render(r, layout.Harness)` (see [Automations](automations.md)). There is no portable fallback: MCP and hook bundles for a harness with no native representation return an error instead of writing another harness's files. Plugin-kind bundles with no usable files still leave a README stub under `.agents/automations/<id>/`.
 
 Summary: parse JSON into a neutral `Bundle`, then emit harness-native MCP/hook files (and OpenCode plugins for `.ts`/`.js`). MCP transports: `stdio`, `http`, `sse`.
 
 ## JSON deep merge
 
-When several automations contribute to the same JSON file, the installer merges objects recursively so one `settings.json` can hold both `mcpServers` and `hooks` without clobbering.
+When several adapter outputs contribute to the same JSON file, the installer merges objects recursively so one config can hold both `mcp` and `plugins` without clobbering. Arrays from different contributors are concatenated in contributor order (de-duplicate them in the adapter), and non-JSON outputs for the same path are appended rather than replaced.
 
 ## Capabilities & strict mode
 
-Each adapter reports `Capabilities.Types` and optional `Features`. If `RenderConfig.Strict` is true and a resource type is unsupported, render returns `ErrUnsupportedFeature`. Non-strict mode skips unsupported types.
+Each adapter reports `Capabilities.Types` and optional `Features`. If `RenderConfig.Strict` is true and a resource type is unsupported, render returns `ErrUnsupportedFeature`. In non-strict mode adapters degrade gracefully (for example a section in `CLAUDE.md` or a `.cursor` rule file); the installer only skips types the layout marks unsupported.
 
-Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `degraded` / `unsupported`) for authors and docs — adapters enforce behavior at render time, and installing on a harness the resource declares `unsupported` prints a note in the install result.
+Manifest `compatibility.harnesses[]` documents expected fidelity (`native` / `degraded` / `unsupported`) for authors and docs. Normal installs render leniently (`Strict` is not set by any CLI flag), so declared `unsupported` harnesses only print a note in the install result; the strict checks run only when an embedder sets `RenderConfig.Strict`.
 
 ## AGENTS.md content shape
 
-`agentsmd` groups installed resources by `manifest.category`, lists type, id, description, and relative path under `.agents/`. A managed banner comment marks the file as tool-owned.
+`agentsmd` groups installed resources by `manifest.category` in a routing table of relative paths under `.agents/`, then lists always-on rules (id, description, path) and installed capabilities grouped by type (id, category, path). A managed banner comment marks the file as tool-owned.
 
 ## Adding a new adapter
 
-1. Create `internal/adapters/<name>/adapter.go` implementing `Name`, `Capabilities`, `Render`.
-2. Register in `bootstrap.Adapters()`.
-3. Extend `automation.Render` switch if MCP/hook formats differ.
-4. Add e2e coverage under `tests/e2e` with a minimal project fixture.
+1. Create `internal/adapters/<name>/adapter.go` implementing `Name`, `Capabilities`, `Render`, and `Layout` (see the harness's discovery documentation).
+2. Implement `RenderAll` if the harness needs one document for many resources, and `RenderAutomation` if it owns its config document.
+3. Register in `bootstrap.Adapters()`.
+4. Add unit tests asserting exact output paths, then e2e coverage under `tests/e2e` with a minimal project fixture.
 
 ## Related reading
 

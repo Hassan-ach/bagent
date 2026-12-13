@@ -64,7 +64,6 @@ func TestClone(t *testing.T) {
 		t.Fatalf("cloned file missing: %v", err)
 	}
 
-	// A second run for the same link and ref reuses the clone.
 	again, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache})
 	if err != nil {
 		t.Fatalf("Clone again: %v", err)
@@ -73,7 +72,6 @@ func TestClone(t *testing.T) {
 		t.Fatalf("second clone = %+v, want cached %s", again, res.Dir)
 	}
 
-	// --refresh replaces the cached clone.
 	refreshed, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache, Refresh: true})
 	if err != nil {
 		t.Fatalf("Clone refresh: %v", err)
@@ -82,7 +80,6 @@ func TestClone(t *testing.T) {
 		t.Fatalf("refreshed clone = %+v", refreshed)
 	}
 
-	// A different ref gets its own cache entry.
 	runGit(t, repo, "branch", "feature")
 	feature, err := Clone(context.Background(), "file://"+repo, CloneOptions{CacheDir: cache, Ref: "feature"})
 	if err != nil {
@@ -92,7 +89,6 @@ func TestClone(t *testing.T) {
 		t.Fatalf("feature clone = %+v", feature)
 	}
 
-	// A corrupted cache entry is rebuilt.
 	if err := os.RemoveAll(filepath.Join(res.Dir, ".git")); err != nil {
 		t.Fatal(err)
 	}

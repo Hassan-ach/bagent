@@ -21,7 +21,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/validation"
 )
 
-// Imported describes one resource written into the catalog.
 type Imported struct {
 	ID       string `json:"id"`
 	Type     string `json:"type"`
@@ -29,7 +28,6 @@ type Imported struct {
 	Path     string `json:"path,omitempty"`
 }
 
-// ImportReport summarizes what an import did or would do.
 type ImportReport struct {
 	Written []Imported        `json:"written"`
 	Skipped []string          `json:"skipped"`
@@ -37,7 +35,6 @@ type ImportReport struct {
 	ByType  map[string]int    `json:"by_type"`
 }
 
-// ImportOptions configures importing selected findings into a catalog.
 type ImportOptions struct {
 	Root       string
 	Source     Source
@@ -46,13 +43,12 @@ type ImportOptions struct {
 	CatalogDir string
 	Category   string
 	DryRun     bool
-	// ReplaceSameOrigin updates a resource in place when the existing copy
-	// came from the same source URL, instead of writing a -src duplicate.
-	// Used for the project-local catalog, which the project owns.
+
+	Flat bool
+
 	ReplaceSameOrigin bool
 }
 
-// Import writes the selected findings into CatalogDir.
 func Import(opts ImportOptions) (ImportReport, error) {
 	report := ImportReport{
 		Written: []Imported{},
@@ -144,8 +140,6 @@ func importMarkdown(opts ImportOptions, f Finding, report *ImportReport, used ma
 	return writeResource(opts, r, report, used)
 }
 
-// importFileResource wraps a single Markdown/script file as a canonical
-// resource (rules, workflows and scripts have no dedicated importer).
 func importFileResource(opts ImportOptions, f Finding, report *ImportReport, used map[string]bool) error {
 	p := filepath.Join(opts.Root, filepath.FromSlash(f.Path))
 	data, err := os.ReadFile(p)
@@ -169,8 +163,6 @@ func importFileResource(opts ImportOptions, f Finding, report *ImportReport, use
 	return writeResource(opts, r, report, used)
 }
 
-// importBulk stages skills and automation bundles in the layout the bulk
-// importer understands, then runs it once.
 func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) error {
 	staging, err := os.MkdirTemp("", "bagent-stage-*")
 	if err != nil {
@@ -209,6 +201,7 @@ func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) er
 		}},
 		OutputDir: opts.CatalogDir,
 		Category:  opts.Category,
+		Flat:      opts.Flat,
 		DryRun:    opts.DryRun,
 	})
 	if err != nil {
@@ -227,8 +220,6 @@ func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) er
 	return nil
 }
 
-// writeResource places one resource in the catalog. Identical resources are
-// skipped and ID collisions are renamed with the source repo suffix.
 func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport, used map[string]bool) error {
 	if r.Manifest.ID == "" {
 		return fmt.Errorf("resource has no id")
@@ -258,6 +249,9 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport, 
 			}
 		}
 		rel := filepath.ToSlash(filepath.Join(category, r.Manifest.Type.Plural(), id))
+		if opts.Flat {
+			rel = filepath.ToSlash(filepath.Join(r.Manifest.Type.Plural(), id))
+		}
 		target := filepath.Join(opts.CatalogDir, filepath.FromSlash(rel))
 		_, statErr := os.Stat(target)
 		if statErr != nil && !os.IsNotExist(statErr) {
@@ -270,8 +264,7 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport, 
 				return nil
 			}
 			if opts.ReplaceSameOrigin && sameOrigin(target, r.Origin) {
-				// Re-fetching from the same source updates the resource in
-				// place instead of creating a -src duplicate.
+
 				r.Manifest.ID = id
 				r.Manifest.Category = category
 				if !opts.DryRun {
@@ -317,8 +310,6 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport, 
 	}
 }
 
-// sameOrigin reports whether the resource in dir was imported from the same
-// source URL as origin.
 func sameOrigin(dir string, origin domain.Origin) bool {
 	if origin.URL == "" {
 		return false
@@ -376,7 +367,7 @@ func copyTree(src, dst string) error {
 			return os.MkdirAll(target, 0o755)
 		}
 		if !d.Type().IsRegular() {
-			return nil // skip symlinks and special files
+			return nil
 		}
 		return copyFile(p, target)
 	})

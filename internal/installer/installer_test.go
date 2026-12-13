@@ -13,7 +13,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/testcatalog"
 )
 
-// newInstaller builds an installer with a registry for tests.
 func newInstaller(c domain.Catalog, root string, list ...domain.Adapter) *Installer {
 	reg, err := adapters.NewRegistry(list...)
 	if err != nil {
@@ -91,7 +90,6 @@ func TestApplyWritesCanonicalFilesAndRecords(t *testing.T) {
 		t.Fatalf("body = %q, %v", body, err)
 	}
 
-	// Re-applying the identical plan is a no-op, including harness output.
 	again, err := i.Apply(context.Background(), plan, testConfig(root, "demo"))
 	if err != nil {
 		t.Fatal(err)
@@ -134,10 +132,6 @@ func TestApplyIsIdempotent(t *testing.T) {
 	}
 }
 
-// An automation's canonical files are also rendered by the automation adapter
-// in the same apply (for example markdown extras land under
-// .agents/automations/<id>/). That second write must be treated as managed,
-// not as an unmanaged collision.
 func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	root := t.TempDir()
 	r := domain.Resource{
@@ -145,7 +139,7 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 			ID: "auto", Name: "auto", Version: "0.1.0", Type: domain.TypeAutomation,
 			Category: "general", Description: "auto", Files: []string{"guard.md", "hook.sh"},
 			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
-				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+				Name: "claude", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
 			}}},
 		},
 		Content: domain.Content{Body: "# guard", Files: map[string][]byte{
@@ -157,7 +151,7 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	c := testcatalog.NewMemory(r)
 	i := newInstaller(c, root, stubAdapter{})
 	cfg := domain.ProjectConfig{
-		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"generic"},
+		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"stub"},
 		Resources: []domain.SelectedResource{{ID: "auto", Direct: true}},
 	}
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "auto"}}}
@@ -174,9 +168,6 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	}
 }
 
-// "agentsmd" only writes the AGENTS.md entrypoint. Automations rendered for it
-// used to fall back to the generic layout and scatter MCP configs for
-// unrelated harnesses into the project.
 func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
 	root := t.TempDir()
 	r := domain.Resource{
@@ -184,7 +175,7 @@ func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
 			ID: "mcp-auto", Name: "mcp-auto", Version: "0.1.0", Type: domain.TypeAutomation,
 			Category: "general", Description: "mcp automation", Files: []string{".mcp.json"},
 			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
-				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+				Name: "claude", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
 			}}},
 		},
 		Content: domain.Content{Files: map[string][]byte{
@@ -222,5 +213,22 @@ func TestPreviewHasNoWrites(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, ".agents")); !os.IsNotExist(err) {
 		t.Fatal("preview must not write files")
+	}
+}
+
+func TestApplyExplicitEmptyHarnessListRendersNothing(t *testing.T) {
+	root := t.TempDir()
+	i := newInstaller(testcatalog.NewMemory(testResource("alpha")), root, stubAdapter{})
+	i.SetHarnesses(nil)
+	cfg := testConfig(root, "alpha")
+	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "alpha"}}}
+	if _, err := i.Apply(context.Background(), plan, cfg); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".agents", "skills", "alpha", "SKILL.md")); err != nil {
+		t.Fatalf("canonical file missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "AGENTS.md")); !os.IsNotExist(err) {
+		t.Fatalf("adapter output should not exist: %v", err)
 	}
 }

@@ -91,8 +91,7 @@ func newConfigSetCatalogCommand() *cobra.Command {
 				if err := requireCatalogDir(config.ExpandHome(src.Path)); err != nil {
 					return err
 				}
-				// Relative paths resolve against the cwd, so store them
-				// absolute; keep ~ for portability (it expands at use time).
+
 				if !config.IsHomePath(src.Path) && !filepath.IsAbs(src.Path) {
 					abs, err := filepath.Abs(src.Path)
 					if err != nil {
@@ -177,7 +176,7 @@ func parseCatalogSource(raw string) (config.CatalogSource, error) {
 		}
 		return config.CatalogSource{Kind: config.KindGit, URL: url, Ref: ref}, nil
 	}
-	// Default: local path.
+
 	return config.CatalogSource{Kind: config.KindLocal, Path: raw}, nil
 }
 

@@ -296,3 +296,25 @@ func TestProjectConfigCloneMore(t *testing.T) {
 		t.Fatalf("scalar fields not copied: %+v", clone)
 	}
 }
+
+func TestLayoutHelpers(t *testing.T) {
+	l := Layout{
+		Instructions: []string{"AGENTS.md"},
+		Placements: []Placement{
+			{Type: TypeSkill, Form: FormDir, Strategy: StrategyNative},
+			{Type: TypeRule, Form: FormUnsupported, Strategy: StrategyUnsupported},
+		},
+	}
+	if p, ok := l.For(TypeSkill); !ok || p.Form != FormDir {
+		t.Fatalf("For(skill) = %+v, %v", p, ok)
+	}
+	if _, ok := l.For(TypeAgent); ok {
+		t.Fatal("For(agent) should miss")
+	}
+	if !l.Supports(TypeSkill) || l.Supports(TypeRule) || l.Supports(TypeAgent) {
+		t.Fatalf("Supports is wrong: %+v", l.Placements)
+	}
+	if !l.ReadsInstructions() || (Layout{}).ReadsInstructions() {
+		t.Fatal("ReadsInstructions is wrong")
+	}
+}

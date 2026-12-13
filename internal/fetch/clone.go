@@ -14,15 +14,13 @@ import (
 	"github.com/Hassan-ach/bagent/internal/meta"
 )
 
-// CloneOptions controls a repository clone.
 type CloneOptions struct {
-	Ref       string // overrides the ref from the link
-	GitBinary string // empty means "git" from PATH
-	CacheDir  string // empty means <tmp>/bagent/repos
+	Ref       string
+	GitBinary string
+	CacheDir  string
 	Refresh   bool
 }
 
-// CloneResult is a shallow clone in the local repository cache.
 type CloneResult struct {
 	Source   Source
 	Dir      string
@@ -30,8 +28,6 @@ type CloneResult struct {
 	Cached   bool
 }
 
-// Clone shallow-clones the repository behind rawURL into the clone cache.
-// Repeated calls for the same link and ref reuse the cached clone.
 func Clone(ctx context.Context, rawURL string, opts CloneOptions) (CloneResult, error) {
 	src, err := ParseURL(rawURL)
 	if err != nil {
@@ -64,7 +60,7 @@ func Clone(ctx context.Context, rawURL string, opts CloneOptions) (CloneResult, 
 		return CloneResult{}, fmt.Errorf("replace clone cache: %w", err)
 	}
 	if err := os.Rename(tmp, dir); err != nil {
-		// Another process may have populated the cache first; reuse it.
+
 		_ = os.RemoveAll(tmp)
 		rev, revErr := gitRevision(ctx, dir, opts.GitBinary)
 		if revErr != nil {
@@ -75,8 +71,6 @@ func Clone(ctx context.Context, rawURL string, opts CloneOptions) (CloneResult, 
 	return CloneResult{Source: src, Dir: dir, Revision: rev}, nil
 }
 
-// cloneCacheDir resolves the repository cache root. It lives under the system
-// temp directory so clones survive between runs but are cleared on reboot.
 func cloneCacheDir(opts CloneOptions) string {
 	if opts.CacheDir != "" {
 		return opts.CacheDir

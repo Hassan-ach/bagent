@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/app"
+	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fetch"
 	"github.com/Hassan-ach/bagent/internal/tui"
 	"github.com/spf13/cobra"
@@ -18,6 +21,13 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 	in, ok := cmd.InOrStdin().(*os.File)
 	if !ok {
 		return nil, "", fmt.Errorf("interactive selection needs a terminal")
+	}
+	findings, err := narrowFetchTypes(in, cmd.OutOrStdout(), findings)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(findings) == 0 {
+		return nil, "", nil
 	}
 	items := make([]tui.Item, 0, len(findings))
 	for _, f := range findings {
@@ -47,11 +57,83 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 	if len(selected) == 0 {
 		return nil, "", nil
 	}
+	selected, err = confirmAmbiguousTypes(cmd, selected)
+	if err != nil {
+		return nil, "", err
+	}
 	dest, ok, err := runPicker(cmd, "Where should the selected resources go?", "", "", "", destinationItems(a))
 	if err != nil || !ok {
 		return nil, "", err
 	}
 	return selected, dest, nil
+}
+
+func narrowFetchTypes(in *os.File, w io.Writer, findings []fetch.Finding) ([]fetch.Finding, error) {
+	counts := map[domain.ResourceType]int{}
+	var order []domain.ResourceType
+	for _, f := range findings {
+		if counts[f.Type] == 0 {
+			order = append(order, f.Type)
+		}
+		counts[f.Type]++
+	}
+	if len(order) <= 1 {
+		return findings, nil
+	}
+	sort.Slice(order, func(i, j int) bool { return order[i] < order[j] })
+	items := make([]tui.Item, 0, len(order))
+	for _, t := range order {
+		items = append(items, tui.Item{
+			ID: string(t), Label: fmt.Sprintf("%-10s %d finding(s)", t, counts[t]), Selected: true,
+		})
+	}
+	chosen, err := tui.MultiSelect(in, w, "Resource types to consider", items)
+	if err != nil {
+		if errors.Is(err, tui.ErrAborted) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	wanted := map[domain.ResourceType]bool{}
+	for _, id := range chosen {
+		wanted[domain.ResourceType(id)] = true
+	}
+	kept := make([]fetch.Finding, 0, len(findings))
+	for _, f := range findings {
+		if wanted[f.Type] {
+			kept = append(kept, f)
+		}
+	}
+	return kept, nil
+}
+
+func confirmAmbiguousTypes(cmd *cobra.Command, selected []fetch.Finding) ([]fetch.Finding, error) {
+	for i := range selected {
+		if !selected[i].Ambiguous {
+			continue
+		}
+		title := fmt.Sprintf("Detected %q for %s (%s) - choose its type", selected[i].Type, selected[i].ID, selected[i].Path)
+		chosen, ok, err := runPicker(cmd, title, "", "", string(selected[i].Type), typeItems())
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			selected[i].Type = domain.ResourceType(chosen)
+		}
+	}
+	return selected, nil
+}
+
+func typeItems() []tui.Item {
+	types := []domain.ResourceType{
+		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand,
+		domain.TypeRule, domain.TypeWorkflow, domain.TypeAutomation,
+	}
+	items := make([]tui.Item, 0, len(types))
+	for _, t := range types {
+		items = append(items, tui.Item{ID: string(t), Label: string(t)})
+	}
+	return items
 }
 
 func destinationItems(a *app.App) []tui.Item {
@@ -67,7 +149,6 @@ func destinationItems(a *app.App) []tui.Item {
 	}
 }
 
-// promptFetch is the numbered fallback for non-TTY sessions.
 func promptFetch(cmd *cobra.Command, findings []fetch.Finding, defaultTo string) ([]fetch.Finding, string, error) {
 	reader := bufio.NewReader(cmd.InOrStdin())
 	out(cmd, "Found %d importable resource(s):\n", len(findings))
@@ -85,6 +166,10 @@ func promptFetch(cmd *cobra.Command, findings []fetch.Finding, defaultTo string)
 	}
 	if len(selected) == 0 {
 		return nil, "", nil
+	}
+	selected, err = promptAmbiguousTypes(cmd, reader, selected)
+	if err != nil {
+		return nil, "", err
 	}
 	def := "1"
 	if defaultTo == "project" {
@@ -110,4 +195,36 @@ func promptFetch(cmd *cobra.Command, findings []fetch.Finding, defaultTo string)
 	default:
 		return selected, "catalog", nil
 	}
+}
+
+func promptAmbiguousTypes(cmd *cobra.Command, reader *bufio.Reader, selected []fetch.Finding) ([]fetch.Finding, error) {
+	types := []domain.ResourceType{
+		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand,
+		domain.TypeRule, domain.TypeWorkflow, domain.TypeAutomation,
+	}
+	for i := range selected {
+		if !selected[i].Ambiguous {
+			continue
+		}
+		out(cmd, "Detected %q for %s (%s).\n", selected[i].Type, selected[i].ID, selected[i].Path)
+		for n, t := range types {
+			out(cmd, "  [%d] %s\n", n+1, t)
+		}
+		out(cmd, "Type (default %s): ", selected[i].Type)
+		line, err := reader.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return nil, err
+		}
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		n, err := strconv.Atoi(line)
+		if err != nil || n < 1 || n > len(types) {
+			out(cmd, "Invalid choice, keeping %s.\n", selected[i].Type)
+			continue
+		}
+		selected[i].Type = types[n-1]
+	}
+	return selected, nil
 }

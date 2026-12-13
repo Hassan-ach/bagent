@@ -31,7 +31,7 @@ flowchart LR
 - Emits `add` (not in lock), `keep`, `upgrade`, or `downgrade`
 - An explicitly requested ID that is not installed is an error, not a silent no-op
 
-Does not automatically drop resources removed from the catalog; `doctor` reports `missing-resource` instead.
+If a configured ID is missing from the catalog, the plan stops with that catalog error; `doctor` reports it as `missing-resource` instead.
 
 ## Sync plan
 
@@ -41,7 +41,7 @@ Does not automatically drop resources removed from the catalog; `doctor` reports
 |-----------|--------|
 | In config, not in lock | `add` |
 | In lock, not in config | `remove` |
-| Version mismatch | `upgrade` (or downgrade if catalog older) |
+| Version mismatch | `upgrade` (the catalog version is installed even when it is older) |
 | Match | `keep` |
 
 Use after:
@@ -87,7 +87,7 @@ Doctor does **not** auto-repair; use `sync` or `update` after fixing catalog pat
 
 **Export** snapshots project state for sharing or backup (config + metadata) and requires an initialized workspace.
 
-**Import** brings third-party resources into the catalog or project via `internal/importer` — use when absorbing external skills rather than re-seeding entire trees.
+**Import** brings third-party resources into the shared catalog via `internal/importer` (`bagent fetch --to project` is the way to put resources in a project tree) — use it when absorbing external skills rather than re-seeding entire trees.
 
 ## CI recommendations
 
