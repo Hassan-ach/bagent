@@ -289,3 +289,35 @@ func resource(typ domain.ResourceType) domain.Resource {
 		Content: domain.Content{Body: "body text from canonical resource\n"},
 	}
 }
+
+// A mixed MCP + hooks resource writes both its config and the hook note.
+func TestRenderAutomationMixedMCPAndHooks(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "mixed", Type: domain.TypeAutomation, Files: []string{"mixed.json"}},
+		Content: domain.Content{Files: map[string][]byte{
+			"mixed.json": []byte(`{"mcpServers":{"demo":{"command":"demo"}},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"command":"guard.sh"}]}]}}`),
+		}},
+	}
+	out, err := New().RenderAutomation(context.Background(), r, domain.RenderConfig{})
+	if err != nil {
+		t.Fatalf("RenderAutomation() error = %v", err)
+	}
+	paths := map[string][]byte{}
+	for _, f := range out {
+		paths[f.Path] = f.Data
+	}
+	if _, ok := paths[".opencode/hooks/README.md"]; !ok {
+		t.Errorf("missing hook note: %v", paths)
+	}
+	var cfg struct {
+		MCP struct {
+			Servers map[string]map[string]any `json:"servers"`
+		} `json:"mcp"`
+	}
+	if err := json.Unmarshal(paths[configPath], &cfg); err != nil {
+		t.Fatalf("config is not valid JSON: %v", err)
+	}
+	if cfg.MCP.Servers["demo"]["type"] != "local" {
+		t.Fatalf("mcp.servers = %+v", cfg.MCP.Servers)
+	}
+}

@@ -57,15 +57,28 @@ type Hook struct {
 // Bundle is the canonical, harness-independent form of one automation
 // resource.
 type Bundle struct {
+	// Kind is the last payload kind found; Kinds records every kind so a
+	// resource that mixes MCP and hooks renders both.
 	Kind    Kind
+	Kinds   map[Kind]bool
 	Servers []Server
 	Hooks   []Hook
 	Extra   map[string][]byte
 }
 
+// Has reports whether the bundle carries k. Bundles built by hand without
+// Kinds fall back to Kind.
+func (b Bundle) Has(k Kind) bool {
+	if len(b.Kinds) == 0 {
+		return b.Kind == k
+	}
+	return b.Kinds[k]
+}
+
 // Parse normalizes a canonical automation resource.
 func Parse(r domain.Resource) (Bundle, error) {
-	b := Bundle{Extra: map[string][]byte{}}
+	b := Bundle{Extra: map[string][]byte{}, Kinds: map[Kind]bool{}}
+	mark := func(k Kind) { b.Kind = k; b.Kinds[k] = true }
 	names := make([]string, 0, len(r.Content.Files))
 	for name := range r.Content.Files {
 		names = append(names, name)
@@ -82,24 +95,24 @@ func Parse(r domain.Resource) (Bundle, error) {
 			return b, fmt.Errorf("parse %s: %w", name, err)
 		}
 		if raw, ok := doc["mcpServers"]; ok {
-			b.Kind = KindMCP
+			mark(KindMCP)
 			b.Servers = append(b.Servers, parseServers(raw)...)
 		}
 		if raw, ok := doc["servers"]; ok {
-			b.Kind = KindMCP
+			mark(KindMCP)
 			b.Servers = append(b.Servers, parseServers(raw)...)
 		}
 		if raw, ok := doc["mcp"]; ok {
-			b.Kind = KindMCP
+			mark(KindMCP)
 			b.Servers = append(b.Servers, parseServers(raw)...)
 		}
 		if raw, ok := doc["hooks"]; ok {
-			b.Kind = KindHook
+			mark(KindHook)
 			b.Hooks = append(b.Hooks, parseHooks(raw)...)
 		}
 	}
-	if b.Kind == "" {
-		b.Kind = KindPlugin
+	if len(b.Kinds) == 0 {
+		mark(KindPlugin)
 	}
 	sort.SliceStable(b.Servers, func(i, j int) bool { return b.Servers[i].Name < b.Servers[j].Name })
 	return b, nil
@@ -229,14 +242,29 @@ func Render(r domain.Resource, harness string) ([]domain.OutputFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	switch b.Kind {
-	case KindMCP:
-		return renderMCP(b, harness)
-	case KindHook:
-		return renderHooks(b, harness)
-	default:
-		return renderPlugin(b, r.Manifest.ID, harness)
+	var files []domain.OutputFile
+	if b.Has(KindMCP) {
+		out, err := renderMCP(b, harness)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, out...)
 	}
+	if b.Has(KindHook) {
+		out, err := renderHooks(b, harness)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, out...)
+	}
+	if b.Has(KindPlugin) {
+		out, err := renderPlugin(b, r.Manifest.ID, harness)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, out...)
+	}
+	return files, nil
 }
 
 func output(path string, data []byte) domain.OutputFile {

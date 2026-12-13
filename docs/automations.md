@@ -59,7 +59,7 @@ bagent add hooks plugins --yes
 
 ### How parsing works
 
-For each `.json` file in the automation resource, `automation.Parse` looks for (a bundle has a single kind: if one resource mixes these keys, the last kind parsed wins and the other payload is dropped, so keep MCP and hooks in separate resources):
+For each `.json` file in the automation resource, `automation.Parse` looks for (a resource may carry several kinds; every payload found is rendered, so MCP servers and hooks in one resource both apply):
 
 - `mcpServers`
 - `servers`

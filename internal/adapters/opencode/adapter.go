@@ -137,18 +137,28 @@ func (a *Adapter) RenderAutomation(ctx context.Context, r domain.Resource, cfg d
 	if err != nil {
 		return nil, fmt.Errorf("opencode automation: %w", err)
 	}
-	switch bundle.Kind {
-	case automation.KindMCP:
-		return ConfigOutput(Config{MCP: &MCP{Servers: MCPServers(bundle)}})
-	case automation.KindHook:
+	if !bundle.Has(automation.KindMCP) && !bundle.Has(automation.KindHook) {
+		return a.renderPlugins(bundle, r.Manifest.ID)
+	}
+	var out []domain.OutputFile
+	if bundle.Has(automation.KindMCP) {
+		cfgOut, err := ConfigOutput(Config{MCP: &MCP{Servers: MCPServers(bundle)}})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cfgOut...)
+	}
+	if bundle.Has(automation.KindHook) {
 		note := "# Hooks in OpenCode\n\nOpenCode does not read hook manifests; hooks run through a plugin.\n" +
 			"The canonical hook files are preserved in `.agents/automations/` and a plugin\n" +
 			"can be added with `bagent add <plugin-id> --harness opencode`.\n"
-		out, err := adapters.NewOutput(".opencode/hooks/README.md", []byte(note))
-		return []domain.OutputFile{out}, err
-	default:
-		return a.renderPlugins(bundle, r.Manifest.ID)
+		f, err := adapters.NewOutput(".opencode/hooks/README.md", []byte(note))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, f)
 	}
+	return out, nil
 }
 
 func (a *Adapter) renderPlugins(bundle automation.Bundle, id string) ([]domain.OutputFile, error) {

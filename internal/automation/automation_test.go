@@ -203,3 +203,27 @@ func TestParseErrors(t *testing.T) {
 		t.Fatal("expected parse error")
 	}
 }
+
+// One resource can carry both MCP servers and hooks; both must render.
+func TestRenderMixedBundle(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "mixed", Type: domain.TypeAutomation, Files: []string{"mixed.json"}},
+		Content: domain.Content{Files: map[string][]byte{
+			"mixed.json": []byte(`{"mcpServers":{"demo":{"command":"demo"}},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"command":"guard.sh"}]}]}}`),
+		}},
+	}
+	b, err := Parse(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !b.Has(KindMCP) || !b.Has(KindHook) {
+		t.Fatalf("bundle kinds = %+v", b.Kinds)
+	}
+	files, err := Render(r, "claude")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsPath(files, ".mcp.json") || !containsPath(files, ".claude/settings.json") {
+		t.Fatalf("files = %v", paths(files))
+	}
+}
