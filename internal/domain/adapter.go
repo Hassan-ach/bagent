@@ -100,10 +100,7 @@ type Layout struct {
 	Harness      string
 	ConfigFile   string   // primary config document, e.g. opencode.json
 	Instructions []string // instruction entrypoints the harness reads, e.g. AGENTS.md
-	// Subsumes lists harness names this adapter fully replaces, so selecting
-	// both is redundant (generic subsumes agentsmd).
-	Subsumes   []string
-	Placements []Placement
+	Placements   []Placement
 }
 
 // For returns the placement declared for t.

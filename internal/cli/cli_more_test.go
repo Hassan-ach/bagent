@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
-	"github.com/Hassan-ach/bagent/internal/adapters/generic"
+	"github.com/Hassan-ach/bagent/internal/adapters/claude"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/profile"
 )
@@ -28,7 +28,7 @@ func runCLIAt(t *testing.T, dir string, args ...string) (string, error) {
 		full = append(full, "--catalog", filepath.Join(dir, "catalog"))
 	}
 	full = append(full, args...)
-	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New(), generic.New())
+	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New(), claude.New())
 	return stdout.String() + stderr.String(), err
 }
 

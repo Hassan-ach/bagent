@@ -47,7 +47,6 @@ flowchart TB
 | `Harness` | adapter name used by the shared automation renderer |
 | `ConfigFile` | primary config document, e.g. `.opencode/opencode.json` |
 | `Instructions` | instruction entrypoints the harness reads, e.g. `AGENTS.md` |
-| `Subsumes` | harnesses this adapter fully replaces (`generic` → `agentsmd`) |
 | `Placements` | one `domain.Placement` per resource type |
 
 Each placement declares a `Form` (`dir`, `file`, `config`, `instructions`, `unsupported`), the project-relative `Dir`, the primary `File` or `Ext`, a `ConfigKey`, a `Strategy` (`native` / `degraded` / `unsupported`), and an optional note. When a harness changes its discovery rules, only its adapter's layout changes.
@@ -74,20 +73,15 @@ Registered in `internal/bootstrap/adapters.go`:
 | Name | Primary outputs | Batch? |
 |------|-----------------|--------|
 | `agentsmd` | `AGENTS.md` routing index | Yes (`RenderAll`) |
-| `generic` | `AGENTS.md` + portable MCP/hook shapes | Yes |
 | `opencode` | `.opencode/{skills,agents,commands,degraded}/`, `.opencode/opencode.json` | Yes |
 | `claude` | `.claude/{skills,agents,commands}/`, `CLAUDE.md`, `.mcp.json`, `.claude/settings.json` | Per resource |
 | `cursor` | `.cursor/rules/*.mdc`, `.cursor/skills/`, `.cursor/mcp.json`, `.cursor/hooks.json` | Per resource |
 | `gemini` | `GEMINI.md`, `.gemini/settings.json` (merged) | Per resource |
 | `codex` | `AGENTS.md` sections, `.codex/config.toml`, `.codex/hooks.json` | Per resource |
 
-### `generic`
-
-A real adapter (`internal/adapters/generic`) that delegates markdown rendering to `agentsmd` and declares `Subsumes: ["agentsmd"]`. Its automation placement uses the portable `generic` shapes: MCP written to `.mcp.json`, `.cursor/mcp.json`, and `.gemini/settings.json`, plus the majority hook dialects. Use it for maximum portability without picking one vendor.
-
 ### Default harnesses on init
 
-If none specified, the CLI defaults to `opencode`. When generating AGENTS.md, the instructions entrypoint adapter is appended unless one is already selected (`ensureHarnessDefaults`). Entrypoints are discovered from adapter layouts (`FormInstructions`), not hardcoded names. Selecting both `generic` and `agentsmd` keeps only `generic` via `Layout.Subsumes`. Re-running `init` merges requested harnesses with the configured list; `--no-agents-md` removes every instructions entrypoint.
+If none specified, the CLI defaults to `opencode`. When generating AGENTS.md, the instructions entrypoint adapter is appended unless one is already selected (`ensureHarnessDefaults`). Entrypoints are discovered from adapter layouts (`FormInstructions`), not hardcoded names. Each harness keeps its own outputs, so selecting several harnesses renders each one's files independently. Re-running `init` merges requested harnesses with the configured list; `--no-agents-md` removes every instructions entrypoint.
 
 ## Automations pipeline
 

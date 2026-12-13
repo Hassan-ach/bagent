@@ -145,7 +145,7 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 			ID: "auto", Name: "auto", Version: "0.1.0", Type: domain.TypeAutomation,
 			Category: "general", Description: "auto", Files: []string{"guard.md", "hook.sh"},
 			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
-				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+				Name: "claude", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
 			}}},
 		},
 		Content: domain.Content{Body: "# guard", Files: map[string][]byte{
@@ -157,7 +157,7 @@ func TestApplyAutomationExtrasDoNotCollideWithCanonicalFiles(t *testing.T) {
 	c := testcatalog.NewMemory(r)
 	i := newInstaller(c, root, stubAdapter{})
 	cfg := domain.ProjectConfig{
-		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"generic"},
+		Version: 1, Project: "test", Conflict: domain.ConflictFail, Harnesses: []string{"stub"},
 		Resources: []domain.SelectedResource{{ID: "auto", Direct: true}},
 	}
 	plan := domain.InstallPlan{Actions: []domain.PlanAction{{Kind: domain.ActionAdd, ID: "auto"}}}
@@ -184,7 +184,7 @@ func TestApplyDoesNotRenderAutomationsForAgentsMD(t *testing.T) {
 			ID: "mcp-auto", Name: "mcp-auto", Version: "0.1.0", Type: domain.TypeAutomation,
 			Category: "general", Description: "mcp automation", Files: []string{".mcp.json"},
 			Compatibility: domain.Compatibility{Harnesses: []domain.HarnessCapability{{
-				Name: "generic", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
+				Name: "claude", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
 			}}},
 		},
 		Content: domain.Content{Files: map[string][]byte{

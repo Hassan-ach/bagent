@@ -8,7 +8,6 @@ import (
 	"github.com/Hassan-ach/bagent/internal/adapters/codex"
 	"github.com/Hassan-ach/bagent/internal/adapters/cursor"
 	"github.com/Hassan-ach/bagent/internal/adapters/gemini"
-	"github.com/Hassan-ach/bagent/internal/adapters/generic"
 	"github.com/Hassan-ach/bagent/internal/adapters/opencode"
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
@@ -17,7 +16,6 @@ import (
 func Adapters() []domain.Adapter {
 	return []domain.Adapter{
 		agentsmd.New(),
-		generic.New(),
 		opencode.New(),
 		claude.New(),
 		codex.New(),

@@ -48,9 +48,9 @@ func installedRows(ctx context.Context, a *app.App, cmd *cobra.Command, entries 
 	return rows
 }
 
-// ensureHarnessDefaults fills empty harnesses, appends the instructions
-// entrypoint adapter when requested, and drops entrypoints subsumed by another
-// selected adapter (generic replaces agentsmd).
+// ensureHarnessDefaults fills empty harnesses and appends the instructions
+// entrypoint adapter when requested. Every adapter owns its own outputs, so
+// harnesses are only de-duplicated, never subsumed.
 func ensureHarnessDefaults(a *app.App, harnesses []string, withAgentsMD bool) []string {
 	if len(harnesses) == 0 {
 		harnesses = []string{defaultHarness(a)}
@@ -69,7 +69,7 @@ func ensureHarnessDefaults(a *app.App, harnesses []string, withAgentsMD bool) []
 			}
 		}
 	}
-	return a.Registry.SubsumedBy(harnesses)
+	return appendUnique(harnesses)
 }
 
 func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD bool) {

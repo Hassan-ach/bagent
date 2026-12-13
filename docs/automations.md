@@ -48,9 +48,6 @@ Add them explicitly when you want them:
 ```bash
 bagent add mcp-servers --harness cursor --yes
 bagent add hooks plugins --harness opencode --yes
-
-# Portable MCP + multi-client hook JSON:
-bagent add mcp-servers hooks --harness generic --yes
 ```
 
 Always pass `--harness` (or set harnesses in config) for the runtime you actually use. Markdown capabilities and MCP/hooks are independent.
@@ -76,7 +73,6 @@ Entries become neutral `Server` values: command/args/env (stdio) or `url` (HTTP/
 | `gemini` | `.gemini/settings.json` | `mcpServers` (merged with hooks if both exist) |
 | `codex` | `.codex/config.toml` | `[mcp_servers.NAME]` |
 | `opencode` | `opencode.json` | `mcp` with `local` / `remote` entries |
-| `generic` | `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | shared `mcpServers` |
 
 ```mermaid
 flowchart LR
@@ -84,7 +80,6 @@ flowchart LR
   PARSE --> C[claude .mcp.json]
   PARSE --> U[cursor .cursor/mcp.json]
   PARSE --> O[opencode.json]
-  PARSE --> G[generic → multiple paths]
 ```
 
 Multiple automation resources can contribute to the same JSON file; the installer **deep-merges** objects before write.
@@ -114,7 +109,6 @@ Parsed hooks become `Bundle` entries with `event`, `matcher`, and `command` stri
 | `gemini` | `.gemini/settings.json` | `hooks`; events mapped via `geminiEvents`; timeout → ms |
 | `codex` | `.codex/hooks.json` | Claude-like hook groups |
 | `opencode` | `.opencode/hooks/README.md` only | OpenCode runs hooks through **plugins**, not static hook JSON |
-| `generic` | Claude + Cursor + Gemini outputs | Three dialects in one install |
 
 ```mermaid
 flowchart TD
@@ -123,7 +117,6 @@ flowchart TD
   E -->|claude| CS[.claude/settings.json]
   E -->|cursor| CH[.cursor/hooks.json]
   E -->|opencode| RD[README — use plugins]
-  E -->|generic| ALL[claude + cursor + gemini files]
 ```
 
 ### Event name mapping
@@ -243,7 +236,7 @@ Hook commands should reference paths valid **after** install, for example:
 | Tests | `internal/automation/automation_test.go` |
 | Seeded examples | `catalog/mcp/.../mcp-servers`, `catalog/automation/hooks/...`, `catalog/automation/plugins/...` |
 
-For adapter wiring and `generic` behavior, see [Harness adapters](adapters.md).
+For adapter wiring, see [Harness adapters](adapters.md).
 
 ## Related reading
 

@@ -355,28 +355,6 @@ func TestInitAlwaysAddsAgentsMdEntrypoint(t *testing.T) {
 	}
 }
 
-func TestInitGenericDoesNotDuplicateAgentsMd(t *testing.T) {
-	dir := t.TempDir()
-	writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
-	if _, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "generic", "--yes", "--no-detect"); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := os.ReadFile(filepath.Join(dir, ".agents", "config.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Count(string(cfg), "agentsmd") != 0 {
-		t.Fatalf("generic already covers AGENTS.md:\n%s", cfg)
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Count(string(data), "<!-- managed by bagent -->") != 1 {
-		t.Fatalf("AGENTS.md should be rendered exactly once:\n%s", data)
-	}
-}
-
 func TestInitRejectsUnknownHarness(t *testing.T) {
 	cases := [][]string{
 		{"--harness", "nope"},

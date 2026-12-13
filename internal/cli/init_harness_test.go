@@ -88,25 +88,4 @@ func TestReinitHarnessFlagOverrides(t *testing.T) {
 			t.Fatalf("--no-agents-md was defeated: %v", harnesses)
 		}
 	})
-	t.Run("generic subsumes agentsmd", func(t *testing.T) {
-		dir := t.TempDir()
-		writeCatalogResource(t, dir, "general", "alpha", domain.TypeSkill)
-		if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "agentsmd", "--yes", "--no-detect"); err != nil {
-			t.Fatalf("first init: %q, %v", out, err)
-		}
-		if out, err := runCLIAt(t, dir, "init", "--resource", "alpha", "--harness", "generic", "--yes", "--no-detect"); err != nil {
-			t.Fatalf("second init: %q, %v", out, err)
-		}
-		harnesses := loadHarnesses(t, dir)
-		if !hasHarness(harnesses, "generic") || hasHarness(harnesses, "agentsmd") {
-			t.Fatalf("generic and agentsmd both kept: %v", harnesses)
-		}
-		body, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Count(string(body), "# AGENTS.md") != 1 {
-			t.Fatalf("AGENTS.md was rendered twice:\n%s", body)
-		}
-	})
 }

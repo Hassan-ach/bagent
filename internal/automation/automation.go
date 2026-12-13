@@ -3,8 +3,8 @@
 //
 // Automations are stored once, canonically, as their original JSON/TS files.
 // Parsing normalizes them into a harness-independent Bundle; rendering emits
-// the native configuration for a chosen harness, or the formats understood by
-// most harnesses when "generic" is selected.
+// the native configuration for the chosen harness. Each harness owns its
+// output shape, so there is no shared fallback.
 package automation
 
 import (
@@ -222,8 +222,8 @@ func toStrings(raw interface{}) []string {
 	return out
 }
 
-// Render produces native files for harness. Unknown harnesses fall back to
-// the generic layout.
+// Render produces native files for harness. A harness without a native
+// representation returns an error instead of writing another harness's files.
 func Render(r domain.Resource, harness string) ([]domain.OutputFile, error) {
 	b, err := Parse(r)
 	if err != nil {
@@ -256,18 +256,7 @@ func renderMCP(b Bundle, harness string) ([]domain.OutputFile, error) {
 	case "opencode":
 		return jsonOutput("opencode.json", map[string]interface{}{"mcp": opencodeServers(b.Servers)})
 	default:
-		// generic: the mcpServers shape read by Claude Code, Cursor, VS Code,
-		// Copilot, Kiro and others, written to every common location.
-		servers := plainServers(b.Servers)
-		files := []domain.OutputFile{}
-		for _, path := range []string{".mcp.json", ".cursor/mcp.json", ".gemini/settings.json"} {
-			f, err := jsonOutput(path, map[string]interface{}{"mcpServers": servers})
-			if err != nil {
-				return nil, err
-			}
-			files = append(files, f...)
-		}
-		return files, nil
+		return nil, fmt.Errorf("automation: harness %q has no native MCP representation", harness)
 	}
 }
 
@@ -441,24 +430,7 @@ func renderHooks(b Bundle, harness string) ([]domain.OutputFile, error) {
 	case "claude":
 		return jsonOutput(".claude/settings.json", map[string]interface{}{"hooks": claudeHooks(b.Hooks)})
 	default:
-		// generic: the three JSON hook dialects cover the majority of harnesses.
-		files := []domain.OutputFile{}
-		cursor, err := renderHooks(b, "cursor")
-		if err != nil {
-			return nil, err
-		}
-		gemini, err := renderHooks(b, "gemini")
-		if err != nil {
-			return nil, err
-		}
-		claude, err := renderHooks(b, "claude")
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, claude...)
-		files = append(files, cursor...)
-		files = append(files, gemini...)
-		return files, nil
+		return nil, fmt.Errorf("automation: harness %q has no native hook representation", harness)
 	}
 }
 

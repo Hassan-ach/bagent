@@ -12,7 +12,7 @@ This directory is the detailed reference for **bagent** (Universal Agent Toolkit
 | [Catalog](catalog.md) | Layout, facets, baseline, search, validation |
 | [Installation pipeline](installation.md) | Resolver, installer, conflicts, hashing |
 | [Lifecycle](lifecycle.md) | `update`, `sync`, `doctor`, removal rules |
-| [Harness adapters](adapters.md) | Rendering, `generic` vs native adapters |
+| [Harness adapters](adapters.md) | Rendering and native adapters |
 | [Automations (MCP, hooks, scripts)](automations.md) | MCP servers, hooks, plugins, limits, `add` examples |
 | [CLI & UX](cli.md) | Commands, TUI, flags, config |
 | [Development](development.md) | Build, test, seed, extending the tool |

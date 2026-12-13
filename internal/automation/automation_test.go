@@ -139,23 +139,14 @@ func TestRenderMCPCodexTOML(t *testing.T) {
 	}
 }
 
-func TestRenderMCPGenericWritesMajorityLocations(t *testing.T) {
-	files, err := Render(mcpResource(), "generic")
-	if err != nil {
-		t.Fatal(err)
+// Each harness owns its output; there is no portable fallback that writes
+// another harness's files.
+func TestRenderUnknownHarnessErrors(t *testing.T) {
+	if files, err := Render(mcpResource(), "unknown"); err == nil {
+		t.Fatalf("expected an error, got %v", paths(files))
 	}
-	want := map[string]bool{".mcp.json": true, ".cursor/mcp.json": true, ".gemini/settings.json": true}
-	if len(files) != len(want) {
-		t.Fatalf("files = %v", paths(files))
-	}
-	for _, f := range files {
-		if !want[f.Path] {
-			t.Errorf("unexpected path %s", f.Path)
-		}
-		delete(want, f.Path)
-	}
-	if len(want) != 0 {
-		t.Errorf("missing paths %v", want)
+	if files, err := Render(hookResource(), "unknown"); err == nil {
+		t.Fatalf("expected an error, got %v", paths(files))
 	}
 }
 
@@ -195,20 +186,6 @@ func TestRenderHooks(t *testing.T) {
 	doc = find(t, files, ".gemini/settings.json")
 	if _, ok := doc["hooks"].(map[string]interface{})["BeforeTool"]; !ok {
 		t.Fatalf("gemini hooks = %v", doc["hooks"])
-	}
-
-	files, err = Render(r, "generic")
-	if err != nil {
-		t.Fatal(err)
-	}
-	seen := map[string]bool{}
-	for _, f := range files {
-		seen[f.Path] = true
-	}
-	for _, path := range []string{".claude/settings.json", ".cursor/hooks.json", ".gemini/settings.json"} {
-		if !seen[path] {
-			t.Errorf("generic hooks missing %s", path)
-		}
 	}
 
 	files, err = Render(r, "opencode")

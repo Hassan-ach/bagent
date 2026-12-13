@@ -69,36 +69,6 @@ func (r *Registry) DefaultEntrypoint() string {
 	return ""
 }
 
-// SubsumedBy drops entrypoint adapters that another selected entrypoint
-// declares it replaces (for example generic subsumes agentsmd). The surviving
-// adapter is the one with the longest Subsumes chain.
-func (r *Registry) SubsumedBy(harnesses []string) []string {
-	selected := map[string]bool{}
-	for _, h := range harnesses {
-		selected[h] = true
-	}
-	drop := map[string]bool{}
-	for _, h := range harnesses {
-		a, err := r.Get(h)
-		if err != nil {
-			continue
-		}
-		l := LayoutOf(a)
-		for _, s := range l.Subsumes {
-			if selected[s] {
-				drop[s] = true
-			}
-		}
-	}
-	out := make([]string, 0, len(harnesses))
-	for _, h := range harnesses {
-		if !drop[h] {
-			out = append(out, h)
-		}
-	}
-	return out
-}
-
 // WithoutEntrypoints removes every instructions-entrypoint adapter.
 func (r *Registry) WithoutEntrypoints(harnesses []string) []string {
 	out := make([]string, 0, len(harnesses))

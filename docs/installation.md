@@ -60,7 +60,7 @@ Each write goes through `checkWrite` against known hashes from the lockfile.
 | Per-resource adapter | `Render` for each eligible non-automation resource |
 | `automation` type | `adapter.RenderAutomation` when implemented, else `automation.Render(resource, layout.Harness)` |
 
-There are no name-based special cases: `generic` is a real adapter and `agentsmd` is just the adapter whose layout places every markdown type in `AGENTS.md`. Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
+There are no name-based special cases: `agentsmd` is just the adapter whose layout places every markdown type in `AGENTS.md`, and every other adapter owns its own directories and config document. Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
 
 ### 3. Persist state
 
