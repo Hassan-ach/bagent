@@ -19,15 +19,15 @@ func TestRenderNativeTypes(t *testing.T) {
 	}{
 		{
 			name: "agent", typ: domain.TypeAgent, path: ".opencode/agents/test-id.md",
-			contains: []string{"description: \"colon: in description\"", "mode: subagent", "permissions:", "- action: bash", `resource: "*"`, "effect: allow"},
+			contains: []string{"name: test-id", "description: \"colon: in description\"", "mode: subagent", "permissions:", "- action: bash", `resource: "*"`, "effect: allow"},
 		},
 		{
 			name: "command", typ: domain.TypeCommand, path: ".opencode/commands/test-id.md",
-			contains: []string{"description: \"colon: in description\"", "$ARGUMENTS"},
+			contains: []string{"name: Test name", "description: \"colon: in description\"", "$ARGUMENTS"},
 		},
 		{
 			name: "skill", typ: domain.TypeSkill, path: ".opencode/skills/test-id/SKILL.md",
-			contains: []string{"description: \"colon: in description\""},
+			contains: []string{"name: Test name", "description: \"colon: in description\""},
 		},
 	}
 	for _, tc := range tests {
@@ -49,7 +49,7 @@ func TestRenderNativeTypes(t *testing.T) {
 			}
 			body := string(f.Data)
 			for _, want := range append([]string{
-				"id: test-id", "name: Test name", "version: 1.2.3", "body text from canonical resource",
+				"id: test-id", "version: 1.2.3", "body text from canonical resource",
 			}, tc.contains...) {
 				if !strings.Contains(body, want) {
 					t.Errorf("output missing %q:\n%s", want, body)

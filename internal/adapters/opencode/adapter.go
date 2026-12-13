@@ -195,6 +195,10 @@ func renderResource(r domain.Resource) (string, string) {
 	id := adapters.SafeID(r.Manifest.ID)
 	switch r.Manifest.Type {
 	case domain.TypeAgent:
+		// OpenCode lets a frontmatter name override the path-derived agent ID.
+		// Keep the stable bagent ID so list/remove/lockfile/config references
+		// all name the same agent.
+		r.Manifest.Name = r.Manifest.ID
 		extra := append([]adapters.Field{{Key: "mode", Value: "subagent"}}, permissionFields(r)...)
 		return ".opencode/agents/" + id + ".md", document(r, extra...)
 	case domain.TypeCommand:
