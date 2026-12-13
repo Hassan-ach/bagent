@@ -31,7 +31,7 @@ flowchart TB
 | Hook manifests | `automation` | yes (including helper scripts) | `.claude/settings.json`, `.cursor/hooks.json`, … |
 | OpenCode plugins | `automation` | yes | `.opencode/plugins/**` for `.ts` / `.js` |
 
-Install order (see [Installation pipeline](installation.md)): canonical copy first, then adapter pass calls `automation.Render` for every installed `automation` and every selected harness name.
+Install order (see [Installation pipeline](installation.md)): canonical copy first, then the adapter pass handles every installed `automation` for each selected harness whose layout supports it. An adapter that implements `domain.AutomationAdapter` renders the automation itself (OpenCode merges `mcp.servers` and `plugins` into `.opencode/opencode.json`); otherwise the installer calls `automation.Render(resource, layout.Harness)`.
 
 ## Not included in the default baseline
 

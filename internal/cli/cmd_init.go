@@ -83,7 +83,7 @@ func newInitCommand() *cobra.Command {
 						}
 						baselineOverride = kept
 					}
-					registered := append(a.Registry.Names(), "generic")
+					registered := a.Registry.Names()
 					preselected := explicitHarness
 					if len(preselected) == 0 {
 						preselected = []string{"opencode"}
@@ -194,8 +194,8 @@ func newInitCommand() *cobra.Command {
 				return fmt.Errorf("no resources selected")
 			}
 			warnDuplicateNames(cmd, a, ids)
-			// Validate only what the user asked for: the auto-appended
-			// agentsmd entrypoint is always handled by the CLI itself.
+			// Validate only what the user asked for; the entrypoint adapter
+			// is appended later from the registry's discovery layout.
 			requested := explicitHarness
 			if len(harnessChoice) > 0 {
 				requested = harnessChoice
@@ -221,19 +221,14 @@ func newInitCommand() *cobra.Command {
 			case !errors.Is(err, os.ErrNotExist):
 				return fmt.Errorf("read existing project config: %w (fix or remove %s to re-init)", err, prevPath)
 			}
-			harnesses = ensureHarnessDefaults(harnesses, !noAgentsMD)
-			// Explicit flags and aliases win over the merged list:
-			// --no-agents-md must really drop the entrypoint, and "generic"
-			// renders through the agentsmd adapter (keeping both would
-			// duplicate AGENTS.md content).
+			harnesses = ensureHarnessDefaults(a, harnesses, !noAgentsMD)
+			// Explicit flags win over the merged list: --no-agents-md must
+			// really drop every instructions entrypoint.
 			if noAgentsMD {
-				harnesses = withoutHarness(harnesses, "agentsmd")
-			}
-			if containsString(harnesses, "generic") {
-				harnesses = withoutHarness(harnesses, "agentsmd")
+				harnesses = a.Registry.WithoutEntrypoints(harnesses)
 			}
 			// Do not carry unregistered names from an old config forever.
-			known := append(append([]string{}, a.Registry.Names()...), "generic")
+			known := a.Registry.Names()
 			kept := harnesses[:0]
 			for _, h := range harnesses {
 				if !containsString(known, h) {
@@ -296,18 +291,8 @@ func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 
 // validateHarnesses rejects adapter names this binary cannot render, instead
 // of silently writing a config entry with no output.
-func withoutHarness(harnesses []string, drop string) []string {
-	out := make([]string, 0, len(harnesses))
-	for _, h := range harnesses {
-		if h != drop {
-			out = append(out, h)
-		}
-	}
-	return out
-}
-
 func validateHarnesses(a *app.App, harnesses []string) error {
-	known := append(append([]string{}, a.Registry.Names()...), "generic")
+	known := a.Registry.Names()
 	for _, h := range harnesses {
 		if !containsString(known, h) {
 			return fmt.Errorf("unknown harness %q: available: %s", h, strings.Join(known, ", "))

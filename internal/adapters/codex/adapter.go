@@ -24,6 +24,23 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	return domain.Capabilities{Types: []domain.ResourceType{domain.TypeRule, domain.TypeSkill}}
 }
 
+// Layout declares AGENTS.md as Codex's instructions entrypoint. Codex has no
+// native agent/command discovery, so those stay unsupported.
+func (a *Adapter) Layout() domain.Layout {
+	return domain.Layout{
+		Harness:      a.Name(),
+		Instructions: []string{"AGENTS.md"},
+		Placements: []domain.Placement{
+			{Type: domain.TypeSkill, Form: domain.FormInstructions, Strategy: domain.StrategyNative},
+			{Type: domain.TypeRule, Form: domain.FormInstructions, Strategy: domain.StrategyNative},
+			{Type: domain.TypeAgent, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeCommand, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeWorkflow, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcp_servers", Strategy: domain.StrategyNative},
+		},
+	}
+}
+
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()

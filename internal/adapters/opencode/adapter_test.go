@@ -2,6 +2,7 @@ package opencode
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -18,7 +19,7 @@ func TestRenderNativeTypes(t *testing.T) {
 	}{
 		{
 			name: "agent", typ: domain.TypeAgent, path: ".opencode/agents/test-id.md",
-			contains: []string{"description: \"colon: in description\"", "mode: subagent", "permissions:", "bash: allow"},
+			contains: []string{"description: \"colon: in description\"", "mode: subagent", "permissions:", "- action: bash", `resource: "*"`, "effect: allow"},
 		},
 		{
 			name: "command", typ: domain.TypeCommand, path: ".opencode/commands/test-id.md",
@@ -26,10 +27,6 @@ func TestRenderNativeTypes(t *testing.T) {
 		},
 		{
 			name: "skill", typ: domain.TypeSkill, path: ".opencode/skills/test-id/SKILL.md",
-			contains: []string{"description: \"colon: in description\""},
-		},
-		{
-			name: "rule", typ: domain.TypeRule, path: ".opencode/rules/test-id.md",
 			contains: []string{"description: \"colon: in description\""},
 		},
 	}
@@ -58,10 +55,78 @@ func TestRenderNativeTypes(t *testing.T) {
 					t.Errorf("output missing %q:\n%s", want, body)
 				}
 			}
-			if strings.Contains(f.Path, "opencode.json") {
-				t.Error("Render must not emit opencode.json; use RenderConfig")
-			}
 		})
+	}
+}
+
+// Rules have no native file in OpenCode V2; they are wired through the
+// instructions array in opencode.json.
+func TestRenderRuleUsesInstructions(t *testing.T) {
+	r := resource(domain.TypeRule)
+	r.Manifest.Files = []string{"rule.md"}
+	out, err := New().Render(context.Background(), r, domain.RenderConfig{Strict: true})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if len(out) != 1 || out[0].Path != configPath {
+		t.Fatalf("outputs = %+v", out)
+	}
+	want := ".agents/rules/test-id/rule.md"
+	if !strings.Contains(string(out[0].Data), want) {
+		t.Errorf("instructions missing %q:\n%s", want, out[0].Data)
+	}
+}
+
+func TestRenderAllEmitsFilesAndInstructions(t *testing.T) {
+	resources := []domain.Resource{
+		resource(domain.TypeSkill),
+		resource(domain.TypeAgent),
+		resource(domain.TypeRule),
+	}
+	resources[2].Manifest.Files = []string{"a.md", "b.md"}
+	out, err := New().RenderAll(context.Background(), resources, domain.RenderConfig{})
+	if err != nil {
+		t.Fatalf("RenderAll() error = %v", err)
+	}
+	paths := map[string]bool{}
+	for _, f := range out {
+		paths[f.Path] = true
+	}
+	for _, want := range []string{
+		".opencode/skills/test-id/SKILL.md",
+		".opencode/agents/test-id.md",
+		configPath,
+	} {
+		if !paths[want] {
+			t.Errorf("RenderAll missing %q: %v", want, paths)
+		}
+	}
+}
+
+func TestRenderAutomationMCP(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "mcp", Type: domain.TypeAutomation, Files: []string{"mcp.json"}},
+		Content: domain.Content{Files: map[string][]byte{
+			"mcp.json": []byte(`{"mcpServers":{"pw":{"command":"bunx","args":["@playwright/mcp"]}}}`),
+		}},
+	}
+	out, err := New().RenderAutomation(context.Background(), r, domain.RenderConfig{})
+	if err != nil {
+		t.Fatalf("RenderAutomation() error = %v", err)
+	}
+	if len(out) != 1 || out[0].Path != configPath {
+		t.Fatalf("outputs = %+v", out)
+	}
+	var parsed struct {
+		MCP struct {
+			Servers map[string]map[string]any `json:"servers"`
+		} `json:"mcp"`
+	}
+	if err := json.Unmarshal(out[0].Data, &parsed); err != nil {
+		t.Fatalf("config is not valid JSON: %v", err)
+	}
+	if parsed.MCP.Servers["pw"]["type"] != "local" {
+		t.Fatalf("mcp.servers.pw = %+v", parsed.MCP.Servers)
 	}
 }
 
@@ -113,8 +178,27 @@ func TestCapabilities(t *testing.T) {
 	}
 }
 
+func TestLayoutMatchesDiscovery(t *testing.T) {
+	l := New().Layout()
+	if !l.ReadsInstructions() {
+		t.Error("opencode reads AGENTS.md")
+	}
+	if l.ConfigFile != configPath {
+		t.Errorf("config file = %q", l.ConfigFile)
+	}
+	for _, typ := range []domain.ResourceType{domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeAutomation} {
+		if !l.Supports(typ) {
+			t.Errorf("layout missing type %q", typ)
+		}
+	}
+	skill, _ := l.For(domain.TypeSkill)
+	if skill.Form != domain.FormDir || skill.Dir != ".opencode/skills" {
+		t.Errorf("skill placement = %+v", skill)
+	}
+}
+
 func TestCopyIsNotAliased(t *testing.T) {
-	r := resource(domain.TypeRule)
+	r := resource(domain.TypeSkill)
 	r.Content.Files = map[string][]byte{"extra.md": []byte("original")}
 	out, err := New().Render(context.Background(), r, domain.RenderConfig{})
 	if err != nil {

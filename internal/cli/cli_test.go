@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Hassan-ach/bagent/internal/adapters/agentsmd"
+	"github.com/Hassan-ach/bagent/internal/adapters/generic"
 	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
@@ -62,7 +63,7 @@ func runCLI(t *testing.T, dir string, args ...string) (string, error) {
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir}, args...)
-	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New())
+	err := Run(full, &stdout, &stderr, stubAdapter{}, agentsmd.New(), generic.New())
 	return stdout.String() + stderr.String(), err
 }
 

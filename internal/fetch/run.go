@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/Hassan-ach/bagent/internal/domain"
 )
 
 // RunOptions configures the fetch command orchestration: clone, scan, select,
@@ -22,6 +24,9 @@ type RunOptions struct {
 	CatalogDir  string
 	ProjectRoot string
 	Workspace   bool
+	// Types limits the import to these resource types. Empty means every
+	// detected type.
+	Types []domain.ResourceType
 
 	// Pick selects findings interactively and returns the destination.
 	Pick func(findings []Finding) ([]Finding, string, error)
@@ -38,6 +43,7 @@ type RunResult struct {
 	Dest           string // catalog, project, preview, cancel
 	DryRun         bool
 	Selected       int
+	SelectedIDs    []string
 	InstallCatalog string // project-local catalog to install from (project destination)
 	TempDir        string // staged directory the caller must remove
 	Report         ImportReport
@@ -60,6 +66,18 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	findings, err := Scan(clone.Dir)
 	if err != nil {
 		return res, err
+	}
+	if len(opts.Types) > 0 {
+		kept := make([]Finding, 0, len(findings))
+		for _, f := range findings {
+			if containsType(opts.Types, f.Type) {
+				kept = append(kept, f)
+			}
+		}
+		findings = kept
+		if len(findings) == 0 {
+			return res, fmt.Errorf("no importable resources of type %s found in %s", typeList(opts.Types), clone.Source.Name())
+		}
 	}
 	res.Findings = findings
 	if len(findings) == 0 {
@@ -89,6 +107,10 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	}
 	res.Dest = dest
 	res.Selected = len(selected)
+	res.SelectedIDs = make([]string, 0, len(selected))
+	for _, f := range selected {
+		res.SelectedIDs = append(res.SelectedIDs, f.ID)
+	}
 	if dest == "" || dest == "cancel" {
 		return res, nil
 	}
@@ -106,12 +128,13 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 		if !opts.Workspace {
 			return res, fmt.Errorf("%s is not a bagent workspace (missing .agents/config.yaml); run `bagent init` first", opts.ProjectRoot)
 		}
-		// Keep the imported manifests with the project: the install needs
-		// them for adapter rendering, and later sync/update/doctor runs need
-		// them to keep resolving the resources.
-		local := filepath.Join(opts.ProjectRoot, ".agents", "fetched")
+		// Import beside the installed copies: .agents/<plural>/<id> carries
+		// the payload, manifest.yaml and source.yaml, so harnesses and
+		// sync/update/doctor resolve the same tree without a second catalog.
+		local := filepath.Join(opts.ProjectRoot, ".agents")
 		res.InstallCatalog = local
 		importOpts.CatalogDir = local
+		importOpts.Flat = true
 		// The project owns this catalog, so a re-fetch of the same source
 		// updates its resources instead of writing -src duplicates.
 		importOpts.ReplaceSameOrigin = true
@@ -142,6 +165,47 @@ func RunCLI(ctx context.Context, opts RunOptions) (RunResult, error) {
 	}
 	res.Report = report
 	return res, nil
+}
+
+// ParseTypes parses repeatable --type values (singular or plural, comma
+// separated) into resource types.
+func ParseTypes(values []string) ([]domain.ResourceType, error) {
+	seen := map[domain.ResourceType]bool{}
+	var out []domain.ResourceType
+	for _, value := range values {
+		for _, part := range strings.Split(value, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			t, err := domain.ParseResourceType(part)
+			if err != nil {
+				return nil, fmt.Errorf("invalid --type %q: use skill, agent, command, rule, workflow or automation", part)
+			}
+			if !seen[t] {
+				seen[t] = true
+				out = append(out, t)
+			}
+		}
+	}
+	return out, nil
+}
+
+func containsType(types []domain.ResourceType, want domain.ResourceType) bool {
+	for _, t := range types {
+		if t == want {
+			return true
+		}
+	}
+	return false
+}
+
+func typeList(types []domain.ResourceType) string {
+	names := make([]string, 0, len(types))
+	for _, t := range types {
+		names = append(names, string(t))
+	}
+	return strings.Join(names, ",")
 }
 
 func ParseSelection(line string, findings []Finding) ([]Finding, error) {

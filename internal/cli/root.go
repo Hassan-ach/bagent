@@ -120,32 +120,46 @@ func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adap
 	return cmd.Execute()
 }
 
-// projectCatalog layers the project's fetched-resource catalog over the
-// resolved catalog, so resources imported with `fetch --to project` keep
-// resolving for list, sync, update and doctor.
+// projectCatalog layers the project's own resources over the resolved
+// catalog, so resources fetched with `fetch --to project` keep resolving for
+// list, sync, update and doctor. Fetched resources live beside their installed
+// copies in .agents/<plural>/<id> with a manifest.yaml; a legacy
+// .agents/fetched catalog is still read for older projects.
 func projectCatalog(cmd *cobra.Command, projectDir, catalogDir string) (domain.Catalog, error) {
 	base, err := catalog.NewFS(catalogDir)
 	if err != nil {
 		return nil, err
 	}
-	local := filepath.Join(projectDir, agentsDir, "fetched")
-	if info, err := os.Stat(local); err != nil {
+	agentsRoot := filepath.Join(projectDir, agentsDir)
+	info, err := os.Stat(agentsRoot)
+	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return base, nil
 		}
 		return nil, err
-	} else if !info.IsDir() {
-		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: not a directory\n", local)
+	}
+	if !info.IsDir() {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: not a directory\n", agentsRoot)
 		return base, nil
 	}
-	extra, err := catalog.NewFS(local)
-	if err != nil {
-		// A broken project-local catalog must not take down every command;
-		// the command that wrote it reports the real error.
-		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", local, err)
-		return base, nil
+	legacy := filepath.Join(agentsRoot, "fetched")
+	layers := []domain.Catalog{}
+	// A broken project-local catalog must not take down every command; the
+	// command that wrote it reports the real error.
+	if projectCat, err := catalog.NewFSWithSkip(agentsRoot, func(p string) bool { return p == legacy }); err != nil {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", agentsRoot, err)
+	} else {
+		layers = append(layers, projectCat)
 	}
-	return catalog.NewMulti("project", extra, base), nil
+	if info, err := os.Stat(legacy); err == nil && info.IsDir() {
+		if extra, err := catalog.NewFS(legacy); err != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignoring %s: %v\n", legacy, err)
+		} else {
+			layers = append(layers, extra)
+		}
+	}
+	layers = append(layers, base)
+	return catalog.NewMulti("project", layers...), nil
 }
 
 // configureCompletion makes an unknown shell a real error instead of help
@@ -188,7 +202,7 @@ func loadConfig(a *app.App) (domain.ProjectConfig, error) {
 	cfg, err := manifest.LoadProject(path)
 	// LoadProject wraps the read error, so unwrap before checking existence.
 	if errors.Is(err, os.ErrNotExist) {
-		return domain.ProjectConfig{Version: 1, Conflict: domain.ConflictFail, Harnesses: []string{"opencode"}}, nil
+		return domain.ProjectConfig{Version: 1, Conflict: domain.ConflictFail, Harnesses: []string{defaultHarness(a)}}, nil
 	}
 	if err != nil {
 		return cfg, err

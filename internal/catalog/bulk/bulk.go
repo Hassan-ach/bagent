@@ -48,7 +48,12 @@ type Options struct {
 	Only      map[domain.ResourceType]bool // nil imports every type
 	Paths     []string                     // limit to top-level source directories
 	Category  string                       // optional category override for every resource
-	DryRun    bool
+	// Flat writes resources as <plural>/<id> instead of
+	// <category>/<plural>/<id>. The manifest keeps its category; only the
+	// on-disk layout changes. Used to stage fetched resources beside their
+	// installed copies.
+	Flat   bool
+	DryRun bool
 }
 
 // Report summarizes what was (or would be) imported.
@@ -126,7 +131,7 @@ func Run(opts Options) (Report, error) {
 	for i := range entries {
 		e := &entries[i]
 		if e.duplicateOf != "" {
-			report.Skipped = append(report.Skipped, e.relDir()+" is identical to "+e.duplicateOf)
+			report.Skipped = append(report.Skipped, e.relDir(opts.Flat)+" is identical to "+e.duplicateOf)
 			continue
 		}
 		if opts.DryRun {
@@ -135,7 +140,7 @@ func Run(opts Options) (Report, error) {
 			report.ByCategory[e.category]++
 			continue
 		}
-		written, skip, err := writeEntry(opts.OutputDir, e, tracked)
+		written, skip, err := writeEntry(opts.OutputDir, e, tracked, opts.Flat)
 		if err != nil {
 			return report, err
 		}
@@ -149,7 +154,7 @@ func Run(opts Options) (Report, error) {
 		if e.sanitized > 0 {
 			report.Sanitized[e.id] = e.sanitized
 		}
-		tracked.Resources[e.relDir()] = trackedResource{Files: written, Source: e.sourceName, Type: string(e.typ)}
+		tracked.Resources[e.relDir(opts.Flat)] = trackedResource{Files: written, Source: e.sourceName, Type: string(e.typ)}
 	}
 	if !opts.DryRun {
 		if err := saveTracked(opts.OutputDir, tracked); err != nil {
@@ -161,7 +166,10 @@ func Run(opts Options) (Report, error) {
 	return report, nil
 }
 
-func (e entry) relDir() string {
+func (e entry) relDir(flat bool) string {
+	if flat {
+		return filepath.ToSlash(filepath.Join(e.typ.Plural(), e.id))
+	}
 	return filepath.ToSlash(filepath.Join(e.category, e.typ.Plural(), e.id))
 }
 
@@ -662,8 +670,8 @@ func classify(id, description string, tags []string) string {
 	return best
 }
 
-func writeEntry(outputDir string, e *entry, tracked trackedFile) ([]string, string, error) {
-	relDir := e.relDir()
+func writeEntry(outputDir string, e *entry, tracked trackedFile, flat bool) ([]string, string, error) {
+	relDir := e.relDir(flat)
 	resourceDir := filepath.Join(outputDir, filepath.FromSlash(relDir))
 	previous := map[string]bool{}
 	for _, f := range tracked.Resources[relDir].Files {
@@ -953,6 +961,21 @@ func contains(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// Forget drops one tracked resource entry so a later removal cannot resurrect
+// stale ownership of files that are no longer managed.
+func Forget(outputDir, relDir string) error {
+	tracked, err := loadTracked(outputDir)
+	if err != nil {
+		return err
+	}
+	relDir = filepath.ToSlash(relDir)
+	if _, ok := tracked.Resources[relDir]; !ok {
+		return nil
+	}
+	delete(tracked.Resources, relDir)
+	return saveTracked(outputDir, tracked)
 }
 
 func loadTracked(outputDir string) (trackedFile, error) {

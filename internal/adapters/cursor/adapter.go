@@ -27,6 +27,23 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}
 }
 
+// Layout declares .cursor/rules for rules and .cursor/skills for skills.
+// Agents, commands and workflows have no native Cursor representation.
+func (a *Adapter) Layout() domain.Layout {
+	return domain.Layout{
+		Harness:    a.Name(),
+		ConfigFile: ".cursor/mcp.json",
+		Placements: []domain.Placement{
+			{Type: domain.TypeRule, Form: domain.FormFile, Dir: ".cursor/rules", Ext: ".mdc", Strategy: domain.StrategyNative},
+			{Type: domain.TypeSkill, Form: domain.FormDir, Dir: ".cursor/skills", File: "SKILL.md", Strategy: domain.StrategyDegraded},
+			{Type: domain.TypeAgent, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeCommand, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeWorkflow, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported},
+			{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcpServers", Strategy: domain.StrategyNative},
+		},
+	}
+}
+
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()

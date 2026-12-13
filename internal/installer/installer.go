@@ -17,6 +17,7 @@ import (
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
 	"github.com/Hassan-ach/bagent/internal/automation"
+	"github.com/Hassan-ach/bagent/internal/catalog/bulk"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/hash"
@@ -243,6 +244,22 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 		if ignored[rel] {
 			continue
 		}
+		path, err := fsx.SafePath(i.root, rel)
+		if err != nil {
+			return err
+		}
+		// Byte-identical content is never a conflict: there is nothing to
+		// overwrite. This also adopts files staged in place by fetch, which
+		// writes a resource's manifest and payload into .agents before the
+		// install plan runs.
+		if current, readErr := os.ReadFile(path); readErr == nil {
+			if string(current) == string(data) {
+				written = append(written, rel)
+				continue
+			}
+		} else if !errors.Is(readErr, fs.ErrNotExist) {
+			return readErr
+		}
 		conflict, err := checkWrite(i.root, rel, data, locked, adopted, policy)
 		if err != nil {
 			return err
@@ -257,18 +274,6 @@ func (i *Installer) install(ctx context.Context, action domain.PlanAction, byID 
 				}
 				continue
 			}
-		}
-		path, err := fsx.SafePath(i.root, rel)
-		if err != nil {
-			return err
-		}
-		if current, readErr := os.ReadFile(path); readErr == nil {
-			if string(current) == string(data) {
-				written = append(written, rel)
-				continue
-			}
-		} else if !errors.Is(readErr, fs.ErrNotExist) {
-			return readErr
 		}
 		if err := fsx.WriteFile(i.root, rel, data, 0o644); err != nil {
 			return err
@@ -360,6 +365,13 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 		if actual == expected {
 			continue
 		}
+		// A file that already matches what the catalog holds is not a user
+		// edit: fetch stages new content in place before the plan runs, so
+		// repair it instead of reporting a conflict.
+		if i.matchesCatalog(ctx, action.ID, rel, actual) {
+			repair = true
+			continue
+		}
 		switch policy {
 		case domain.ConflictFail:
 			return domain.NewManagedFileModified(rel)
@@ -388,6 +400,22 @@ func (i *Installer) verifyKeep(ctx context.Context, action domain.PlanAction, by
 		byID[action.ID] = e
 	}
 	return nil
+}
+
+// matchesCatalog reports whether rel on disk still matches the catalog payload
+// for id. It distinguishes in-place updates from user edits.
+func (i *Installer) matchesCatalog(ctx context.Context, id, rel, actual string) bool {
+	r, err := i.catalog.Get(ctx, id)
+	if err != nil {
+		return false
+	}
+	for name, data := range r.Content.Files {
+		want := filepath.ToSlash(filepath.Join(agentsDir, r.Manifest.Type.Plural(), r.Manifest.ID, filepath.FromSlash(name)))
+		if want == rel {
+			return hash.Bytes(data) == actual
+		}
+	}
+	return false
 }
 
 // A skipped file keeps its previous hash so the lockfile never silently
@@ -487,7 +515,7 @@ func findLocalManifests(base, id string) ([]string, error) {
 		}
 		// A directory that merely shares the name may be a category
 		// component; only the catalog layout counts, and only then prune.
-		if r, err := manifest.LoadResource(path); err == nil && r.Manifest.ID == id && filepath.Base(filepath.Dir(path)) == r.Manifest.Type.Plural() {
+		if m, err := manifest.LoadManifest(path); err == nil && m.ID == id && filepath.Base(filepath.Dir(path)) == m.Type.Plural() {
 			matches = append(matches, path)
 			return filepath.SkipDir
 		}
@@ -496,20 +524,43 @@ func findLocalManifests(base, id string) ([]string, error) {
 	return matches, err
 }
 
+// isProjectLocal reports whether id has a project-owned catalog entry: a
+// manifest.yaml beside the installed copy under .agents/<plural>/<id>, or in
+// the legacy .agents/fetched tree.
 func isProjectLocal(root, id string) (bool, error) {
-	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
+	matches, err := findLocalManifests(filepath.Join(root, agentsDir), id)
 	return len(matches) > 0, err
 }
 
+// removeLocalCatalogEntry drops the source metadata of a removed local
+// resource. Installed payload files were already handled by remove, so only
+// manifest.yaml/source.yaml (and the bulk ownership record) are deleted; a
+// directory holding user-modified leftovers is never removed recursively.
 func removeLocalCatalogEntry(root, id string) error {
-	matches, err := findLocalManifests(filepath.Join(root, agentsDir, "fetched"), id)
+	agentsRoot := filepath.Join(root, agentsDir)
+	legacy := filepath.Join(agentsRoot, "fetched")
+	matches, err := findLocalManifests(agentsRoot, id)
 	if err != nil {
 		return err
 	}
 	for _, path := range matches {
-		if err := os.RemoveAll(path); err != nil {
-			return err
+		if strings.HasPrefix(path, legacy+string(filepath.Separator)) {
+			if err := os.RemoveAll(path); err != nil {
+				return err
+			}
+			continue
 		}
+		for _, name := range []string{manifest.ManifestFile, manifest.SourceFile} {
+			if err := os.Remove(filepath.Join(path, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+		}
+		if rel, err := filepath.Rel(agentsRoot, path); err == nil {
+			if err := bulk.Forget(agentsRoot, filepath.ToSlash(rel)); err != nil {
+				return err
+			}
+		}
+		_ = os.Remove(path)
 	}
 	return nil
 }
@@ -539,71 +590,68 @@ func (i *Installer) renderAdapters(ctx context.Context, byID map[string]domain.I
 	}
 	for _, name := range unique(i.harnessNames()) {
 		adapter, err := i.registry.Get(name)
-		registered := err == nil
-		if !registered && name != "generic" {
+		if err != nil {
 			result.Unmanaged = append(result.Unmanaged, "adapter "+name+" is not registered")
 			continue
 		}
-		// "generic" means the universal entrypoint plus majority formats.
-		if name == "generic" {
-			adapter, err = i.registry.Get("agentsmd")
-			registered = err == nil
-		}
-		if registered {
-			if batch, ok := adapter.(domain.BatchAdapter); ok {
-				var supported []domain.Resource
-				for _, r := range resources {
-					if adapter.Capabilities().Supports(r.Manifest.Type) {
-						supported = append(supported, r)
-					}
-				}
-				if len(supported) > 0 {
-					outputs, err := batch.RenderAll(ctx, supported, domain.RenderConfig{ProjectRoot: i.root})
-					if err != nil {
-						return domain.NewAdapterRenderFailed(name, err)
-					}
-					for _, file := range outputs {
-						if !file.Managed {
-							continue
-						}
-						var owners []string
-						for _, r := range supported {
-							owners = append(owners, r.Manifest.ID)
-						}
-						desired[file.Path] = mergeContent(desired[file.Path], file.Data)
-						if producers[file.Path] == nil {
-							producers[file.Path] = map[string]bool{}
-						}
-						for _, owner := range owners {
-							producers[file.Path][owner] = true
-						}
-					}
-				}
-			} else {
-				for _, r := range resources {
-					if r.Manifest.Type == domain.TypeAutomation || !adapter.Capabilities().Supports(r.Manifest.Type) {
-						continue
-					}
-					outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
-					if err != nil {
-						return domain.NewAdapterRenderFailed(name, err)
-					}
-					for _, file := range outputs {
-						if file.Managed {
-							add(r.Manifest.ID, file.Path, file.Data)
-						}
-					}
-				}
-			}
-		}
+		// The adapter's layout, not its name, decides what it handles and
+		// where. Automation is routed to the adapter's own renderer when it
+		// implements one, otherwise to the shared renderer keyed by layout.
+		layout := adapters.LayoutOf(adapter)
+		var supported, automations []domain.Resource
 		for _, r := range resources {
-			// "agentsmd" is the AGENTS.md entrypoint adapter, not a harness:
-			// rendering harness automation formats for it would scatter
-			// unrelated configs into every project.
-			if r.Manifest.Type != domain.TypeAutomation || name == "agentsmd" {
+			if !layout.Supports(r.Manifest.Type) {
 				continue
 			}
-			outputs, err := automation.Render(r, name)
+			if r.Manifest.Type == domain.TypeAutomation {
+				automations = append(automations, r)
+				continue
+			}
+			supported = append(supported, r)
+		}
+		if batch, ok := adapter.(domain.BatchAdapter); ok {
+			if len(supported) > 0 {
+				outputs, err := batch.RenderAll(ctx, supported, domain.RenderConfig{ProjectRoot: i.root})
+				if err != nil {
+					return domain.NewAdapterRenderFailed(name, err)
+				}
+				owners := make([]string, 0, len(supported))
+				for _, r := range supported {
+					owners = append(owners, r.Manifest.ID)
+				}
+				for _, file := range outputs {
+					if !file.Managed {
+						continue
+					}
+					desired[file.Path] = mergeContent(desired[file.Path], file.Data)
+					if producers[file.Path] == nil {
+						producers[file.Path] = map[string]bool{}
+					}
+					for _, owner := range owners {
+						producers[file.Path][owner] = true
+					}
+				}
+			}
+		} else {
+			for _, r := range supported {
+				outputs, err := adapter.Render(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
+				if err != nil {
+					return domain.NewAdapterRenderFailed(name, err)
+				}
+				for _, file := range outputs {
+					if file.Managed {
+						add(r.Manifest.ID, file.Path, file.Data)
+					}
+				}
+			}
+		}
+		for _, r := range automations {
+			var outputs []domain.OutputFile
+			if owner, ok := adapter.(domain.AutomationAdapter); ok {
+				outputs, err = owner.RenderAutomation(ctx, r, domain.RenderConfig{ProjectRoot: i.root})
+			} else {
+				outputs, err = automation.Render(r, layout.Harness)
+			}
 			if err != nil {
 				return domain.NewAdapterRenderFailed(name, err)
 			}
@@ -708,7 +756,10 @@ func deepMerge(a, b map[string]interface{}) map[string]interface{} {
 // render just the AGENTS.md entrypoint.
 func (i *Installer) harnessNames() []string {
 	if i.agentsOnly {
-		return []string{"agentsmd"}
+		if name := i.registry.DefaultEntrypoint(); name != "" {
+			return []string{name}
+		}
+		return i.registry.Names()
 	}
 	if len(i.harnesses) == 0 {
 		return i.registry.Names()

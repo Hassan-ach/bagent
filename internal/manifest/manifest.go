@@ -92,6 +92,21 @@ func LoadResource(dir string) (domain.Resource, error) {
 }
 
 // SaveResource writes a canonical resource into dir.
+// LoadManifest reads only manifest.yaml, without loading payload files. It is
+// used when the payload may already have been removed (for example while
+// cleaning up a removed project-local resource).
+func LoadManifest(dir string) (domain.Manifest, error) {
+	var m domain.Manifest
+	data, err := os.ReadFile(filepath.Join(dir, ManifestFile))
+	if err != nil {
+		return m, fmt.Errorf("read %s: %w", ManifestFile, err)
+	}
+	if err := yaml.Unmarshal(data, &m); err != nil {
+		return m, fmt.Errorf("parse %s: %w", ManifestFile, err)
+	}
+	return m, nil
+}
+
 func SaveResource(dir string, r domain.Resource) error {
 	data, err := yaml.Marshal(r.Manifest)
 	if err != nil {

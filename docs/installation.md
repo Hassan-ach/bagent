@@ -51,16 +51,16 @@ Each write goes through `checkWrite` against known hashes from the lockfile.
 
 ### 2. Render adapters
 
-`renderAdapters` builds the full installed resource list, then for each configured harness name:
+`renderAdapters` builds the full installed resource list, then for each configured harness name it reads that adapter's `Layout`:
 
-| Harness name | Adapter behavior |
-|--------------|------------------|
-| `generic` | Uses `agentsmd` batch render + automation `generic` outputs |
-| `agentsmd` | Batch `RenderAll` → `AGENTS.md` |
-| Others | Per-resource `Render` where type supported |
-| All | `automation.Render(resource, harness)` for `automation` types |
+| Layout decision | Adapter behavior |
+|-----------------|------------------|
+| `layout.Supports(type)` | Resource is eligible for this harness |
+| Batch adapter | `RenderAll` for every eligible non-automation resource |
+| Per-resource adapter | `Render` for each eligible non-automation resource |
+| `automation` type | `adapter.RenderAutomation` when implemented, else `automation.Render(resource, layout.Harness)` |
 
-Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
+There are no name-based special cases: `generic` is a real adapter and `agentsmd` is just the adapter whose layout places every markdown type in `AGENTS.md`. Multiple resources may target the same output path (e.g. MCP merge). The installer **deep-merges JSON** via `mergeContent` before one write.
 
 ### 3. Persist state
 

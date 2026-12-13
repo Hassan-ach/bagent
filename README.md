@@ -67,7 +67,7 @@ Commands: `bagent config show`, `bagent config set-catalog <path|github:owner/re
 2. `BAGENT_CATALOG` or user config `catalog.path`
 3. `<project>/catalog` (implicit default; may be absent)
 
-A project-local catalog at `.agents/fetched/` (from `fetch --to project`) is layered on top of the resolved catalog, so its resources win on duplicate IDs.
+The project tree (`.agents/`, where `fetch --to project` keeps manifests beside installed copies) is layered on top of the resolved catalog, so its resources win on duplicate IDs. A legacy `.agents/fetched/` catalog is still read.
 
 **Global flags** (most commands): `--dir` (project root, default `.`), `--config`, `--json`, `--profiles-dir`.
 

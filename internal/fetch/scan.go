@@ -24,6 +24,9 @@ type Finding struct {
 	Category string              `json:"category,omitempty"`
 	Desc     string              `json:"description,omitempty"`
 	IsDir    bool                `json:"is_dir,omitempty"`
+	// Ambiguous marks a heuristic type guess (for example a loose script)
+	// that interactive fetch should confirm with the user.
+	Ambiguous bool `json:"ambiguous,omitempty"`
 }
 
 // Scan walks a cloned repository and returns importable findings.
@@ -120,7 +123,9 @@ func classifyFile(root, rel string) (Finding, bool) {
 	case discovery.WorkflowsDir:
 		return fileFinding(rel, "workflow", domain.TypeWorkflow, "general"), true
 	case discovery.ScriptsDir:
-		return fileFinding(rel, "script", domain.TypeWorkflow, "general"), true
+		f := fileFinding(rel, "script", domain.TypeWorkflow, "general")
+		f.Ambiguous = true
+		return f, true
 	case discovery.MCPConfigsDir:
 		if ext == ".json" {
 			return fileFinding(rel, "mcp", domain.TypeAutomation, "mcp"), true

@@ -46,6 +46,11 @@ type ImportOptions struct {
 	CatalogDir string
 	Category   string
 	DryRun     bool
+	// Flat writes resources as <plural>/<id> instead of
+	// <category>/<plural>/<id>. The manifest keeps its category; only the
+	// on-disk layout changes. Used when the destination is the project's
+	// canonical .agents tree, which harnesses and sync both resolve directly.
+	Flat bool
 	// ReplaceSameOrigin updates a resource in place when the existing copy
 	// came from the same source URL, instead of writing a -src duplicate.
 	// Used for the project-local catalog, which the project owns.
@@ -209,6 +214,7 @@ func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) er
 		}},
 		OutputDir: opts.CatalogDir,
 		Category:  opts.Category,
+		Flat:      opts.Flat,
 		DryRun:    opts.DryRun,
 	})
 	if err != nil {
@@ -258,6 +264,9 @@ func writeResource(opts ImportOptions, r domain.Resource, report *ImportReport, 
 			}
 		}
 		rel := filepath.ToSlash(filepath.Join(category, r.Manifest.Type.Plural(), id))
+		if opts.Flat {
+			rel = filepath.ToSlash(filepath.Join(r.Manifest.Type.Plural(), id))
+		}
 		target := filepath.Join(opts.CatalogDir, filepath.FromSlash(rel))
 		_, statErr := os.Stat(target)
 		if statErr != nil && !os.IsNotExist(statErr) {

@@ -31,6 +31,20 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}}
 }
 
+// Layout declares AGENTS.md as the instructions entrypoint that routes to the
+// canonical .agents/ tree.
+func (a *Adapter) Layout() domain.Layout {
+	types := []domain.ResourceType{
+		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeWorkflow,
+	}
+	l := domain.Layout{Harness: a.Name(), Instructions: []string{"AGENTS.md"}}
+	for _, t := range types {
+		l.Placements = append(l.Placements, domain.Placement{Type: t, Form: domain.FormInstructions, Strategy: domain.StrategyNative})
+	}
+	l.Placements = append(l.Placements, domain.Placement{Type: domain.TypeAutomation, Form: domain.FormUnsupported, Strategy: domain.StrategyUnsupported})
+	return l
+}
+
 // Render produces the routing fragment for a single resource.
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	return a.RenderAll(ctx, []domain.Resource{r}, cfg)

@@ -32,6 +32,24 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}
 }
 
+// Layout declares Claude Code's native directories plus CLAUDE.md for rules
+// and degraded types.
+func (a *Adapter) Layout() domain.Layout {
+	return domain.Layout{
+		Harness:      a.Name(),
+		Instructions: []string{"CLAUDE.md"},
+		ConfigFile:   ".claude/settings.json",
+		Placements: []domain.Placement{
+			{Type: domain.TypeSkill, Form: domain.FormDir, Dir: ".claude/skills", File: "SKILL.md", Strategy: domain.StrategyNative},
+			{Type: domain.TypeAgent, Form: domain.FormFile, Dir: ".claude/agents", Ext: ".md", Strategy: domain.StrategyNative},
+			{Type: domain.TypeCommand, Form: domain.FormFile, Dir: ".claude/commands", Ext: ".md", Strategy: domain.StrategyNative},
+			{Type: domain.TypeRule, Form: domain.FormInstructions, Strategy: domain.StrategyNative},
+			{Type: domain.TypeWorkflow, Form: domain.FormInstructions, Strategy: domain.StrategyDegraded},
+			{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcpServers", Strategy: domain.StrategyNative},
+		},
+	}
+}
+
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()

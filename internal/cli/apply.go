@@ -48,15 +48,28 @@ func installedRows(ctx context.Context, a *app.App, cmd *cobra.Command, entries 
 	return rows
 }
 
-// ensureHarnessDefaults fills empty harnesses and optionally appends agentsmd.
-func ensureHarnessDefaults(harnesses []string, withAgentsMD bool) []string {
+// ensureHarnessDefaults fills empty harnesses, appends the instructions
+// entrypoint adapter when requested, and drops entrypoints subsumed by another
+// selected adapter (generic replaces agentsmd).
+func ensureHarnessDefaults(a *app.App, harnesses []string, withAgentsMD bool) []string {
 	if len(harnesses) == 0 {
-		harnesses = []string{"opencode"}
+		harnesses = []string{defaultHarness(a)}
 	}
-	if withAgentsMD && !containsString(harnesses, "generic") && !containsString(harnesses, "agentsmd") {
-		harnesses = append(harnesses, "agentsmd")
+	if withAgentsMD {
+		hasEntrypoint := false
+		for _, h := range harnesses {
+			if a.Registry.IsEntrypoint(h) {
+				hasEntrypoint = true
+				break
+			}
+		}
+		if !hasEntrypoint {
+			if name := a.Registry.DefaultEntrypoint(); name != "" {
+				harnesses = append(harnesses, name)
+			}
+		}
 	}
-	return harnesses
+	return a.Registry.SubsumedBy(harnesses)
 }
 
 func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD bool) {
@@ -69,7 +82,7 @@ func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD 
 	if cfg.Conflict == "" {
 		cfg.Conflict = domain.ConflictFail
 	}
-	cfg.Harnesses = ensureHarnessDefaults(cfg.Harnesses, withAgentsMD)
+	cfg.Harnesses = ensureHarnessDefaults(a, cfg.Harnesses, withAgentsMD)
 	a.SetHarnesses(cfg.Harnesses)
 }
 
@@ -139,7 +152,7 @@ func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.Pro
 		reportApply(cmd, result, "Installed %d resource(s)\n")
 	} else {
 		reportApply(cmd, result, "Installed %d resource(s) into %s\n", a.Root+"/"+agentsDir)
-		if containsString(cfg.Harnesses, "agentsmd") || containsString(cfg.Harnesses, "generic") {
+		if a.Registry.HasEntrypoint(cfg.Harnesses) {
 			out(cmd, "AGENTS.md is the agent entrypoint; details live in .agents/.\n")
 		}
 	}
@@ -212,6 +225,17 @@ func reportApply(cmd *cobra.Command, result domain.ApplyResult, appliedFmt strin
 	if result.Changed == 0 && result.Rendered == 0 && len(result.Conflicts) == 0 && len(result.Unmanaged) == 0 {
 		out(cmd, "No files changed.\n")
 	}
+}
+
+// defaultHarness prefers OpenCode, then any registered adapter.
+func defaultHarness(a *app.App) string {
+	if _, err := a.Registry.Get("opencode"); err == nil {
+		return "opencode"
+	}
+	if names := a.Registry.Names(); len(names) > 0 {
+		return names[0]
+	}
+	return "opencode"
 }
 
 func containsString(list []string, want string) bool {

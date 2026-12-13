@@ -25,6 +25,20 @@ func (a *Adapter) Capabilities() domain.Capabilities {
 	}}
 }
 
+// Layout declares GEMINI.md as the instructions entrypoint and
+// .gemini/settings.json as the automation config.
+func (a *Adapter) Layout() domain.Layout {
+	types := []domain.ResourceType{
+		domain.TypeSkill, domain.TypeAgent, domain.TypeCommand, domain.TypeRule, domain.TypeWorkflow,
+	}
+	l := domain.Layout{Harness: a.Name(), Instructions: []string{"GEMINI.md"}, ConfigFile: ".gemini/settings.json"}
+	for _, t := range types {
+		l.Placements = append(l.Placements, domain.Placement{Type: t, Form: domain.FormInstructions, Strategy: domain.StrategyNative})
+	}
+	l.Placements = append(l.Placements, domain.Placement{Type: domain.TypeAutomation, Form: domain.FormConfig, ConfigKey: "mcpServers", Strategy: domain.StrategyNative})
+	return l
+}
+
 func (a *Adapter) Render(ctx context.Context, r domain.Resource, cfg domain.RenderConfig) ([]domain.OutputFile, error) {
 	if ctx == nil {
 		ctx = context.Background()

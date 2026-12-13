@@ -23,6 +23,13 @@ var _ domain.Catalog = (*FSCatalog)(nil)
 
 // NewFS loads all resources below root. An empty tree is valid.
 func NewFS(root string) (*FSCatalog, error) {
+	return NewFSWithSkip(root, nil)
+}
+
+// NewFSWithSkip loads resources below root, pruning directories for which
+// skip returns true. It lets a caller treat a tree as a catalog while ignoring
+// a nested subtree (for example a legacy .agents/fetched catalog).
+func NewFSWithSkip(root string, skip func(path string) bool) (*FSCatalog, error) {
 	c := &FSCatalog{name: "official", root: root, resources: map[string]domain.Resource{}}
 	if _, err := os.Stat(root); os.IsNotExist(err) {
 		return c, nil
@@ -31,7 +38,13 @@ func NewFS(root string) (*FSCatalog, error) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || d.Name() != manifest.ManifestFile {
+		if d.IsDir() {
+			if skip != nil && skip(path) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Name() != manifest.ManifestFile {
 			return nil
 		}
 		dir := filepath.Dir(path)
