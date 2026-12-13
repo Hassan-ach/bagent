@@ -262,7 +262,7 @@ func newInitCommand() *cobra.Command {
 	cmd.Flags().Bool("no-detect", false, "skip project detection recommendations")
 	cmd.Flags().Bool("interactive", false, "force the selection prompt even without a terminal")
 	cmd.Flags().Bool("no-tui", false, "use the typed prompt instead of the interactive selector")
-	cmd.Flags().Bool("no-agents-md", false, "do not generate the AGENTS.md entrypoint")
+	cmd.Flags().Bool("no-agents-md", false, "drop every instructions entrypoint (AGENTS.md, CLAUDE.md, ...)")
 	cmd.Flags().Bool("no-baseline", false, "exclude the general baseline resources")
 	cmd.Flags().StringSlice("exclude", nil, "resource IDs to drop from the selection (repeatable)")
 	cmd.Flags().String("facets", "", "facets file (default: <catalog>/facets.yaml)")
