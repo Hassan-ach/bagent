@@ -60,4 +60,10 @@ func TestEntrypointHelpers(t *testing.T) {
 	if !reg.HasEntrypoint([]string{"plain", "agentsmd"}) || reg.HasEntrypoint([]string{"plain"}) {
 		t.Fatalf("HasEntrypoint is wrong")
 	}
+	if got := reg.EntrypointNames(); len(got) != 2 || got[0] != "agentsmd" || got[1] != "claude" {
+		t.Fatalf("entrypoint names = %v", got)
+	}
+	if got := Unique([]string{"b", "a", "b", "c", "a"}); len(got) != 3 || got[0] != "b" || got[1] != "a" || got[2] != "c" {
+		t.Fatalf("unique = %v", got)
+	}
 }

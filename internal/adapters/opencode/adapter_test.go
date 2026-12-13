@@ -130,6 +130,72 @@ func TestRenderAutomationMCP(t *testing.T) {
 	}
 }
 
+func TestRenderAutomationHooksBecomeNote(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "hooks", Type: domain.TypeAutomation, Files: []string{"hooks.json"}},
+		Content: domain.Content{Files: map[string][]byte{
+			"hooks.json": []byte(`{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"command":"guard.sh"}]}]}}`),
+		}},
+	}
+	out, err := New().RenderAutomation(context.Background(), r, domain.RenderConfig{})
+	if err != nil {
+		t.Fatalf("RenderAutomation() error = %v", err)
+	}
+	if len(out) != 1 || out[0].Path != ".opencode/hooks/README.md" {
+		t.Fatalf("outputs = %+v", out)
+	}
+	if !strings.Contains(string(out[0].Data), "plugin") {
+		t.Errorf("hook note should point at plugins:\n%s", out[0].Data)
+	}
+}
+
+func TestRenderAutomationPlugin(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "guard", Type: domain.TypeAutomation, Files: []string{"guard.ts", "notes.md"}},
+		Content: domain.Content{Files: map[string][]byte{
+			"guard.ts": []byte("export const GuardPlugin = async () => ({})\n"),
+			"notes.md": []byte("# guard notes\n"),
+		}},
+	}
+	out, err := New().RenderAutomation(context.Background(), r, domain.RenderConfig{})
+	if err != nil {
+		t.Fatalf("RenderAutomation() error = %v", err)
+	}
+	paths := map[string][]byte{}
+	for _, f := range out {
+		paths[f.Path] = f.Data
+	}
+	if _, ok := paths[".opencode/plugins/guard.ts"]; !ok {
+		t.Errorf("missing plugin file: %v", paths)
+	}
+	if _, ok := paths[".agents/automations/guard/notes.md"]; ok {
+		t.Errorf("canonical markdown should not be duplicated by the adapter: %v", paths)
+	}
+	var cfg struct {
+		Plugins []string `json:"plugins"`
+	}
+	if err := json.Unmarshal(paths[configPath], &cfg); err != nil {
+		t.Fatalf("config is not valid JSON: %v", err)
+	}
+	if len(cfg.Plugins) != 1 || cfg.Plugins[0] != "./.opencode/plugins/guard.ts" {
+		t.Fatalf("plugins = %v", cfg.Plugins)
+	}
+}
+
+func TestRenderAutomationPluginWithoutNativeFile(t *testing.T) {
+	r := domain.Resource{
+		Manifest: domain.Manifest{ID: "opaque", Type: domain.TypeAutomation, Files: []string{"run.sh"}},
+		Content:  domain.Content{Files: map[string][]byte{"run.sh": []byte("#!/bin/sh\n")}},
+	}
+	out, err := New().RenderAutomation(context.Background(), r, domain.RenderConfig{})
+	if err != nil {
+		t.Fatalf("RenderAutomation() error = %v", err)
+	}
+	if len(out) != 1 || out[0].Path != ".agents/automations/opaque/README.md" {
+		t.Fatalf("outputs = %+v", out)
+	}
+}
+
 func TestWorkflowStrictAndLenient(t *testing.T) {
 	r := resource(domain.TypeWorkflow)
 	if _, err := New().Render(context.Background(), r, domain.RenderConfig{Strict: true}); !errors.Is(err, domain.ErrUnsupportedFeature) {

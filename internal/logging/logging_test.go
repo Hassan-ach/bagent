@@ -106,6 +106,22 @@ func TestAttr(t *testing.T) {
 	}
 }
 
+func TestNewJSONLogger(t *testing.T) {
+	var buf bytes.Buffer
+	l := New(&buf, LevelDebug)
+	l.Info("json message", Harness("opencode"), Path("AGENTS.md"))
+	out := buf.String()
+	if !contains(out, "json message") || !contains(out, `"harness":"opencode"`) || !contains(out, `"path":"AGENTS.md"`) {
+		t.Fatalf("unexpected JSON log output: %s", out)
+	}
+}
+
+func TestNewNilWriterDiscards(t *testing.T) {
+	// A nil writer must not panic; output is discarded.
+	l := New(nil, LevelDebug)
+	l.Info("discarded")
+}
+
 func contains(s, substr string) bool {
 	for i := 0; i+len(substr) <= len(s); i++ {
 		if s[i:i+len(substr)] == substr {
