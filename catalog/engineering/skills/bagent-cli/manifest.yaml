@@ -1,0 +1,27 @@
+id: bagent-cli
+name: bagent-cli
+version: 0.1.0
+type: skill
+category: engineering
+description: >-
+  Use whenever the user mentions bagent, bgt, a personal catalog, or an agent
+  catalog, wants to load a skill from GitHub, remove a skill, sync agents,
+  doctor a project, or set up bagent in an existing project. Covers the full
+  bagent CLI lifecycle: install the CLI, configure and create a personal
+  catalog, read an existing project and decide what setup it needs, ask
+  clarifying questions (profiles, base skills, harness, strategy, exclusions),
+  find skills via find-skills or bagent search/browse, load resources from a
+  GitHub repo with bagent fetch, install them with init/add, keep them current
+  with update/sync, check health with doctor, and remove them with remove.
+tags:
+    - agents
+    - engineering
+    - skill
+    - bagent
+    - bgt
+    - cli
+    - catalog
+compatibility:
+    harnesses: []
+files:
+    - SKILL.md
