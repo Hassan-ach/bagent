@@ -128,6 +128,31 @@ func TestRemoveBlockedByDependent(t *testing.T) {
 	}
 }
 
+func TestSkillInstallGlobal(t *testing.T) {
+	project := t.TempDir()
+	dest := t.TempDir()
+	out, err := run(t, bagentBin, project, "skill", "install", "bagent-cli", "--dest", dest)
+	if err != nil {
+		t.Fatalf("skill install bagent-cli: %q, %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "bagent-cli", "SKILL.md")); err != nil {
+		t.Errorf("missing bagent-cli/SKILL.md: %v", err)
+	}
+	out, err = run(t, bagentBin, project, "skill", "install", "stacked-delivery", "--dest", dest)
+	if err != nil {
+		t.Fatalf("skill install stacked-delivery: %q, %v", out, err)
+	}
+	for _, rel := range []string{
+		"stacked-delivery/SKILL.md",
+		"stacked-delivery/references/delivery-rules.md",
+		"stacked-delivery/assets/subagent-brief.md",
+	} {
+		if _, err := os.Stat(filepath.Join(dest, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+}
+
 func TestAliasSharesVersion(t *testing.T) {
 	a, err := run(t, bagentBin, t.TempDir(), "--version")
 	if err != nil {

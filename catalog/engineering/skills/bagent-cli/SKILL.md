@@ -126,6 +126,21 @@ bagent list --json
 
 Mutating commands (`init`, `add`, `remove`, `update`, `sync`) preview by default; pass `--yes` to apply. With explicit IDs, `add`/`remove` print the preview instead of the TUI prompt. `list` (without the `--search` picker) and `doctor` are read-only. Use `--interactive` to force numbered prompts when stdin is not a TTY.
 
+## Install a skill globally (~/.agents/skills)
+
+Copy catalog skills to the global agent skills directory so every project can
+load them (OpenCode reads `~/.agents/skills`):
+
+```bash
+bagent skill install                      # installs bagent-cli
+bagent skill install stacked-delivery      # any catalog skill ID
+bagent skill install --dest /opt/skills    # override the destination
+bagent skill install --force              # overwrite files whose content differs
+```
+
+Re-running is idempotent; identical files are skipped. `--json` reports `id`,
+`dest`, `files`, and `changed` per skill.
+
 ## Keep current
 
 ```bash

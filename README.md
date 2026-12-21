@@ -119,6 +119,7 @@ Each harness writes only its own files: select several harnesses (`--harness cla
 | `fetch` | Clone a repo and pick resources to import into the catalog or project |
 | `seed` | Bulk-import external config trees into the catalog (maintainers) |
 | `validate` | Check one manifest, or the whole catalog and its profiles |
+| `skill install [id...]` | Copy catalog skills into the global `~/.agents/skills` dir (defaults to `bagent-cli`) |
 
 ## Output layout (typical project)
 

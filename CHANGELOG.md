@@ -4,6 +4,17 @@ All notable changes to bagent are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `bagent skill install [id...]` copies catalog skills into the global agent
+  skills directory (`~/.agents/skills` by default; `bagent-cli` when no ID is
+  given), with `--dest`, `--force` and `--json`.
+- Catalog entries for the `bagent-cli` and `stacked-delivery` skills.
+- `stacked-delivery` is now part of the default baseline, so facet-based and
+  interactive `init` include it in every project.
+
 ## [0.1.0] - 2026-12-13
 
 First public release.

@@ -36,6 +36,7 @@ mindmap
     seed
     validate
     config
+    skill
 ```
 
 ### Mutating commands (preview by default)
@@ -126,6 +127,25 @@ are skipped.
 
 Environment: `BAGENT_CONFIG`, `BAGENT_CATALOG`.
 
+## `skill install`
+
+Copies catalog skills into the global agent skills directory, `~/.agents/skills`
+by default (the OpenCode-compatible location), so every project can load them
+without a project install:
+
+```bash
+bagent skill install                    # installs bagent-cli
+bagent skill install stacked-delivery    # any catalog skill ID
+bagent skill install --dest /opt/skills --force
+```
+
+The destination is `<dest>/<id>/` with the skill's declared files kept in their
+relative layout (`SKILL.md`, `references/`, `assets/`, …). Existing files with
+different content are refused unless `--force` is passed; identical files are
+left untouched, so re-running is idempotent. `--json` reports `id`, `dest`,
+`files`, and `changed` per skill. The command reads the same resolved catalog as
+every other command, and the global directory is independent of `--dir`.
+
 ## `import` and `export`
 
 - `bagent import <path>...` reads third-party Markdown into the catalog.
@@ -186,6 +206,7 @@ description > tags > category); browse and list filter without ranking. See
 | `search` | Ranked matches with `score`; a filter-only search (`--type`/`--category`/`--tag`) lists matches with score `0` |
 | `fetch` | Findings only, unless `--yes` applies them; then the import report |
 | `doctor` | Array of issues (`kind`, `id`, `path`, `message`); exit status stays non-zero when issues exist |
+| `skill install` | Installed skill rows (`id`, `dest`, `files`, `changed`) |
 
 Other commands ignore `--json` and print their normal text output.
 
