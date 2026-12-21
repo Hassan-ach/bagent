@@ -147,3 +147,5 @@ AGENTS.md                      # Routing table for agents (from agentsmd adapter
 ## Contributing
 
 See [`docs/development.md`](docs/development.md) for `make test`, `make e2e`, and extension notes.
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/hassan-ach-bagent-gguxse?v=5e1bcbb624a02bff568f8405fb12c692)](https://m8ven.ai/mcp/hassan-ach-bagent-gguxse?s=readme)
