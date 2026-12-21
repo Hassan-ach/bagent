@@ -31,6 +31,8 @@ resources:
   - systematic-debugging
   - codebase-onboarding
   - safety-guard
+  # delivery workflows
+  - stacked-delivery
   # core agents and commands
   - debugging
   - build-error-resolver

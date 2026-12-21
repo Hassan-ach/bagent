@@ -1,0 +1,30 @@
+id: stacked-delivery
+name: stacked-delivery
+version: 0.1.0
+type: skill
+category: engineering
+description: >-
+  Deliver a large engineering task as a chain of small, independently
+  reviewable stacked PRs. Use whenever the user hands over a big multi-file job
+  (an audit or hardening report, a migration, a refactor, a feature spanning
+  many modules) or asks for reviewable/stacked/incremental PRs, even without
+  saying "stack". Orchestrates subagents to implement one task per PR,
+  validates and reviews every deliverable, and publishes the stack with
+  gh-stack.
+tags:
+    - agents
+    - engineering
+    - skill
+    - delivery
+    - stacked-prs
+    - orchestration
+    - subagents
+compatibility:
+    harnesses: []
+files:
+    - SKILL.md
+    - assets/pr-body.md
+    - assets/subagent-brief.md
+    - references/anti-patterns.md
+    - references/delivery-rules.md
+    - references/gh-stack.md
