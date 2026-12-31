@@ -32,6 +32,12 @@ All notable changes to bagent are documented here. The format follows
 
 - `init` asks for the harnesses first. In `init` and `fetch`, the left arrow
   returns to the previous step with its choices kept, and the right arrow goes on.
+- The dashboard lists the harnesses installed on the computer. The others are one
+  row away, with the way to get them. `init` lists the installed ones first and
+  preselects one of them instead of always OpenCode.
+- `bgt` is a link to `bagent` instead of a second binary, and local builds drop
+  debug data, so an install takes a third of the space it did from source.
+- The catalog loads in parallel, about twice as fast.
 
 ### Fixed
 

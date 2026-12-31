@@ -10,8 +10,11 @@ Guide for building, testing, and extending bagent locally.
 ## Build
 
 ```bash
-make build    # bin/bagent, bin/bgt
+make build    # bin/bagent, and bin/bgt as a link to it
 ```
+
+The build drops debug data (`-s -w -trimpath`, no cgo), like the releases. Keep it for a
+debugger with `make build LDFLAGS=`.
 
 Direct:
 
@@ -20,7 +23,7 @@ go build -o bin/bagent ./cmd/bagent
 go build -o bin/bgt ./cmd/bgt
 ```
 
-`make alias-check` verifies both binaries report the same `--version`.
+`make alias-check` verifies both names report the same `--version`.
 
 ## Install
 
@@ -132,8 +135,8 @@ holds the development default; release builds inject the tag through
    git push origin v0.1.0
    ```
 
-3. `.github/workflows/release.yml` builds `bagent` and `bgt` archives for Linux,
-   macOS and Windows, publishes `checksums.txt`, and creates the GitHub release
+3. `.github/workflows/release.yml` builds one archive per system for Linux, macOS
+   and Windows (`bgt` is a link inside, a copy on Windows), publishes `checksums.txt`, and creates the GitHub release
    with generated notes.
 
 

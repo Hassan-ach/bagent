@@ -158,7 +158,7 @@ removing one deletes its local manifests.
 
 ## Extension points
 
-1. **New harness** — Implement `domain.Adapter` (and optionally `BatchAdapter`), register in `bootstrap.Adapters()`, teach `internal/automation` render if MCP/hooks differ.
+1. **New harness** — Implement `domain.Adapter` (and optionally `BatchAdapter`), register in `bootstrap.Adapters()`, teach `internal/automation` render if MCP/hooks differ. Add its program to `internal/detect/tools.go` so the dashboard can tell whether it is installed.
 2. **New catalog source** — Implement `domain.Catalog` or extend `config` resolution for remote kinds.
 3. **New resource type** — Extend `domain.ResourceType`, validation schema, installer paths (`Type.Plural()`), and relevant adapters.
 

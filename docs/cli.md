@@ -245,7 +245,8 @@ Other commands ignore `--json` and print their normal text output.
 
 ## Binaries
 
-`cmd/bagent` and `cmd/bgt` are identical except name; both call `cli.Run` with `bootstrap.Adapters()`.
+`bgt` is a link to `bagent` (a copy on Windows). `cmd/bagent` and `cmd/bgt` build the same
+program through `cli.Main`; error messages use the name it was started with.
 
 ## Related reading
 

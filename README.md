@@ -46,7 +46,7 @@ From source:
 ```bash
 git clone https://github.com/Hassan-ach/bagent
 cd bagent
-make build          # produces bin/bagent and bin/bgt
+make build          # produces bin/bagent and the bgt link
 make install        # installs bagent and bgt to ~/.local/bin
 # or: ./scripts/install.sh, which also builds from this checkout
 ```
@@ -89,7 +89,7 @@ coloured lane is a harness.
 
 | Screen | What it does |
 |---|---|
-| **1 Harness** | Choose the harnesses first. Nothing is chosen for you, and Compose, Catalog and Plan open once you pick one. |
+| **1 Harness** | Choose the harnesses first. The ones installed on your computer are listed; the last row shows the others and how to get them. Nothing is chosen for you, and Compose, Catalog and Plan open once you pick one. |
 | **2 Compose** | Choose languages, strategies and the baseline. On first run, detected languages are preselected. |
 | **3 Catalog** | Search every resource, see its description and where each harness would put it, and mark it for install. |
 | **4 Plan** | Review the resolved changes, dependencies included, then press enter to write them. |
