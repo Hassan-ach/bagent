@@ -71,17 +71,19 @@ coloured lane is a harness.
 
 | Key | Action |
 |---|---|
-| arrows | move; on Home, point at a screen |
+| `up`, `down` | move; on Home, point at a screen |
+| `left` | go back to the previous screen |
 | `enter` | open the selected screen; go from Compose to Plan; write from Plan and Doctor |
-| `esc` | go back to the previous screen (in Catalog, clears the search first) |
+| `esc` | same as `left`, but clears the search first in Catalog |
 | `tab` | point at another screen from anywhere, then `enter` to open it or `esc` to stay |
 | `1` to `4` | point at a screen directly, except in Catalog where digits are searched |
 | `space` | toggle a choice in Compose |
+| `n`, `p` | next or previous resource in Compose |
 | `x`, `u` | drop the highlighted resource, undo |
 | `page up`, `page down` | scroll faster |
 | `q`, `ctrl-c` | quit without writing (`q` is a search letter in Catalog) |
 
-Only `enter` changes screen. After a write or a sync, the result is shown and
+Only `enter` opens a screen, and `left` always takes you back. After a write or a sync, the result is shown and
 `enter` brings you back to the dashboard.
 
 In an existing project the dashboard only adds: `[=]` marks what is already

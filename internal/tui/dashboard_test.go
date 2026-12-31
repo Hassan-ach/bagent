@@ -80,7 +80,7 @@ func TestDashboardQuitNeverApplies(t *testing.T) {
 
 func TestDashboardComposeDropAndUndo(t *testing.T) {
 	d := NewDashboard(testData())
-	press(d, "1", "confirm", "right", "x") // alpha, beta, gamma: drops beta
+	press(d, "1", "confirm", "n", "x") // alpha, beta, gamma: drops beta
 	if got := d.NewIDs(); !reflect.DeepEqual(got, []string{"gamma", "alpha"}) {
 		t.Fatalf("after drop: %v", got)
 	}
@@ -96,7 +96,7 @@ func TestDashboardComposeDropAndUndo(t *testing.T) {
 	if len(d.NewIDs()) != 0 || !strings.Contains(text(d, 80, 24), "0 resources") {
 		t.Fatalf("empty set: %v", d.NewIDs())
 	}
-	press(d, "left", "x", "confirm", "confirm")
+	press(d, "p", "x", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "Pick at least one resource") {
 		t.Fatal("an empty first-run plan must not apply")
 	}
@@ -113,7 +113,7 @@ func TestDashboardShowsHarnessGaps(t *testing.T) {
 			}
 		}
 	}
-	press(d, "right")
+	press(d, "n")
 	if !strings.Contains(text(d, 120, 40), "no agent form, not rendered") {
 		t.Error("unsupported type must be named")
 	}
@@ -173,7 +173,7 @@ func TestDashboardCatalog(t *testing.T) {
 	if d.query != "" || d.screen != screenCatalog || len(d.found) != 4 {
 		t.Fatal("first esc clears the query")
 	}
-	press(d, "down", "pagedown", "up", "left")
+	press(d, "down", "pagedown", "up")
 	if strings.Contains(strings.Join(d.View(Theme{Color: true}, 120, 40), ""), "\x1b[31m") {
 		t.Fatal("escape sequences from the catalog must be stripped")
 	}
@@ -290,6 +290,27 @@ func TestDashboardOnlyEnterOpensScreens(t *testing.T) {
 	press(d, "2", "confirm")
 	if d.screen != screenCatalog {
 		t.Fatalf("screen %d", d.screen)
+	}
+}
+
+func TestDashboardLeftGoesBackFromEveryScreen(t *testing.T) {
+	for _, key := range []string{"1", "2", "3", "4"} {
+		d := NewDashboard(testData())
+		press(d, key, "confirm", "left")
+		if d.screen != screenHome {
+			t.Errorf("left on screen %s stayed on %d", key, d.screen)
+		}
+	}
+	d := NewDashboard(testData())
+	press(d, "confirm", "n")
+	focus := d.focusID
+	press(d, "confirm", "left")
+	if d.screen != screenCompose || d.focusID != focus {
+		t.Fatalf("left from plan: screen %d, focus %q, want %q", d.screen, d.focusID, focus)
+	}
+	press(d, "2", "confirm", "a", "left")
+	if d.screen != screenCompose {
+		t.Fatalf("left while searching went to %d", d.screen)
 	}
 }
 

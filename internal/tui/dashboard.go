@@ -315,7 +315,8 @@ func (d *Dashboard) back() {
 }
 
 // HandleKey updates the state and reports whether the dashboard is done.
-// Arrows, tab and digits only point at a screen; enter is what opens it.
+// Tab and digits only point at a screen and enter opens it. Left and esc go
+// back to the previous screen.
 func (d *Dashboard) HandleKey(key string) bool {
 	if key == "quit" {
 		return true
@@ -333,7 +334,7 @@ func (d *Dashboard) HandleKey(key string) bool {
 		d.query = ""
 		d.refind()
 		return false
-	case key == "esc" || (key == "backspace" && !typing):
+	case key == "esc" || key == "left" || (key == "backspace" && !typing):
 		d.back()
 		return false
 	case key == "tab" || key == "backtab":
@@ -424,12 +425,12 @@ func (d *Dashboard) composeKey(key string) {
 		if len(d.choices) > 0 && !d.choices[d.cursor].locked {
 			d.choices[d.cursor].on = !d.choices[d.cursor].on
 		}
-	case "left", "right":
+	case "n", "p":
 		if len(all) == 0 {
 			return
 		}
 		step := 1
-		if key == "left" {
+		if key == "p" {
 			step = len(all) - 1
 		}
 		d.focusID = all[(at+step)%len(all)]

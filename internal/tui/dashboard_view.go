@@ -179,7 +179,7 @@ func (d *Dashboard) viewCompose(t Theme, width, height int) ([]string, [][2]stri
 		}
 		out = append(out, strings.TrimRight(pad(l, listWidth+3)+r, " "))
 	}
-	return out, [][2]string{{"space", "toggle"}, {"left/right", "resource"}, {"enter", "plan"}, {"esc", "back"}, {"tab", "screens"}, {"x", "drop"}, {"u", "undo"}}
+	return out, [][2]string{{"space", "toggle"}, {"n/p", "resource"}, {"enter", "plan"}, {"left", "back"}, {"tab", "screens"}, {"x", "drop"}, {"u", "undo"}}
 }
 
 func (d *Dashboard) choiceList(t Theme, height int) []string {
@@ -442,7 +442,7 @@ func (d *Dashboard) viewCatalog(t Theme, width, height int) ([]string, [][2]stri
 		t.fg(colAccent, "/ ") + t.bold(colText, strings.TrimLeft(d.query, " ")) + t.fg(colAccent, caret),
 		"",
 	}
-	keys := [][2]string{{"type", "search"}, {"up/down", "move"}, {"enter", "mark"}, {"esc", "clear or back"}, {"tab", "screens"}}
+	keys := [][2]string{{"type", "search"}, {"up/down", "move"}, {"enter", "mark"}, {"left", "back"}, {"esc", "clear"}, {"tab", "screens"}}
 	if len(d.found) == 0 {
 		return append(out, t.fg(colMuted, "No match. Try fewer words.")), keys
 	}
@@ -520,7 +520,7 @@ func (d *Dashboard) detail(t Theme, r Resource, width int) []string {
 }
 
 func (d *Dashboard) viewPlan(t Theme, width, height int) ([]string, [][2]string) {
-	keys := [][2]string{{"esc", "back"}, {"up/down", "scroll"}, {"tab", "screens"}}
+	keys := [][2]string{{"left", "back"}, {"up/down", "scroll"}, {"tab", "screens"}}
 	reason := d.blocked()
 	if reason != "" {
 		out := []string{t.bold(colText, "Nothing to write")}
@@ -570,7 +570,7 @@ func (d *Dashboard) viewPlan(t Theme, width, height int) ([]string, [][2]string)
 }
 
 func (d *Dashboard) viewDoctor(t Theme, width, height int) ([]string, [][2]string) {
-	keys := [][2]string{{"esc", "back"}, {"r", "check again"}, {"tab", "screens"}}
+	keys := [][2]string{{"left", "back"}, {"r", "check again"}, {"tab", "screens"}}
 	switch {
 	case !d.data.Initialized:
 		return []string{t.bold(colText, "This project is not set up yet"), t.fg(colMuted, "Open Compose to choose resources and harnesses.")}, keys
