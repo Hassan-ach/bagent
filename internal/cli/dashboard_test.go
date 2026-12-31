@@ -181,3 +181,34 @@ func TestDashboardDataEmptyCatalog(t *testing.T) {
 		t.Fatalf("note = %q, %v", data.Note, err)
 	}
 }
+
+func TestDashboardCreatesProfile(t *testing.T) {
+	dir, open := dashboardFixture(t)
+	cmd, a, buf := open()
+	first := tui.NewProfile{ID: "core", Name: "Core", Resources: []string{"git-rules"}}
+	second := tui.NewProfile{ID: "go", Name: "Go", Extends: []string{"core"}, Resources: []string{"golang-patterns"}}
+	for _, p := range []tui.NewProfile{first, second} {
+		if err := applyDashboard(cmd, a, tui.Result{Action: tui.ActionProfile, Profile: p}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !strings.Contains(buf.String(), "init --profile go") {
+		t.Fatalf("output %q", buf)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".agents")); !os.IsNotExist(err) {
+		t.Fatal("creating a profile must not touch the project")
+	}
+	data, err := dashboardData(cmd, a)
+	if err != nil || data.ProfilesErr != nil || len(data.Profiles) != 2 || len(data.Profiles[1].IDs) != 2 {
+		t.Fatalf("profiles = %+v, %v, %v", data.Profiles, data.ProfilesErr, err)
+	}
+	if err := applyDashboard(cmd, a, tui.Result{Action: tui.ActionProfile, Profile: first}); err == nil {
+		t.Fatal("an existing profile must not be replaced")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "catalog", "profiles", "bad.yaml"), []byte("nope: 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if data, err = dashboardData(cmd, a); err != nil || data.ProfilesErr == nil {
+		t.Fatalf("a broken profile must not block the dashboard: %v, %v", err, data.ProfilesErr)
+	}
+}

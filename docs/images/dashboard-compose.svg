@@ -8,12 +8,13 @@
 <rect x="83.2" y="16" width="8.4" height="18" fill="#875fd7"/>
 <text x="100.0" y="29.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">bagent</text>
 <text x="167.2" y="29.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">demo</text>
-<text x="595.6" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">1 Harness</text>
-<rect x="679.6" y="16" width="92.4" height="18" fill="#d7afff"/>
-<text x="688.0" y="29.5" fill="#121212" font-weight="700" textLength="75.6" xml:space="preserve">2 Compose</text>
-<text x="780.4" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">3 Catalog</text>
-<text x="872.8" y="29.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">4 Plan</text>
-<text x="940.0" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<text x="494.8" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">1 Harness</text>
+<rect x="578.8" y="16" width="92.4" height="18" fill="#d7afff"/>
+<text x="587.2" y="29.5" fill="#121212" font-weight="700" textLength="75.6" xml:space="preserve">2 Compose</text>
+<text x="679.6" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">3 Catalog</text>
+<text x="772.0" y="29.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">4 Plan</text>
+<text x="839.2" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<text x="923.2" y="29.5" fill="#9e9e9e" textLength="84.0" xml:space="preserve">6 Profiles</text>
 <rect x="24.4" y="41.5" width="655.2" height="3" fill="#d7afff"/>
 <rect x="679.6" y="41.5" width="336.0" height="3" fill="#3a3a3a"/>
 <text x="24.4" y="65.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">Languages</text>

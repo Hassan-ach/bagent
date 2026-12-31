@@ -476,3 +476,35 @@ func containsString(list []string, want string) bool {
 	}
 	return false
 }
+
+func TestCreate(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "profiles")
+	base := map[string]Profile{"core": {ID: "core", Resources: []string{"a"}}}
+	p := Profile{ID: "mine", Name: "Mine: #1", Description: "x", Extends: []string{"core"}, Resources: []string{"b"}}
+	path, err := Create(dir, p, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir)
+	if err != nil || got["mine"].Name != p.Name || len(got["mine"].Extends) != 1 {
+		t.Fatalf("%+v, %v", got, err)
+	}
+	before, _ := os.ReadFile(path)
+	bad := []Profile{
+		p, // the file exists
+		{ID: "core", Resources: []string{"b"}},
+		{ID: "../evil", Resources: []string{"b"}},
+		{ID: "empty"},
+		{ID: "orphan", Extends: []string{"nope"}},
+	}
+	for _, b := range bad {
+		if _, err := Create(dir, b, base); err == nil {
+			t.Errorf("%q must be refused", b.ID)
+		}
+	}
+	after, _ := os.ReadFile(path)
+	entries, _ := os.ReadDir(dir)
+	if string(before) != string(after) || len(entries) != 1 {
+		t.Fatal("a refused profile must leave the directory alone")
+	}
+}

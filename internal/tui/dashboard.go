@@ -54,7 +54,11 @@ type Data struct {
 	Languages  []Facet
 	Strategies []Facet
 	Baseline   []string
-	Harnesses  []Harness
+	Profiles   []Profile
+	// ProfilesErr disables profile creation: IDs could not be checked.
+	ProfilesErr error
+	ProfilesDir string
+	Harnesses   []Harness
 	// Suggested is the harness under the cursor on first run. Nothing is
 	// selected for the user.
 	Suggested string
@@ -70,6 +74,7 @@ const (
 	ActionQuit Action = iota
 	ActionApply
 	ActionSync
+	ActionProfile
 )
 
 type Result struct {
@@ -78,6 +83,7 @@ type Result struct {
 	Languages  []string
 	Strategies []string
 	Harnesses  []string
+	Profile    NewProfile
 }
 
 type screen int
@@ -89,6 +95,7 @@ const (
 	screenCatalog
 	screenPlan
 	screenDoctor
+	screenProfiles
 	screenCount
 )
 
@@ -108,6 +115,17 @@ const (
 )
 
 var typeOrder = []string{"skill", "agent", "command", "rule", "workflow", "automation"}
+
+// finder is a searchable list of catalog resources with marks.
+type finder struct {
+	query  string
+	found  []string
+	row    int
+	marked map[string]bool
+	// locked resources are already there; states names locked, marked, other.
+	locked func(id string) bool
+	states [3]string
+}
 
 // Dashboard is the pure state behind the full-screen interface: keys go in
 // through HandleKey, a frame comes out of View.
@@ -131,20 +149,23 @@ type Dashboard struct {
 	harness int
 	focusID string
 	dropped []string
-	marked  map[string]bool
-	query   string
-	found   []string
-	row     int
 	plan    []PlanLine
 	planErr error
 	scroll  int
 	issues  []Problem
 	issErr  error
 	page    int
+	finder  // the Catalog screen
+	draft   profileDraft
 }
 
 func NewDashboard(data Data) *Dashboard {
-	d := &Dashboard{data: data, byID: map[string]Resource{}, marked: map[string]bool{}, page: 10, wanted: screenCompose}
+	d := &Dashboard{data: data, byID: map[string]Resource{}, page: 10, wanted: screenCompose}
+	d.finder = finder{
+		marked: map[string]bool{},
+		locked: func(id string) bool { return d.byID[id].Installed },
+		states: [3]string{"installed", "marked", "not installed"},
+	}
 	for i, r := range data.Resources {
 		r.Description = clean(r.Description)
 		r.Category = clean(r.Category)
@@ -171,7 +192,8 @@ func NewDashboard(data Data) *Dashboard {
 	if len(data.Baseline) > 0 {
 		d.choices = append(d.choices, choice{group: groupBaseline, name: "baseline", ids: data.Baseline, on: !data.Initialized})
 	}
-	d.refind()
+	d.refind(&d.finder)
+	d.resetDraft()
 	return d
 }
 
@@ -275,16 +297,16 @@ func (d *Dashboard) blocked() string {
 	return ""
 }
 
-func (d *Dashboard) refind() {
-	d.row = 0
-	if strings.TrimSpace(d.query) != "" && d.data.Search != nil {
-		d.found = d.data.Search(d.query)
+func (d *Dashboard) refind(f *finder) {
+	f.row = 0
+	if strings.TrimSpace(f.query) != "" && d.data.Search != nil {
+		f.found = d.data.Search(f.query)
 		return
 	}
-	d.found = d.found[:0:0]
+	f.found = f.found[:0:0]
 	for _, r := range d.data.Resources {
-		if search.Match(d.query, r.ID, r.Type, r.Category, r.Description) {
-			d.found = append(d.found, r.ID)
+		if search.Match(f.query, r.ID, r.Type, r.Category, r.Description) {
+			f.found = append(f.found, r.ID)
 		}
 	}
 }
@@ -350,20 +372,23 @@ func (d *Dashboard) HandleKey(key string) bool {
 		d.chooseKey(key)
 		return false
 	}
-	typing := d.screen == screenCatalog
+	typing := d.typing()
 	switch {
-	case key == "esc" && typing && d.query != "":
-		d.query = ""
-		d.refind()
+	case key == "esc" && d.activeFinder() != nil && d.activeFinder().query != "":
+		d.activeFinder().query = ""
+		d.refind(d.activeFinder())
 		return false
 	case key == "esc" || key == "left" || (key == "backspace" && !typing):
+		if d.screen == screenProfiles && d.profileBack() {
+			return false
+		}
 		d.back()
 		return false
 	case key == "tab" || key == "backtab":
 		d.choosing, d.target = true, d.screen
 		d.chooseKey(key)
 		return false
-	case !typing && key >= "1" && key <= "5" && len(key) == 1:
+	case !typing && key >= "1" && key <= "6" && len(key) == 1:
 		d.choosing, d.target = true, screen(key[0]-'0')
 		return false
 	case !typing && key == "q":
@@ -375,7 +400,9 @@ func (d *Dashboard) HandleKey(key string) bool {
 	case screenCompose:
 		d.composeKey(key)
 	case screenCatalog:
-		d.catalogKey(key)
+		d.finderKey(&d.finder, key)
+	case screenProfiles:
+		return d.profileKey(key)
 	case screenPlan:
 		if key == "confirm" {
 			if d.blocked() != "" {
@@ -404,6 +431,22 @@ func (d *Dashboard) HandleKey(key string) bool {
 		}
 	}
 	return false
+}
+
+// activeFinder is the search list under the keyboard, if any.
+func (d *Dashboard) activeFinder() *finder {
+	switch {
+	case d.screen == screenCatalog:
+		return &d.finder
+	case d.screen == screenProfiles && d.draft.step == profileResources:
+		return &d.draft.pick
+	}
+	return nil
+}
+
+// typing reports whether letters and digits are text here.
+func (d *Dashboard) typing() bool {
+	return d.activeFinder() != nil || d.screen == screenProfiles && d.draft.step == profileName
 }
 
 func (d *Dashboard) homeKey(key string) bool {
@@ -435,7 +478,7 @@ func point(at screen, key string) screen {
 		return at%n + 1
 	case "left", "up", "backtab", "k", "h":
 		return (at+n-2)%n + 1
-	case "1", "2", "3", "4", "5":
+	case "1", "2", "3", "4", "5", "6":
 		return screen(key[0] - '0')
 	}
 	return at
@@ -501,41 +544,41 @@ func (d *Dashboard) composeKey(key string) {
 	}
 }
 
-func (d *Dashboard) catalogKey(key string) {
+func (d *Dashboard) finderKey(f *finder, key string) {
 	switch key {
 	case "confirm":
-		if len(d.found) == 0 {
+		if len(f.found) == 0 {
 			return
 		}
-		id := d.found[d.row]
-		if d.byID[id].Installed {
+		id := f.found[f.row]
+		if f.locked(id) {
 			return
 		}
-		if d.marked[id] {
-			delete(d.marked, id)
+		if f.marked[id] {
+			delete(f.marked, id)
 			return
 		}
-		d.marked[id] = true
+		f.marked[id] = true
 		for i, dropped := range d.dropped {
-			if dropped == id {
+			if f == &d.finder && dropped == id {
 				d.dropped = append(d.dropped[:i:i], d.dropped[i+1:]...)
 				break
 			}
 		}
 	case "backspace":
-		if r := []rune(d.query); len(r) > 0 {
-			d.query = string(r[:len(r)-1])
-			d.refind()
+		if r := []rune(f.query); len(r) > 0 {
+			f.query = string(r[:len(r)-1])
+			d.refind(f)
 		}
 	case "toggle":
-		d.query += " "
-		d.refind()
+		f.query += " "
+		d.refind(f)
 	case "left", "right", "":
 	case "up", "down", "pageup", "pagedown", "home", "end":
-		d.row = move(d.row, key, len(d.found), d.page)
+		f.row = move(f.row, key, len(f.found), d.page)
 	default:
-		d.query += clean(key)
-		d.refind()
+		f.query += clean(key)
+		d.refind(f)
 	}
 }
 

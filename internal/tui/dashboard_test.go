@@ -27,6 +27,11 @@ func testData() Data {
 			{Name: "cursor", Support: map[string]Support{"skill": SupportDegraded, "rule": SupportNative}},
 		},
 		Suggested: "opencode",
+		Profiles: []Profile{
+			{ID: "core", Name: "Core", IDs: []string{"alpha", "gamma"}},
+			{ID: "team", Name: "Team", Description: "For the team", Extends: []string{"core"}, IDs: []string{"alpha", "beta", "gamma"}},
+		},
+		ProfilesDir: "catalog/profiles",
 		Plan: func(ids []string) ([]PlanLine, error) {
 			var out []PlanLine
 			for _, id := range ids {
@@ -290,8 +295,8 @@ func TestDashboardOnlyEnterOpensScreens(t *testing.T) {
 	if d.screen != screenDoctor {
 		t.Fatalf("enter opened %d", d.screen)
 	}
-	press(d, "tab") // wraps to Harness
-	if d.screen != screenDoctor || !d.choosing || d.target != screenHarness || !strings.Contains(text(d, 80, 24), "choose a screen") {
+	press(d, "tab")
+	if d.screen != screenDoctor || !d.choosing || d.target != screenProfiles || !strings.Contains(text(d, 80, 24), "choose a screen") {
 		t.Fatalf("tab must only point: %+v", d.target)
 	}
 	press(d, "right", "esc")

@@ -12,7 +12,7 @@ const (
 )
 
 var (
-	screenNames   = [screenCount]string{"Home", "Harness", "Compose", "Catalog", "Plan", "Doctor"}
+	screenNames   = [screenCount]string{"Home", "Harness", "Compose", "Catalog", "Plan", "Doctor", "Profiles"}
 	harnessColors = []int{221, 209, 115, 111, 212}
 	harnessShades = []int{178, 173, 72, 68, 175}
 )
@@ -35,11 +35,13 @@ func (d *Dashboard) View(t Theme, width, height int) []string {
 	case screenCompose:
 		body, keys = d.viewCompose(t, inner, bodyHeight)
 	case screenCatalog:
-		body, keys = d.viewCatalog(t, inner, bodyHeight)
+		body, keys = d.viewFinder(t, &d.finder, inner, bodyHeight)
 	case screenPlan:
 		body, keys = d.viewPlan(t, inner, bodyHeight)
 	case screenDoctor:
 		body, keys = d.viewDoctor(t, inner, bodyHeight)
+	case screenProfiles:
+		body, keys = d.viewProfiles(t, inner, bodyHeight)
 	}
 	if d.choosing {
 		keys = [][2]string{{"left/right", "choose a screen"}, {"enter", "open it"}, {"esc", "stay here"}}
@@ -69,12 +71,13 @@ func (d *Dashboard) header(t Theme, width int) string {
 	var tabs strings.Builder
 	for s := screenHarness; s < screenCount; s++ {
 		label := fmt.Sprintf(" %d %s ", s, screenNames[s])
-		if width < 78 {
-			label = fmt.Sprintf(" %d ", s)
-		}
 		active := d.screen
 		if d.choosing {
 			active = d.target
+		}
+		// Narrow terminals only have room for the name of the active one.
+		if width < 92 && s != active {
+			label = fmt.Sprintf(" %d ", s)
 		}
 		switch {
 		case s != active && d.needsHarness(s):
@@ -96,6 +99,9 @@ func (d *Dashboard) header(t Theme, width int) string {
 // progress shows how far the setup is: harness, resources, plan.
 func (d *Dashboard) progress(t Theme, width int) string {
 	step := map[screen]int{screenHarness: 1, screenCompose: 2, screenPlan: 3}[d.screen]
+	if d.screen == screenProfiles {
+		step = d.draft.step
+	}
 	if step == 0 || !t.Color {
 		return ""
 	}
@@ -149,7 +155,10 @@ func (d *Dashboard) viewHome(t Theme, width, height int) ([]string, [][2]string)
 	if n := len(d.NewIDs()); n > 0 {
 		pending = fmt.Sprintf("%d ready to add", n)
 	}
-	out = append(out, "", center(t.fg(colText, "Universal Agent Toolkit")), "")
+	out = append(out, "", center(t.fg(colText, "Universal Agent Toolkit")))
+	if height >= 16 {
+		out = append(out, "")
+	}
 	chosen := strings.Join(d.on(groupHarnesses, false), ", ")
 	if chosen == "" {
 		chosen = "Start here"
@@ -160,6 +169,7 @@ func (d *Dashboard) viewHome(t Theme, width, height int) ([]string, [][2]string)
 		{"Browse the catalog", fmt.Sprintf("%d resources", len(d.data.Resources))},
 		{"Review the plan", pending},
 		{"Check for drift", "Compare files with the lockfile"},
+		{"Create a profile", plural(len(d.data.Profiles), "profile") + " to build on"},
 	}
 	for i, m := range menu {
 		locked := d.needsHarness(screen(i + 1))
@@ -534,23 +544,23 @@ func paintHeads(b *strings.Builder, set map[string][]string, width int) {
 	}
 }
 
-func (d *Dashboard) viewCatalog(t Theme, width, height int) ([]string, [][2]string) {
+func (d *Dashboard) viewFinder(t Theme, f *finder, width, height int) ([]string, [][2]string) {
 	caret := "█"
 	if !t.Color {
 		caret = "_"
 	}
 	marks := ""
-	if n := len(d.marked); n > 0 {
+	if n := len(f.marked); n > 0 {
 		marks = fmt.Sprintf("%d marked", n)
 	}
-	count := fmt.Sprintf("%d of %d resources", len(d.found), len(d.data.Resources))
+	count := fmt.Sprintf("%d of %d resources", len(f.found), len(d.data.Resources))
 	out := []string{
 		spread(t.bold(colText, count), t.bold(colAccent, marks), width),
-		t.fg(colAccent, "/ ") + t.bold(colText, strings.TrimLeft(d.query, " ")) + t.fg(colAccent, caret),
+		t.fg(colAccent, "/ ") + t.bold(colText, strings.TrimLeft(f.query, " ")) + t.fg(colAccent, caret),
 		"",
 	}
 	keys := [][2]string{{"type", "search"}, {"up/down", "move"}, {"enter", "mark"}, {"left", "back"}, {"esc", "clear"}, {"tab", "screens"}}
-	if len(d.found) == 0 {
+	if len(f.found) == 0 {
 		return append(out, t.fg(colMuted, "No match. Try fewer words.")), keys
 	}
 	rows := height - len(out)
@@ -560,18 +570,18 @@ func (d *Dashboard) viewCatalog(t Theme, width, height int) ([]string, [][2]stri
 		left = width * 11 / 20
 	}
 	var list []string
-	start := clamp(d.row-rows/2, 0, max(0, len(d.found)-rows))
-	for i := start; i < min(len(d.found), start+rows); i++ {
-		r := d.byID[d.found[i]]
+	start := clamp(f.row-rows/2, 0, max(0, len(f.found)-rows))
+	for i := start; i < min(len(f.found), start+rows); i++ {
+		r := d.byID[f.found[i]]
 		mark := " "
-		if r.Installed {
+		if f.locked(r.ID) {
 			mark = "="
-		} else if d.marked[r.ID] {
+		} else if f.marked[r.ID] {
 			mark = "+"
 		}
 		idWidth := max(16, left-7-11-20-len(d.data.Harnesses))
 		plain := fmt.Sprintf(" %s %s %s %s ", mark, fit(clean(r.ID), idWidth), fit(r.Type, 10), fit(r.Category, 18))
-		if i == d.row {
+		if i == f.row {
 			plain = t.focus(plain)
 		} else {
 			cut := len([]rune(" x ")) + idWidth
@@ -587,7 +597,7 @@ func (d *Dashboard) viewCatalog(t Theme, width, height int) ([]string, [][2]stri
 	if width < 100 {
 		return append(out, list...), keys
 	}
-	detail := d.detail(t, d.byID[d.found[d.row]], width-left-3)
+	detail := d.detail(t, f, d.byID[f.found[f.row]], width-left-3)
 	for i := 0; i < max(len(list), len(detail)); i++ {
 		l, r := "", ""
 		if i < len(list) {
@@ -601,12 +611,12 @@ func (d *Dashboard) viewCatalog(t Theme, width, height int) ([]string, [][2]stri
 	return out, keys
 }
 
-func (d *Dashboard) detail(t Theme, r Resource, width int) []string {
-	state := "not installed"
-	if r.Installed {
-		state = "installed"
-	} else if d.marked[r.ID] {
-		state = "marked"
+func (d *Dashboard) detail(t Theme, f *finder, r Resource, width int) []string {
+	state := f.states[2]
+	if f.locked(r.ID) {
+		state = f.states[0]
+	} else if f.marked[r.ID] {
+		state = f.states[1]
 	}
 	out := []string{
 		t.bold(colText, strings.TrimRight(fit(clean(r.ID), width), " ")),

@@ -71,16 +71,17 @@ coloured lane is a harness.
 | **3 Catalog** | Search every resource, see its description and where each harness would put it, and mark it for install. |
 | **4 Plan** | Review the resolved changes, dependencies included, then press enter to write them. |
 | **5 Doctor** | List managed files that are missing or edited, then run `sync`. |
+| **6 Profiles** | Create a profile: choose the profiles it builds on, add resources from the catalog, name it. |
 
 | Key | Action |
 |---|---|
 | `up`, `down` | move; on Home, point at a screen |
 | `left` | go back to the previous step |
-| `right` | go on to the next step (Harness, Compose, Plan); never writes |
-| `enter` | open the selected screen or the next step; write from Plan and Doctor |
+| `right` | go on to the next step (Harness, Compose, Plan, and inside Profiles); never writes |
+| `enter` | open the selected screen or the next step; write from Plan, Doctor and the last step of Profiles |
 | `esc` | same as `left`, but clears the search first in Catalog |
 | `tab` | point at another screen from anywhere, then `enter` to open it or `esc` to stay |
-| `1` to `5` | point at a screen directly, except in Catalog where digits are searched |
+| `1` to `6` | point at a screen directly, except where you type text |
 | `space` | toggle a choice in Harness and Compose |
 | `n`, `p` | next or previous resource in Compose |
 | `x`, `u` | drop the highlighted resource, undo |
@@ -92,6 +93,21 @@ the result is shown and `enter` brings you back to the dashboard.
 
 Short transitions show where you are going and what changed. They never delay a key.
 Set `BAGENT_NO_MOTION=1` to turn them off; `NO_COLOR` turns them off too.
+
+### Create a profile
+
+![Profiles screen: profiles on the left, the selected profile and its resources on the right](docs/images/dashboard-profiles.svg)
+
+1. Open **6 Profiles**. Choose *New profile*, or open an existing one to use it as the base.
+2. Tick the profiles to build on with `space`. This is optional, and you can pick several.
+3. Search the catalog and press `enter` on each resource to add. `=` marks what a base
+   already brings.
+4. Type a name and an optional description, then press `enter` to create it.
+
+The file goes to `<catalog>/profiles/<id>.yaml` (or `--profiles-dir`), not to your
+project, and never replaces an existing profile. Bases are stored as `extends`, so
+later changes to a base reach your profile too. Install it with
+`bagent init --profile <id>`.
 
 In an existing project the dashboard only adds: `[=]` marks what is already
 applied. Use `bagent remove` to take resources out. Conflicts follow
@@ -176,7 +192,7 @@ Each harness writes only its own files: select several harnesses (`--harness cla
 | `update` | Apply newer catalog versions to the lockfile |
 | `sync` | Reconcile disk with config after clone or manual edits |
 | `doctor` | Missing resources, changed managed files, missing adapters |
-| `profile list\|show\|compose` | Predefined bundles under `profiles/`; add `--full` on `init`/`compose` for a profile's extras |
+| `profile list\|show\|compose` | Bundles under `profiles/` (create one from the dashboard); add `--full` on `init`/`compose` for a profile's extras |
 | `import` / `export` | Bring in third-party resources or dump project state |
 | `fetch` | Clone a repo and pick resources to import into the catalog or project |
 | `seed` | Bulk-import external config trees into the catalog (maintainers) |

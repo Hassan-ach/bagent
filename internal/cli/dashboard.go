@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
 	"github.com/Hassan-ach/bagent/internal/app"
@@ -14,6 +15,7 @@ import (
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/logging"
 	"github.com/Hassan-ach/bagent/internal/manifest"
+	"github.com/Hassan-ach/bagent/internal/profile"
 	"github.com/Hassan-ach/bagent/internal/setup"
 	"github.com/Hassan-ach/bagent/internal/tui"
 	"github.com/spf13/cobra"
@@ -121,6 +123,7 @@ func dashboardData(cmd *cobra.Command, a *app.App) (tui.Data, error) {
 		h.Configured = data.Initialized && containsString(cfg.Harnesses, name)
 		data.Harnesses = append(data.Harnesses, h)
 	}
+	dashboardProfiles(cmd, a, &data)
 	data.Suggested = defaultHarness(a)
 
 	data.Search = func(q string) []string {
@@ -160,6 +163,49 @@ func dashboardData(cmd *cobra.Command, a *app.App) (tui.Data, error) {
 		return problems, nil
 	}
 	return data, nil
+}
+
+// dashboardProfiles keeps a broken profile from blocking the other screens.
+func dashboardProfiles(cmd *cobra.Command, a *app.App, data *tui.Data) {
+	data.ProfilesDir, _ = resolveProfilesDir(cmd, a.CatalogDir)
+	pmap, err := loadAppProfiles(cmd, a)
+	if err != nil {
+		data.ProfilesErr = err
+		return
+	}
+	ids := make([]string, 0, len(pmap))
+	for id := range pmap {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		p := pmap[id]
+		all, err := profile.Compose(pmap, []string{id}, false)
+		if err != nil {
+			data.Profiles, data.ProfilesErr = nil, err
+			return
+		}
+		data.Profiles = append(data.Profiles, tui.Profile{
+			ID: p.ID, Name: p.Name, Description: p.Description, Extends: p.Extends, IDs: all,
+		})
+	}
+}
+
+func createProfile(cmd *cobra.Command, a *app.App, n tui.NewProfile) error {
+	pmap, err := loadAppProfiles(cmd, a)
+	if err != nil {
+		return err
+	}
+	dir, _ := resolveProfilesDir(cmd, a.CatalogDir)
+	path, err := profile.Create(dir, profile.Profile{
+		ID: n.ID, Name: n.Name, Description: n.Description, Extends: n.Extends, Resources: n.Resources,
+	}, pmap)
+	if err != nil {
+		return err
+	}
+	a.Log.Info("profile created", logging.Op("dashboard"), logging.Path(path))
+	out(cmd, "Created profile %s in %s\nInstall it in a project with: %s init --profile %s\n", n.ID, path, AppName, n.ID)
+	return nil
 }
 
 // dashboardFacets loads the pickers. On first run the detected languages are
@@ -258,6 +304,8 @@ func dashboardHarness(adapter domain.Adapter) tui.Harness {
 // add and sync commands.
 func applyDashboard(cmd *cobra.Command, a *app.App, res tui.Result) error {
 	switch res.Action {
+	case tui.ActionProfile:
+		return createProfile(cmd, a, res.Profile)
 	case tui.ActionSync:
 		plan, err := a.Lifecycle.SyncPlan(cmd.Context())
 		if err != nil {

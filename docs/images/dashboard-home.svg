@@ -8,11 +8,12 @@
 <rect x="83.2" y="16" width="8.4" height="18" fill="#875fd7"/>
 <text x="100.0" y="29.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">bagent</text>
 <text x="167.2" y="29.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">demo</text>
-<text x="461.2" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">1 Harness</text>
-<text x="553.6" y="29.5" fill="#6c6c6c" textLength="75.6" xml:space="preserve">2 Compose</text>
-<text x="646.0" y="29.5" fill="#6c6c6c" textLength="75.6" xml:space="preserve">3 Catalog</text>
-<text x="738.4" y="29.5" fill="#6c6c6c" textLength="50.4" xml:space="preserve">4 Plan</text>
-<text x="805.6" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<text x="360.4" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">1 Harness</text>
+<text x="452.8" y="29.5" fill="#6c6c6c" textLength="75.6" xml:space="preserve">2 Compose</text>
+<text x="545.2" y="29.5" fill="#6c6c6c" textLength="75.6" xml:space="preserve">3 Catalog</text>
+<text x="637.6" y="29.5" fill="#6c6c6c" textLength="50.4" xml:space="preserve">4 Plan</text>
+<text x="704.8" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<text x="788.8" y="29.5" fill="#9e9e9e" textLength="84.0" xml:space="preserve">6 Profiles</text>
 <rect x="116.8" y="124" width="67.2" height="18" fill="#eeeeee"/>
 <rect x="200.8" y="132.5" width="42.0" height="1.2" fill="#ffd7ff"/>
 <rect x="242.8" y="126.25" width="25.2" height="15.75" fill="#ffd7ff"/>
@@ -103,6 +104,8 @@
 <text x="217.6" y="335.5" fill="#6c6c6c" textLength="352.8" xml:space="preserve">4  Review the plan       After the harness</text>
 <text x="217.6" y="353.5" fill="#eeeeee" textLength="151.2" xml:space="preserve">5  Check for drift</text>
 <text x="427.6" y="353.5" fill="#9e9e9e" textLength="260.4" xml:space="preserve">Compare files with the lockfile</text>
+<text x="217.6" y="371.5" fill="#eeeeee" textLength="159.6" xml:space="preserve">6  Create a profile</text>
+<text x="427.6" y="371.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">8 profiles to build on</text>
 <rect x="24.4" y="528.5" width="856.8" height="1.2" fill="#3a3a3a"/>
 <text x="24.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">arrows</text>
 <text x="83.2" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>

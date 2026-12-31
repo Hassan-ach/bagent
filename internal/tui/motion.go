@@ -47,7 +47,7 @@ type player struct {
 
 	width, height int
 	screen        screen
-	depth         int
+	depth, step   int
 	from, to      [][]cell
 	lines         []string
 	painted       []string
@@ -71,19 +71,19 @@ func (p *player) show(d *Dashboard, key string, width, height int, now time.Time
 			next = effectIntro
 		}
 	case resized:
-	case d.screen != p.screen:
+	case d.screen != p.screen || d.screen == screenProfiles && d.draft.step != p.step:
 		next = effectSlide
-		if len(d.trail) < p.depth {
+		if len(d.trail) < p.depth || d.screen == p.screen && d.draft.step < p.step {
 			dir = -1
 		}
-	case d.screen != screenHome && (key == "confirm" || d.screen != screenCatalog && (key == "toggle" || key == "x" || key == "u")):
+	case d.screen != screenHome && (key == "confirm" || !d.typing() && (key == "toggle" || key == "x" || key == "u")):
 		next = effectSweep
 	}
 	if p.enabled {
 		p.from, p.to = p.to, parseCells(lines, width)
 	}
 	p.lines, p.width, p.height = lines, width, height
-	p.screen, p.depth = d.screen, len(d.trail)
+	p.screen, p.depth, p.step = d.screen, len(d.trail), d.draft.step
 	p.effect, p.dir, p.start, p.ended = next, dir, now, now
 	if resized {
 		p.painted = nil

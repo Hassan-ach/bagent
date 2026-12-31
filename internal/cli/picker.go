@@ -149,8 +149,13 @@ func loadProfiles(cmd *cobra.Command) (map[string]profile.Profile, error) {
 	if err != nil {
 		return nil, err
 	}
+	return loadAppProfiles(cmd, a)
+}
+
+func loadAppProfiles(cmd *cobra.Command, a *app.App) (map[string]profile.Profile, error) {
 	dir, explicit := resolveProfilesDir(cmd, a.CatalogDir)
 	var pmap map[string]profile.Profile
+	var err error
 	if explicit {
 		pmap, err = profile.LoadRequired(dir)
 	} else {

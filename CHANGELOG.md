@@ -9,9 +9,11 @@ All notable changes to bagent are documented here. The format follows
 ### Added
 
 - `bagent` without a command opens a full-screen dashboard in a terminal
-  (Harness, Compose, Catalog, Plan, Doctor). It shows which resources each harness
+  (Harness, Compose, Catalog, Plan, Doctor, Profiles). It shows which resources each harness
   receives, degrades or skips before anything is written. Pipes, `TERM=dumb`,
   `--json` and `--no-tui` keep printing the help.
+- The Profiles screen creates a profile from catalog resources, optionally on top
+  of other profiles through `extends`.
 - `bagent skill install [id...]` copies catalog skills into the global agent
   skills directory (`~/.agents/skills` by default; `bagent-cli` when no ID is
   given), with `--dest`, `--force` and `--json`.

@@ -155,7 +155,8 @@ Omit `--yes` for a dry-run plan.
 
 ## Profiles
 
-YAML files (default `catalog/profiles/*.yaml`) define named bundles:
+YAML files (default `catalog/profiles/*.yaml`) define named bundles. Write them by hand or
+with the **Profiles** screen of the [dashboard](../README.md#create-a-profile):
 
 ```yaml
 id: go-backend
