@@ -18,7 +18,7 @@
   $('choices').innerHTML =
     group('Harnesses', HARNESSES.map(h => box('harness', h.name, h.on, h.color))) +
     group('Languages', ['go', 'rust', 'python', 'typescript'].map(n => box('languages', n, n === 'go'))) +
-    group('Strategies', ['tdd', 'spec-driven', 'docs-first'].map(n => box('strategies', n, n === 'tdd'))) +
+    group('Strategies', ['tdd', 'qa', 'spec-driven', 'docs-first'].map(n => box('strategies', n, n === 'tdd'))) +
     group('Baseline', [box('baseline', 'baseline', true)]);
 
   let focus = 'golang-testing', order = [];

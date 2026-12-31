@@ -76,6 +76,15 @@ const CATALOG = {
    "tdd-workflow",
    "tdd-guide"
   ],
+  "qa": [
+   "test-strategy",
+   "test-planning",
+   "bug-reproduction",
+   "playwright-automation",
+   "api-testing",
+   "test-reliability",
+   "qa-skills-license"
+  ],
   "clean-architecture": [
    "hexagonal-architecture"
   ],
@@ -235,6 +244,13 @@ const CATALOG = {
   "tdd-workflow": "skill",
   "typescript-patterns": "skill",
   "update-docs": "command",
-  "verification-loop": "skill"
+  "verification-loop": "skill",
+  "test-strategy": "skill",
+  "test-planning": "skill",
+  "bug-reproduction": "skill",
+  "playwright-automation": "skill",
+  "api-testing": "skill",
+  "test-reliability": "skill",
+  "qa-skills-license": "rule"
  }
 };

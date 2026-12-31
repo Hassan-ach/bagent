@@ -19,6 +19,8 @@ All notable changes to bagent are documented here. The format follows
   catalog archive.
 - `website/`: a presentation site, as a separate package with no dependencies,
   published by a GitHub Pages workflow once Pages is on.
+- QA catalog: 50 testing skills from petrkindlmann/qa-skills (MIT), the `qa-engineer`
+  profile (19 skills, all 50 with `--full`) and the `qa` strategy.
 - `bagent skill install [id...]` copies catalog skills into the global agent
   skills directory (`~/.agents/skills` by default; `bagent-cli` when no ID is
   given), with `--dest`, `--force` and `--json`.

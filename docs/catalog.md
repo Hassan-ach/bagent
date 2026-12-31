@@ -183,8 +183,8 @@ Framework profiles reconstruct a third-party agent framework from ordinary
 catalog resources: skills, agents, commands and rules land in the normal
 category trees (for example `engineering/skills/` and
 `engineering/rules/`), and the profile is the only place that groups them
-into a framework. The shipped ones are `pstack`, `mattpocock-skills` and
-`addyosmani-agent-skills`; each default set carries the upstream license
+into a framework. The shipped ones are `pstack`, `mattpocock-skills`,
+`addyosmani-agent-skills` and `qa-engineer`; each default set carries the upstream license
 notice as a rule, and `catalog/licenses/` keeps the license copies with a
 source index. Plugin manifests are not imported. Upstream Markdown
 frontmatter moves into each resource's `manifest.yaml`, and provenance
@@ -193,6 +193,23 @@ MCP configs and hook scripts are stored as `automation` resources, so bagent
 can render their native shape for the harness you select. A `--full` set can
 therefore include executable automations (hook scripts, MCP endpoints) as well
 as passive content; review the plan preview before applying.
+
+### QA engineers
+
+`qa-engineer` brings 19 testing skills from
+[petrkindlmann/qa-skills](https://github.com/petrkindlmann/qa-skills) (MIT): test strategy and
+planning, bug reports, Playwright, API, accessibility, performance, CI and release checks.
+`--full` installs all 50, adding Cypress, mobile, security, contract and visual testing.
+
+```bash
+bagent init --profile qa-engineer
+bagent init --profile qa-engineer --full
+bagent init --language typescript --strategy qa   # six core QA skills beside your stack
+```
+
+They live in `catalog/qa/` and keep their upstream names, because they refer to each other by
+name. Codex has no skills directory in bagent, so it receives the full text in `AGENTS.md`:
+about 380 KB for this profile. Prefer `--strategy qa` or a small profile of your own there.
 
 ## Checksums
 
