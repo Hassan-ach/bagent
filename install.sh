@@ -220,7 +220,7 @@ main() {
 	[ -w "$BIN" ] || die "cannot write to $BIN; choose another place with --dir"
 	step "Installing to $BIN"
 	put "$TMP/$name/bagent" bagent
-	put "$TMP/$name/bgt" bgt
+	ln -sf bagent "$BIN/bgt"
 	if [ "$WITH_CATALOG" = 1 ]; then
 		mkdir -p "$DATA"
 		DATA=$(cd "$DATA" && pwd)

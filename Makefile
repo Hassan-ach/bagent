@@ -4,13 +4,14 @@ BIN_DIR := bin
 COVERAGE := coverage.out
 THRESHOLD := 80
 INSTALL_DIR ?= $(HOME)/.local/bin
+LDFLAGS ?= -s -w
 
 .PHONY: build test cover lint e2e clean alias-check install uninstall
 
 build:
 	mkdir -p $(BIN_DIR)
-	go build -o $(BIN_DIR)/$(BINARY) ./cmd/$(BINARY)
-	go build -o $(BIN_DIR)/$(ALIAS) ./cmd/$(ALIAS)
+	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/$(BINARY) ./cmd/$(BINARY)
+	ln -sf $(BINARY) $(BIN_DIR)/$(ALIAS)
 
 test:
 	go test -race ./...
@@ -43,7 +44,7 @@ clean:
 install: build
 	@mkdir -p $(INSTALL_DIR)
 	install -m 0755 $(BIN_DIR)/$(BINARY) $(INSTALL_DIR)/$(BINARY)
-	install -m 0755 $(BIN_DIR)/$(ALIAS)   $(INSTALL_DIR)/$(ALIAS)
+	ln -sf $(BINARY) $(INSTALL_DIR)/$(ALIAS)
 	@echo "Installed $(BINARY) and $(ALIAS) to $(INSTALL_DIR)"
 	@echo "Ensure $(INSTALL_DIR) is on your PATH, e.g.:"
 	@echo "  export PATH=\"$$HOME/.local/bin:$$PATH\""
