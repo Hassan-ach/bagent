@@ -18,6 +18,7 @@ source "$SCRIPT_DIR/test_init.sh"
 source "$SCRIPT_DIR/test_lifecycle.sh"
 source "$SCRIPT_DIR/test_profile.sh"
 source "$SCRIPT_DIR/test_import_export.sh"
+source "$SCRIPT_DIR/test_install.sh"
 
 FAIL_COUNT=0
 PASS_COUNT=0
@@ -43,6 +44,7 @@ run_test_module test_init
 run_test_module test_lifecycle
 run_test_module test_profile
 run_test_module test_import_export
+run_test_module test_install
 
 echo "============================================================================"
 echo " RESULTS: $PASS_COUNT passed / $FAIL_COUNT failed / $TOTAL_COUNT total"
