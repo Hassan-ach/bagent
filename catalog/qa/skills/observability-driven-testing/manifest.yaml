@@ -1,0 +1,16 @@
+id: observability-driven-testing
+name: observability-driven-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Use production telemetry as INPUT to design new tests. Covers OpenTelemetry integration with tests, trace-based assertions, log-informed test creation, production-error analysis for coverage gaps, and telemetry-driven test prioritization. Use when: "trace-based testing," "design tests from logs," "OpenTelemetry assertions," "production errors point to test gaps," "telemetry-driven testing." Not for: safe rollout techniques (flags, canary) during release — use testing-in-production. Not for: scheduled post-deploy probes — use synthetic-monitoring. Not for: triaging CI failures — use ai-bug-triage. Related: testing-in-production, synthetic-monitoring, qa-metrics, ai-bug-triage.'
+tags:
+- framework
+- production
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/log-and-error-pipeline.md
+- references/trace-assertions.md

@@ -1,0 +1,16 @@
+id: synthetic-monitoring
+name: synthetic-monitoring
+version: 0.1.0
+type: skill
+category: qa
+description: 'Scheduled probes that run CONTINUOUSLY after release. Covers probe design for critical user journeys, alerting integration, SLA validation, multi-region monitoring, and the boundary between QA and SRE. Use when: "synthetic monitoring," "uptime testing," "scheduled probes," "SLA validation," "availability monitoring," "post-deploy checks." Not for: safe-release techniques during rollout — use testing-in-production. Not for: designing tests from prod telemetry — use observability-driven-testing. Not for: a one-shot post-deploy smoke gate tied to a release — use release-readiness. Related: testing-in-production, release-readiness, performance-testing, qa-metrics.'
+tags:
+- framework
+- production
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/platforms-and-ci.md
+- references/probe-implementations.md

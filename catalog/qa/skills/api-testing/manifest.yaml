@@ -1,0 +1,18 @@
+id: api-testing
+name: api-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Test REST and GraphQL APIs with Playwright APIRequestContext, Supertest, or standalone HTTP clients. Covers schema validation with Zod 4/AJV, auth flow testing, CRUD lifecycle tests, error and header validation, pagination, and performance assertions. Use when: "API test," "endpoint test," "REST test," "GraphQL test," "schema validation," "Postman replacement," "retry after a timeout," "lost response," "duplicate order on retry." Not for: consumer-driven contract verification (Pact, broker) — use contract-testing; browser UI flows — use playwright-automation. Related: contract-testing, test-data-management, ci-cd-integration, playwright-automation.'
+tags:
+- automation
+- framework
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/lost-reply-retry.md
+- references/playwright-setup.md
+- references/schema-validation.md
+- references/test-patterns.md

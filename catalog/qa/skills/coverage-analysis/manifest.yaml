@@ -1,0 +1,17 @@
+id: coverage-analysis
+name: coverage-analysis
+version: 0.1.0
+type: skill
+category: qa
+description: 'Measure and improve test coverage meaningfully. Covers Istanbul/V8/coverage.py configuration, coverage gap analysis by risk, coverage-as-ratchet in CI (never let it decrease), PR coverage diff checks, mutation testing for assertion quality, and distinguishing meaningful from vanity coverage. Use when: "code coverage," "coverage gap," "Istanbul," "coverage threshold," "coverage report," "branch coverage." Not for: writing the tests that raise coverage — use unit-testing; coverage as a tracked KPI trend over time — use qa-metrics. Related: unit-testing, ci-cd-integration, qa-metrics, ai-qa-review.'
+tags:
+- framework
+- metrics
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/ci-gating.md
+- references/mutation-testing.md
+- references/tool-config.md

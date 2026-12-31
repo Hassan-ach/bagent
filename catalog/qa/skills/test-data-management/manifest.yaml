@@ -1,0 +1,16 @@
+id: test-data-management
+name: test-data-management
+version: 0.1.0
+type: skill
+category: qa
+description: 'Create and manage test data with factory patterns, fixture strategies, data anonymization, and synthetic data generation. Covers Fishery (TypeScript), FactoryBot (Ruby), Factory Boy (Python), database seeding, cleanup strategies, and GDPR-compliant data handling. Use when: "test data," "fixtures," "factories," "seed data," "synthetic data," "test database," "data anonymization." Not for: migration/integrity testing of the DB itself — use database-testing; environment provisioning and database branching strategy — use test-environments. Related: test-environments, database-testing, api-testing, unit-testing.'
+tags:
+- framework
+- infrastructure
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/factories.md
+- references/seeding-and-synthetic.md

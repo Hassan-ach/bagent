@@ -1,0 +1,58 @@
+id: qa-engineer
+name: QA Engineer
+description: 'Testing skills for QA engineers, by Petr Kindlmann: planning, bug reports, Playwright,
+  API, accessibility, performance, CI and release checks, with the upstream MIT license notice.
+  Pass --full for all 50 (Cypress, mobile, security, contract, visual and more).'
+resources:
+- qa-start
+- qa-project-context
+- qa-do
+- test-strategy
+- test-planning
+- risk-based-testing
+- exploratory-testing
+- test-case-management
+- bug-reproduction
+- ai-bug-triage
+- playwright-automation
+- api-testing
+- test-reliability
+- ai-qa-review
+- accessibility-testing
+- performance-testing
+- ci-cd-integration
+- test-data-management
+- release-readiness
+- qa-skills-license
+full_resources:
+- agentic-browser-testing
+- ai-system-testing
+- ai-test-generation
+- analytics-tracking-testing
+- chaos-engineering
+- compliance-testing
+- contract-testing
+- coverage-analysis
+- cross-browser-testing
+- cypress-automation
+- database-testing
+- email-testing
+- mobile-testing
+- observability-driven-testing
+- payment-testing
+- qa-dashboard
+- qa-metrics
+- qa-project-bootstrap
+- qa-report-humanizer
+- quality-postmortem
+- security-testing
+- selector-drift-recovery
+- service-virtualization
+- shift-left-testing
+- synthetic-monitoring
+- test-environments
+- test-migration
+- test-suite-curation
+- testing-in-production
+- unit-testing
+- visual-testing

@@ -1,0 +1,17 @@
+id: contract-testing
+name: contract-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Implement consumer-driven contract testing with Pact-JS (v16). Covers consumer test writing, broker-driven provider verification, Pact Broker setup, can-i-deploy as a deployment gate, webhook-triggered verification, pending pacts, and schema-first vs consumer-first approaches (OpenAPI/Ajv, Schemathesis). Use when: "contract test," "Pact," "consumer-driven," "API contract," "provider verification," "can-i-deploy." Not for: stubbing or mocking a dependency to isolate a test — use service-virtualization; general REST/GraphQL endpoint assertions against your own API — use api-testing. Related: api-testing, service-virtualization, ci-cd-integration, test-environments.'
+tags:
+- framework
+- infrastructure
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/ci-pipelines.md
+- references/pact-js-setup.md
+- references/schema-first.md

@@ -1,0 +1,22 @@
+id: analytics-tracking-testing
+name: analytics-tracking-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Validate that analytics and marketing tracking fire CORRECTLY: GA4/GTM dataLayer events, Meta/TikTok/LinkedIn pixels, and ad-tech tags. Covers building a tracking plan as the contract, intercepting collect-endpoint beacons and dataLayer.push in Playwright, asserting event name + params + values + timing + de-duplication, Consent Mode v2 gating, CI regression gating, and news-media events (article-view, scroll-depth, paywall). Use when: "test analytics tracking," "GA4 event test," "verify the pixel fires," "dataLayer test," "tracking plan," "Meta Pixel dedup," "scroll-depth tracking test," "gate tracking in CI." Not for: whether tracking is ALLOWED to fire under consent law (GDPR/CMP) — that is compliance-testing; this skill checks the data is CORRECT. SEO meta tags / structured data — out of scope. Related: compliance-testing, playwright-automation, api-testing, qa-project-context.'
+tags:
+- framework
+- qa
+- qa-skills
+- skill
+- specialized
+files:
+- SKILL.md
+- references/capture-fixture.md
+- references/ci-gating.md
+- references/consent-mode.md
+- references/datalayer-capture.md
+- references/ga4-interception.md
+- references/news-media.md
+- references/pixels-and-dedup.md
+- references/tracking-plan.md

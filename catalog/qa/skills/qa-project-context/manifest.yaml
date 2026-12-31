@@ -1,0 +1,15 @@
+id: qa-project-context
+name: qa-project-context
+version: 0.1.0
+type: skill
+category: qa
+description: 'Create and fill .agents/qa-project-context.md with the project''s tech stack, test frameworks, CI/CD pipeline, environments, quality goals, risk areas, team structure, and conventions. This is the one file every other QA skill reads first, so they skip redundant discovery and give context-aware advice. Use when: "set up QA context," "configure testing," "initialize project," first use of any QA skill. Not for: bootstrapping a brand-new project''s QA end-to-end — use qa-start (which calls this skill as its first step). Related: qa-start, risk-based-testing, test-strategy, qa-metrics, playwright-automation.'
+tags:
+- foundation
+- framework
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/examples.md

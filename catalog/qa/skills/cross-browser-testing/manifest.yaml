@@ -1,0 +1,17 @@
+id: cross-browser-testing
+name: cross-browser-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Design analytics-driven browser test matrices and execute cross-browser tests. Covers BrowserStack/Sauce Labs configuration, Playwright browser channels, common cross-browser CSS/JS divergences, a known-issues documentation log, and progressive enhancement validation. Use when: "cross-browser," "browser matrix," "BrowserStack," "Safari issues," "browser compatibility," "Edge," "works in Chrome but not Safari." Not for: pixel-level baseline strategy and threshold tuning — use visual-testing; device-farm testing of native/hybrid apps — use mobile-testing. Related: visual-testing, playwright-automation, ci-cd-integration, mobile-testing.'
+tags:
+- framework
+- qa
+- qa-skills
+- skill
+- specialized
+files:
+- SKILL.md
+- references/common-browser-issues.md
+- references/playwright-and-cloud-config.md
+- references/testing-patterns.md

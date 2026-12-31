@@ -1,0 +1,16 @@
+id: test-strategy
+name: test-strategy
+version: 0.1.0
+type: skill
+category: qa
+description: 'Produce a multi-quarter QA strategy document. Covers scope, risk-based prioritization, test levels (unit/integration/E2E), pyramid analysis, entry/exit criteria, quality KPIs, tool selection rationale, CI scaling levers, and timeline planning. Output is an actionable strategy document, not a shelf document. Use when: "test strategy," "QA strategy doc," "testing approach," "QA roadmap," "multi-quarter QA direction." Not for: a single-sprint or single-release plan — use test-planning. Not for: identifying which areas carry the most risk — use risk-based-testing first. Related: risk-based-testing, qa-metrics, release-readiness, test-planning, test-reliability.'
+tags:
+- framework
+- qa
+- qa-skills
+- skill
+- strategy
+files:
+- SKILL.md
+- references/diagrams-and-worksheets.md
+- references/strategy-templates.md

@@ -1,0 +1,12 @@
+id: qa-skills-license
+name: QA skills license
+version: 0.1.0
+type: rule
+category: qa
+description: 'MIT license and copyright notice for the vendored QA skills'
+tags:
+- framework
+- license
+- qa-skills
+files:
+- LICENSE

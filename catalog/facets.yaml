@@ -69,6 +69,14 @@ strategies:
   ddd:
     - module-governance
     - architecture-decision-records
+  qa:
+    - test-strategy
+    - test-planning
+    - bug-reproduction
+    - playwright-automation
+    - api-testing
+    - test-reliability
+    - qa-skills-license
   spec-driven:
     - specification
     - planning
