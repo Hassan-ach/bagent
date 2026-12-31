@@ -13,8 +13,8 @@ Guide for building, testing, and extending bagent locally.
 make build    # bin/bagent, and bin/bgt as a link to it
 ```
 
-The build drops debug data (`-s -w -trimpath`, no cgo), like the releases. Keep it for a
-debugger with `make build LDFLAGS=`.
+The build drops debug data and inlining (`-s -w`, `-gcflags all=-l`, no cgo), like the
+releases. For a debugger, use `make build LDFLAGS= GCFLAGS="all=-N -l"`.
 
 Direct:
 

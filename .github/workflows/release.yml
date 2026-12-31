@@ -39,7 +39,7 @@ jobs:
           ext=""
           if [ "$GOOS" = "windows" ]; then ext=".exe"; fi
           mkdir -p "dist/${stage}"
-          go build -trimpath \
+          go build -trimpath -gcflags all=-l \
             -ldflags "-s -w -X github.com/Hassan-ach/bagent/internal/cli.Version=${version}" \
             -o "dist/${stage}/bagent${ext}" ./cmd/bagent
           # bgt is the same program: a link where the system has them.
