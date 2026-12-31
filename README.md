@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/dashboard-home.svg" alt="The bagent dashboard: a white B sends out five mauve beams that spell the name, above a four-entry menu" width="820">
+</p>
+
 # bagent
 
 **Universal Agent Toolkit** — define coding-agent capabilities once in a catalog, pick what each project needs, and render them for Claude Code, Cursor, OpenCode, Codex, or Gemini.
@@ -37,8 +41,52 @@ From any project directory:
 
 ```bash
 cd ~/my-project
-bagent init
+bagent          # open the dashboard
+bagent init     # or go straight to the step-by-step setup
 ```
+
+## The dashboard
+
+Run `bagent` without a command in a terminal. It shows what each harness will
+really receive, before anything is written.
+
+![Compose screen: 45 resources projected to five harnesses, with gaps where Codex and Cursor have no form for agents and commands](docs/images/dashboard-compose.svg)
+
+Each cell is one resource. The white lane is the canonical set in `.agents/`; each
+coloured lane is a harness.
+
+| Colour | `NO_COLOR` | Meaning |
+|---|---|---|
+| solid | `#` | rendered natively |
+| shaded | `~` | rendered in a degraded form |
+| dot | `.` | the harness has no form for this type, so it is skipped |
+| highlighted | `@` | the resource under the cursor |
+
+| Screen | What it does |
+|---|---|
+| **1 Compose** | Choose harnesses, languages, strategies and the baseline. On first run, detected languages are preselected. |
+| **2 Catalog** | Search every resource, see its description and where each harness would put it, and mark it for install. |
+| **3 Plan** | Review the resolved changes, dependencies included, then press enter to write them. |
+| **4 Doctor** | List managed files that are missing or edited, then run `sync`. |
+
+| Key | Action |
+|---|---|
+| `1` to `4`, `tab`, `shift-tab` | change screen (in Catalog, digits go to the search) |
+| arrows, `page up`, `page down` | move |
+| `space` | toggle a choice in Compose |
+| `x`, `u` | drop the highlighted resource, undo |
+| `/` | search the catalog |
+| `enter` | go forward; writes only from Plan and Doctor |
+| `esc` | go back; quits from Home |
+| `ctrl-c` | quit without writing |
+
+In an existing project the dashboard only adds: `[=]` marks what is already
+applied. Use `bagent remove` to take resources out. Conflicts follow
+`conflict_policy` in `.agents/config.yaml`, exactly as in the other commands.
+
+Pipes, `TERM=dumb`, `--json` and `--no-tui` print the help instead, so scripts are
+unaffected. The dashboard needs at least 60 x 18 cells and honours
+[`NO_COLOR`](https://no-color.org).
 
 ## What you need to know
 
@@ -106,6 +154,7 @@ Each harness writes only its own files: select several harnesses (`--harness cla
 
 | Command | What it does |
 |---|---|
+| `bagent` (no command) | Open the [dashboard](#the-dashboard) |
 | `init` | First-time setup: facets + baseline → install |
 | `browse` | List catalog by category; live picker in a TTY (`--search`) |
 | `search` | Fuzzy find resources; empty query opens live search → install pick |

@@ -58,9 +58,37 @@ prompt appears after a picker selection.
 
 `list` (without the `--search` picker), `doctor`, `browse` (without install pick), `validate`, `config show`, `profile show`.
 
-## Interactive TUI
+## Dashboard
 
-`internal/tui` provides terminal UI when stdin/stdout are a TTY:
+`bagent` without a command opens a full-screen dashboard when stdin and stdout are
+terminals. Pipes, `TERM=dumb`, `--json` and `--no-tui` print the help, and the help
+never needs a catalog. The user guide (screens, keys, legend) is in the
+[root README](../README.md#the-dashboard).
+
+![Catalog screen: search results on the left, the selected resource and its destination in each harness on the right](images/dashboard-catalog.svg)
+
+```mermaid
+flowchart LR
+  APP[app.App] -->|dashboardData| DATA[tui.Data]
+  DATA --> D[tui.Dashboard]
+  KEY[key] -->|HandleKey| D
+  D -->|View| FRAME[frame]
+  D -->|Result| APPLY[applyDashboard]
+  APPLY --> INS[installer.Apply]
+```
+
+- `tui.Dashboard` is pure state: keys in, frames out. It has no filesystem access
+  and never writes; it returns a `Result`.
+- `internal/cli/dashboard.go` fills `tui.Data` and applies the result after the
+  terminal is restored, through the same code as `add` and `sync`.
+- Support levels come from each adapter's `Layout()`, so a new adapter appears in
+  the dashboard without extra work. Per-resource `compatibility` declarations are
+  not shown.
+- Colours are xterm-256 indexes. `NO_COLOR` switches to ASCII glyphs.
+
+## Interactive pickers
+
+`internal/tui` also provides the pickers used by individual commands when stdin/stdout are a TTY:
 
 | UI | Used in |
 |----|---------|
