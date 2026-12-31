@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -196,7 +197,7 @@ func TestDashboardCatalog(t *testing.T) {
 	}
 	// Marking a dropped resource brings it back.
 	press(d, "2", "confirm", "x", "3", "confirm", "a", "l", "p", "h", "confirm")
-	if !containsStr(d.NewIDs(), "alpha") {
+	if !slices.Contains(d.NewIDs(), "alpha") {
 		t.Fatalf("marked after drop: %v", d.NewIDs())
 	}
 }
@@ -461,5 +462,49 @@ func TestDashboardRightContinuesButNeverWrites(t *testing.T) {
 	press(d, "right")
 	if d.screen != screenPlan || press(d, "right", "right") || d.Result().Action != ActionQuit {
 		t.Fatal("right must stop at the plan")
+	}
+}
+
+func TestDashboardHidesHarnessesThatAreNotInstalled(t *testing.T) {
+	data := testData()
+	data.Harnesses[1].Missing, data.Harnesses[1].Setup = true, "npm install -g second"
+	first, second := data.Harnesses[0].Name, data.Harnesses[1].Name
+	d := NewDashboard(data)
+	d.open(screenHarness)
+	view := text(d, 100, 30)
+	if !strings.Contains(view, first) || strings.Contains(view, second) || !strings.Contains(view, "+ 1 not installed") {
+		t.Fatalf("only installed harnesses are listed first:\n%s", view)
+	}
+
+	d.HandleKey("end")
+	d.HandleKey("right")
+	if d.screen != screenHarness || !strings.Contains(text(d, 100, 30), "Press space to show") {
+		t.Fatalf("the last row explains itself:\n%s", text(d, 100, 30))
+	}
+	d.HandleKey("toggle")
+	if view = text(d, 100, 30); !strings.Contains(view, "get it: npm install -g second") || strings.Contains(view, "+ 1") {
+		t.Fatalf("space reveals the others with their setup:\n%s", view)
+	}
+	d.HandleKey("toggle")
+	if got := d.on(groupHarnesses, false); !reflect.DeepEqual(got, []string{second}) {
+		t.Fatalf("a missing harness can be chosen, got %v", got)
+	}
+}
+
+func TestDashboardKeepsConfiguredAndShowsAllWhenNoneInstalled(t *testing.T) {
+	data := testData()
+	for i := range data.Harnesses {
+		data.Harnesses[i].Missing = true
+	}
+	d := NewDashboard(data)
+	d.open(screenHarness)
+	if view := text(d, 100, 30); d.hidden() != 0 || !strings.Contains(view, "None was found") {
+		t.Fatalf("with nothing installed every harness is listed:\n%s", view)
+	}
+
+	data.Initialized, data.Harnesses[1].Configured = true, true
+	d = NewDashboard(data)
+	if got := d.shown(); !reflect.DeepEqual(got, []int{1}) {
+		t.Fatalf("a configured harness stays visible, got %v", got)
 	}
 }

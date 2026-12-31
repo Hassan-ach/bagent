@@ -118,6 +118,23 @@ func Run(args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) er
 	return RunWithInput(os.Stdin, args, stdout, stderr, adapters...)
 }
 
+// Main runs the program and returns its exit code. Errors carry the name it
+// was started with, because the alias is a link to the same binary.
+func Main(adapters ...domain.Adapter) int {
+	if err := Run(os.Args[1:], os.Stdout, os.Stderr, adapters...); err != nil {
+		fmt.Fprintf(os.Stderr, "%s: %v\n", programName(os.Args[0]), err)
+		return 1
+	}
+	return 0
+}
+
+func programName(arg0 string) string {
+	if strings.TrimSuffix(filepath.Base(arg0), ".exe") == Alias {
+		return Alias
+	}
+	return AppName
+}
+
 func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
 	cmd := NewRootCommand(adapters...)
 	cmd.SetIn(stdin)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/app"
@@ -53,36 +54,35 @@ func newInitCommand() *cobra.Command {
 	return cmd
 }
 
-// initWizard keeps every step, so moving back and forth loses nothing.
-type initWizard struct {
-	steps []*tui.Selector
-	at    int
+// initRequest is what the user asked for, by flags or by prompt.
+type initRequest struct {
+	resources, profiles   []string
+	languages, strategies []string
+	// harnesses is empty when the user did not name any.
+	harnesses       []string
+	includeBaseline bool
+	// baseline replaces the resources of the baseline file unless nil.
+	baseline []string
+	prompted bool
 }
 
-func (w *initWizard) add(title string, items []tui.Item) {
-	s := tui.New(title, items)
-	s.Back, s.Next = len(w.steps) > 0, true
-	w.steps = append(w.steps, s)
+func initRequestFromFlags(cmd *cobra.Command, a *app.App) (initRequest, error) {
+	req := initRequest{
+		resources: stringSliceFlag(cmd, "resource"), profiles: stringSliceFlag(cmd, "profile"),
+		languages: stringSliceFlag(cmd, "language"), strategies: stringSliceFlag(cmd, "strategy"),
+		includeBaseline: !boolFlag(cmd, "no-baseline"),
+	}
+	if boolFlag(cmd, "full") && len(req.profiles) == 0 {
+		return req, fmt.Errorf("--full requires --profile")
+	}
+	if cmd.Flags().Changed("harness") {
+		req.harnesses = stringSliceFlag(cmd, "harness")
+	}
+	return req, validateHarnesses(a, req.harnesses)
 }
 
-// run walks the steps from the current one and stops on the last.
-func (w *initWizard) run(pick func(*tui.Selector) error) error {
-	for i, s := range w.steps {
-		s.Hint = fmt.Sprintf("Step %d of %d", i+1, len(w.steps)+1)
-	}
-	for {
-		err := pick(w.steps[w.at])
-		switch {
-		case errors.Is(err, tui.ErrBack):
-			w.at--
-		case err != nil:
-			return err
-		case w.at == len(w.steps)-1:
-			return nil
-		default:
-			w.at++
-		}
-	}
+func (r initRequest) empty() bool {
+	return len(r.resources) == 0 && len(r.profiles) == 0 && len(r.languages) == 0 && len(r.strategies) == 0
 }
 
 func runInit(cmd *cobra.Command, w *initWizard) error {
@@ -91,149 +91,21 @@ func runInit(cmd *cobra.Command, w *initWizard) error {
 		return err
 	}
 	a.Log.Info("init started", logging.Op("init"), logging.Path(a.Root))
-	ids := stringSliceFlag(cmd, "resource")
-	profiles := stringSliceFlag(cmd, "profile")
-	languages := stringSliceFlag(cmd, "language")
-	strategies := stringSliceFlag(cmd, "strategy")
-	includeBaseline := !boolFlag(cmd, "no-baseline")
-	var baselineOverride []string
-	prompted := false
-	if boolFlag(cmd, "full") && len(profiles) == 0 {
-		return fmt.Errorf("--full requires --profile")
+	req, err := initRequestFromFlags(cmd, a)
+	if err != nil {
+		return err
 	}
-
-	var explicitHarness []string
-	if cmd.Flags().Changed("harness") {
-		explicitHarness = stringSliceFlag(cmd, "harness")
-		if err := validateHarnesses(a, explicitHarness); err != nil {
-			return err
-		}
-	}
-
-	var harnessChoice []string
 	tuiMode := interactiveTTY(cmd) && !boolFlag(cmd, "no-tui")
-	if len(ids) == 0 && len(profiles) == 0 && len(languages) == 0 && len(strategies) == 0 {
-		if tuiMode {
-			in := cmd.InOrStdin().(*os.File)
-			out := cmd.OutOrStdout()
-			facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
-			if err != nil {
-				return err
-			}
-			baseline, err := setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
-			if err != nil {
-				return err
-			}
-			includeBaseline = !boolFlag(cmd, "no-baseline")
-			if w.steps == nil {
-				preselected := explicitHarness
-				if len(preselected) == 0 {
-					preselected = []string{"opencode"}
-				}
-				w.add("Harnesses to render", namedItems(a.Registry.Names(), preselected))
-				w.add("Languages you are working with", namedItems(facets.LanguageNames(), nil))
-				w.add("Strategies you follow", namedItems(facets.StrategyNames(), nil))
-				if includeBaseline {
-					w.add("Baseline: uncheck anything you do not want", namedItems(baseline.Resources, baseline.Resources))
-				}
-			}
-			if err := w.run(func(s *tui.Selector) error { _, err := tui.Run(in, out, s); return err }); err != nil {
-				return err
-			}
-			harnessChoice, languages, strategies = w.steps[0].Selected(), w.steps[1].Selected(), w.steps[2].Selected()
-			baselineOverride = []string{}
-			if includeBaseline {
-				baselineOverride = w.steps[3].Selected()
-			}
-			if len(harnessChoice) == 0 {
-				harnessChoice = []string{"opencode"}
-			}
-			prompted = true
-		} else if boolFlag(cmd, "interactive") {
-			facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
-			if err != nil {
-				return err
-			}
-			baseline, err := setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
-			if err != nil {
-				return err
-			}
-			sel, err := setup.Prompt(cmd.InOrStdin(), cmd.OutOrStdout(), facets, baseline, setup.Selection{IncludeBaseline: includeBaseline})
-			if err != nil {
-				return err
-			}
-			languages, strategies = sel.Languages, sel.Strategies
-			includeBaseline = sel.IncludeBaseline
-			baselineOverride = sel.BaselineResources
-			prompted = true
-		} else {
-			return fmt.Errorf("nothing selected: pass --resource/--profile/--language/--strategy or run in a terminal")
-		}
-	}
-	if len(profiles) > 0 {
-		pmap, err := loadProfiles(cmd)
-		if err != nil {
+	if req.empty() {
+		if req, err = promptInit(cmd, a, w, req, tuiMode); err != nil {
 			return err
 		}
-		composed, err := profile.Compose(pmap, profiles, boolFlag(cmd, "full"))
-		if err != nil {
-			return err
-		}
-		ids = appendUnique(ids, composed...)
 	}
-	if len(languages) > 0 || len(strategies) > 0 || prompted {
-		facets, err := setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
-		if err != nil {
-			return err
-		}
-		baseline := setup.Baseline{}
-		if includeBaseline {
-			baseline, err = setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
-			if err != nil {
-				return err
-			}
-			if baselineOverride != nil {
-				baseline.Resources = baselineOverride
-			}
-		}
-		planned, err := setup.Plan(facets, baseline, setup.Selection{
-			Languages: languages, Strategies: strategies, IncludeBaseline: includeBaseline,
-		})
-		if err != nil {
-			return err
-		}
-		out(cmd, "Languages: %s\n", joinOr(languages, "none"))
-		out(cmd, "Strategies: %s\n", joinOr(strategies, "none"))
-		out(cmd, "Baseline: %d resource(s) %s\n", len(baseline.Resources), enabledWord(includeBaseline))
-		ids = appendUnique(ids, planned...)
+	ids, err := initResources(cmd, a, req)
+	if err != nil {
+		return err
 	}
-	if excluded := appendUnique(nil, stringSliceFlag(cmd, "exclude")...); len(excluded) > 0 {
-		drop := map[string]bool{}
-		for _, id := range excluded {
-			drop[id] = true
-		}
-		matched := map[string]bool{}
-		kept := make([]string, 0, len(ids))
-		for _, id := range ids {
-			if drop[id] {
-				matched[id] = true
-				continue
-			}
-			kept = append(kept, id)
-		}
-		var applied []string
-		for _, id := range excluded {
-			if matched[id] {
-				applied = append(applied, id)
-			} else {
-				out(cmd, "Warning: excluded resource %s is not part of the selection\n", id)
-			}
-		}
-		if len(applied) > 0 {
-			out(cmd, "Excluded: %s\n", strings.Join(applied, ", "))
-		}
-		ids = kept
-	}
+	ids = excludeResources(cmd, ids, appendUnique(nil, stringSliceFlag(cmd, "exclude")...))
 	if !boolFlag(cmd, "no-detect") {
 		recs, err := detect.Detect(a.Root)
 		if err != nil {
@@ -247,53 +119,14 @@ func runInit(cmd *cobra.Command, w *initWizard) error {
 		return fmt.Errorf("no resources selected")
 	}
 	warnDuplicateNames(cmd, a, ids)
-
-	requested := explicitHarness
-	if len(harnessChoice) > 0 {
-		requested = harnessChoice
-	}
-	if err := validateHarnesses(a, requested); err != nil {
+	harnesses, err := initHarnesses(cmd, a, req.harnesses)
+	if err != nil {
 		return err
 	}
-	// Resources merge across repeated inits, so harnesses must too:
-	// re-running init with one harness must not drop the others (and
-	// leave their projections stale). A plain re-init keeps the
-	// configured list instead of injecting the defaults.
-	harnesses := requested
-	noAgentsMD := boolFlag(cmd, "no-agents-md")
-	prevPath := filepath.Join(a.Root, agentsDir, manifest.ConfigFile)
-	prev, err := manifest.LoadProject(prevPath)
-	switch {
-	case err == nil:
-		if cmd.Flags().Changed("harness") || len(harnessChoice) > 0 {
-			harnesses = appendUnique(prev.Harnesses, requested...)
-		} else {
-			harnesses = prev.Harnesses
-		}
-	case !errors.Is(err, os.ErrNotExist):
-		return fmt.Errorf("read existing project config: %w (fix or remove %s to re-init)", err, prevPath)
-	}
-	harnesses = ensureHarnessDefaults(a, harnesses, !noAgentsMD)
-	// Explicit flags win over the merged list: --no-agents-md must
-	// really drop every instructions entrypoint.
-	if noAgentsMD {
-		harnesses = a.Registry.WithoutEntrypoints(harnesses)
-	}
-
-	known := a.Registry.Names()
-	kept := harnesses[:0]
-	for _, h := range harnesses {
-		if !containsString(known, h) {
-			out(cmd, "Warning: dropping unknown harness %q from %s\n", h, prevPath)
-			continue
-		}
-		kept = append(kept, h)
-	}
-	harnesses = kept
 	a.SetHarnesses(harnesses)
 	cfg := domain.ProjectConfig{
 		Version: 1, Project: baseName(a.Root), Harnesses: harnesses,
-		Languages: languages, Strategies: strategies,
+		Languages: req.languages, Strategies: req.strategies,
 		Conflict: domain.ConflictFail,
 	}
 	for _, id := range ids {
@@ -304,6 +137,114 @@ func runInit(cmd *cobra.Command, w *initWizard) error {
 	return previewAndConfirm(cmd, a, cfg, nil, false, func() (bool, error) {
 		return confirmApply(cmd, tuiMode, boolFlag(cmd, "yes"), w.steps != nil)
 	})
+}
+
+// initResources turns profiles, facets and the baseline into resource IDs.
+func initResources(cmd *cobra.Command, a *app.App, req initRequest) ([]string, error) {
+	ids := req.resources
+	if len(req.profiles) > 0 {
+		pmap, err := loadProfiles(cmd)
+		if err != nil {
+			return nil, err
+		}
+		composed, err := profile.Compose(pmap, req.profiles, boolFlag(cmd, "full"))
+		if err != nil {
+			return nil, err
+		}
+		ids = appendUnique(ids, composed...)
+	}
+	if len(req.languages) == 0 && len(req.strategies) == 0 && !req.prompted {
+		return ids, nil
+	}
+	facets, err := initFacets(cmd, a)
+	if err != nil {
+		return nil, err
+	}
+	baseline := setup.Baseline{}
+	if req.includeBaseline {
+		if baseline, err = initBaseline(cmd, a); err != nil {
+			return nil, err
+		}
+		if req.baseline != nil {
+			baseline.Resources = req.baseline
+		}
+	}
+	planned, err := setup.Plan(facets, baseline, setup.Selection{
+		Languages: req.languages, Strategies: req.strategies, IncludeBaseline: req.includeBaseline,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out(cmd, "Languages: %s\n", joinOr(req.languages, "none"))
+	out(cmd, "Strategies: %s\n", joinOr(req.strategies, "none"))
+	out(cmd, "Baseline: %d resource(s) %s\n", len(baseline.Resources), enabledWord(req.includeBaseline))
+	return appendUnique(ids, planned...), nil
+}
+
+// excludeResources drops the excluded IDs and reports what it did.
+func excludeResources(cmd *cobra.Command, ids, excluded []string) []string {
+	if len(excluded) == 0 {
+		return ids
+	}
+	var applied []string
+	for _, id := range excluded {
+		if slices.Contains(ids, id) {
+			applied = append(applied, id)
+		} else {
+			out(cmd, "Warning: excluded resource %s is not part of the selection\n", id)
+		}
+	}
+	if len(applied) > 0 {
+		out(cmd, "Excluded: %s\n", strings.Join(applied, ", "))
+	}
+	return slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return slices.Contains(applied, id) })
+}
+
+// initHarnesses merges the requested harnesses into the project's. Resources
+// merge across repeated inits, so harnesses must too: re-running init with one
+// harness must not drop the others and leave their projections stale. A plain
+// re-init keeps the configured list instead of injecting the defaults.
+func initHarnesses(cmd *cobra.Command, a *app.App, requested []string) ([]string, error) {
+	if err := validateHarnesses(a, requested); err != nil {
+		return nil, err
+	}
+	harnesses := requested
+	path := filepath.Join(a.Root, agentsDir, manifest.ConfigFile)
+	prev, err := manifest.LoadProject(path)
+	switch {
+	case err == nil:
+		harnesses = prev.Harnesses
+		if len(requested) > 0 {
+			harnesses = appendUnique(prev.Harnesses, requested...)
+		}
+	case !errors.Is(err, os.ErrNotExist):
+		return nil, fmt.Errorf("read existing project config: %w (fix or remove %s to re-init)", err, path)
+	}
+	noAgentsMD := boolFlag(cmd, "no-agents-md")
+	harnesses = ensureHarnessDefaults(a, harnesses, !noAgentsMD)
+	// Explicit flags win over the merged list: --no-agents-md must
+	// really drop every instructions entrypoint.
+	if noAgentsMD {
+		harnesses = a.Registry.WithoutEntrypoints(harnesses)
+	}
+	known := a.Registry.Names()
+	kept := make([]string, 0, len(harnesses))
+	for _, h := range harnesses {
+		if !slices.Contains(known, h) {
+			out(cmd, "Warning: dropping unknown harness %q from %s\n", h, path)
+			continue
+		}
+		kept = append(kept, h)
+	}
+	return kept, nil
+}
+
+func initFacets(cmd *cobra.Command, a *app.App) (setup.Facets, error) {
+	return setup.LoadFacets(resolveSetupFile(cmd, "facets", "facets.yaml", a.CatalogDir)...)
+}
+
+func initBaseline(cmd *cobra.Command, a *app.App) (setup.Baseline, error) {
+	return setup.LoadBaseline(resolveSetupFile(cmd, "baseline", "baseline.yaml", a.CatalogDir)...)
 }
 
 func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
@@ -327,7 +268,7 @@ func warnDuplicateNames(cmd *cobra.Command, a *app.App, ids []string) {
 func validateHarnesses(a *app.App, harnesses []string) error {
 	known := a.Registry.Names()
 	for _, h := range harnesses {
-		if !containsString(known, h) {
+		if !slices.Contains(known, h) {
 			return fmt.Errorf("unknown harness %q: available: %s", h, strings.Join(known, ", "))
 		}
 	}
@@ -337,7 +278,7 @@ func validateHarnesses(a *app.App, harnesses []string) error {
 func namedItems(names []string, selected []string) []tui.Item {
 	items := make([]tui.Item, 0, len(names))
 	for _, name := range names {
-		items = append(items, tui.Item{ID: name, Label: name, Selected: containsString(selected, name)})
+		items = append(items, tui.Item{ID: name, Label: name, Selected: slices.Contains(selected, name)})
 	}
 	return items
 }

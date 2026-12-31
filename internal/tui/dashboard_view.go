@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -199,6 +200,9 @@ func (d *Dashboard) viewHome(t Theme, width, height int) ([]string, [][2]string)
 // where a skill would land.
 func (d *Dashboard) viewHarness(t Theme, width, height int) ([]string, [][2]string) {
 	hint := "Pick one or more. Resources come next."
+	if n := len(d.data.Harnesses); n > 0 && d.missing() == n {
+		hint = "None was found on this computer. You can still prepare a project for one."
+	}
 	color := colMuted
 	if d.notice != "" {
 		hint, color = d.notice, colAccent
@@ -207,51 +211,73 @@ func (d *Dashboard) viewHarness(t Theme, width, height int) ([]string, [][2]stri
 		t.bold(colText, strings.TrimRight(fit("Which harnesses do you use?", width), " ")),
 		t.fg(color, strings.TrimRight(fit(hint, width), " ")),
 	}
-	size := clamp((height-len(out))/max(1, len(d.data.Harnesses)), 2, 4)
-	cellsPerType := clamp((width-21)/len(typeOrder)-1, 2, 10)
-	if height >= len(out)+1+size*len(d.data.Harnesses) {
+	shown, hidden := d.shown(), d.hidden()
+	if hidden > 0 {
+		height--
+	}
+	size := clamp((height-len(out))/max(1, len(shown)), 2, 4)
+	cells := clamp((width-21)/len(typeOrder)-1, 2, 10)
+	if height >= len(out)+1+size*len(shown) {
 		heads := ""
 		for _, typ := range typeOrder {
-			heads += fit(typ, cellsPerType) + " "
+			heads += fit(typ, cells) + " "
 		}
 		out = append(out, strings.Repeat(" ", 21)+t.fg(colMuted, strings.TrimRight(heads, " ")))
 	}
 	rows := max(1, (height-len(out))/size)
-	start := clamp(d.harness-rows/2, 0, max(0, len(d.data.Harnesses)-rows))
-	for i := start; i < min(len(d.data.Harnesses), start+rows); i++ {
-		h, c := d.data.Harnesses[i], d.choices[i]
-		hue, _ := d.hue(h.Name)
-		box := "[ ]"
-		if c.locked {
-			box = "[=]"
-		} else if c.on {
-			box = "[x]"
+	start := clamp(d.harness-rows/2, 0, max(0, len(shown)-rows))
+	for row := start; row < min(len(shown), start+rows); row++ {
+		out = append(out, d.harnessCard(t, shown[row], row == d.harness, width, size, cells)...)
+	}
+	if hidden > 0 {
+		more := fmt.Sprintf(" + %d not installed on this computer ", hidden)
+		if d.harness == len(shown) {
+			more = t.focus(more)
+		} else {
+			more = t.fg(colMuted, more)
 		}
-		title := fit(" "+box+" "+clean(h.Name), 18)
-		edge, name := t.fg(colRule, "▌"), t.fg(colText, title)
-		if c.on {
-			edge, name = t.fg(hue, "█"), t.bold(hue, title)
-		}
-		if !t.Color {
-			edge = pick(c.on, "|", " ")
-		}
-		if i == d.harness {
-			name = t.focus(title)
-		}
-		lane := ""
-		for _, typ := range typeOrder {
-			lane += strings.Repeat(supportCell(t, h.Support[typ], hue, false), cellsPerType) + " "
-		}
-		out = append(out, edge+name+"  "+strings.TrimRight(lane, " "))
-		detail := []string{accepts(h), target(h, Resource{ID: "<id>", Type: "skill"})}
-		for _, l := range detail[:min(len(detail), max(1, size-2))] {
-			out = append(out, edge+strings.Repeat(" ", 20)+t.fg(colMuted, strings.TrimRight(fit(l, width-21), " ")))
-		}
-		if size > 2 {
-			out = append(out, "")
-		}
+		out = append(out, more)
 	}
 	return out, [][2]string{{"up/down", "move"}, {"space", "choose"}, {"right", "next"}, {"left", "back"}, {"tab", "screens"}}
+}
+
+// harnessCard draws one harness on size lines; cells is the width of a type.
+func (d *Dashboard) harnessCard(t Theme, index int, focused bool, width, size, cells int) []string {
+	h, c := d.data.Harnesses[index], d.choices[index]
+	hue, _ := d.hue(h.Name)
+	box := "[ ]"
+	if c.locked {
+		box = "[=]"
+	} else if c.on {
+		box = "[x]"
+	}
+	title := fit(" "+box+" "+clean(h.Name), 18)
+	edge, name := t.fg(colRule, "▌"), t.fg(colText, title)
+	if c.on {
+		edge, name = t.fg(hue, "█"), t.bold(hue, title)
+	}
+	if !t.Color {
+		edge = pick(c.on, "|", " ")
+	}
+	if focused {
+		name = t.focus(title)
+	}
+	lane := ""
+	for _, typ := range typeOrder {
+		lane += strings.Repeat(supportCell(t, h.Support[typ], hue, false), cells) + " "
+	}
+	out := []string{edge + name + "  " + strings.TrimRight(lane, " ")}
+	detail := []string{accepts(h), target(h, Resource{ID: "<id>", Type: "skill"})}
+	if h.Missing {
+		detail[0] = "not installed, get it: " + clean(h.Setup)
+	}
+	for _, l := range detail[:min(len(detail), max(1, size-2))] {
+		out = append(out, edge+strings.Repeat(" ", 20)+t.fg(colMuted, strings.TrimRight(fit(l, width-21), " ")))
+	}
+	if size > 2 {
+		out = append(out, "")
+	}
+	return out
 }
 
 // accepts sums up a harness in words, for readers who cannot rely on colour.
@@ -518,7 +544,7 @@ func paintGroups(set map[string][]string, width int, focus string, paint func(ty
 		var b strings.Builder
 		for i := 0; i*perCell < len(ids); i++ {
 			chunk := ids[i*perCell : min(len(ids), (i+1)*perCell)]
-			b.WriteString(strings.Repeat(paint(typ, i, containsStr(chunk, focus)), perItem))
+			b.WriteString(strings.Repeat(paint(typ, i, slices.Contains(chunk, focus)), perItem))
 		}
 		groups = append(groups, b.String())
 	}
@@ -570,6 +596,7 @@ func (d *Dashboard) viewFinder(t Theme, f *finder, width, height int) ([]string,
 		left = width * 11 / 20
 	}
 	var list []string
+	shown := d.shown()
 	start := clamp(f.row-rows/2, 0, max(0, len(f.found)-rows))
 	for i := start; i < min(len(f.found), start+rows); i++ {
 		r := d.byID[f.found[i]]
@@ -579,7 +606,7 @@ func (d *Dashboard) viewFinder(t Theme, f *finder, width, height int) ([]string,
 		} else if f.marked[r.ID] {
 			mark = "+"
 		}
-		idWidth := max(16, left-7-11-20-len(d.data.Harnesses))
+		idWidth := max(16, left-7-11-20-len(shown))
 		plain := fmt.Sprintf(" %s %s %s %s ", mark, fit(clean(r.ID), idWidth), fit(r.Type, 10), fit(r.Category, 18))
 		if i == f.row {
 			plain = t.focus(plain)
@@ -588,7 +615,8 @@ func (d *Dashboard) viewFinder(t Theme, f *finder, width, height int) ([]string,
 			runes := []rune(plain)
 			plain = t.fg(colText, string(runes[:cut])) + t.fg(colMuted, string(runes[cut:]))
 		}
-		for _, h := range d.data.Harnesses {
+		for _, i := range shown {
+			h := d.data.Harnesses[i]
 			color, _ := d.hue(h.Name)
 			plain += supportCell(t, h.Support[r.Type], color, false)
 		}
@@ -627,7 +655,8 @@ func (d *Dashboard) detail(t Theme, f *finder, r Resource, width int) []string {
 		out = append(out, t.fg(colText, l))
 	}
 	out = append(out, "")
-	for _, h := range d.data.Harnesses {
+	for _, i := range d.shown() {
+		h := d.data.Harnesses[i]
 		color, _ := d.hue(h.Name)
 		out = append(out,
 			t.bold(color, fit(clean(h.Name), 11))+strings.Repeat(supportCell(t, h.Support[r.Type], color, false), max(1, width-11)),
