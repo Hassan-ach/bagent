@@ -368,6 +368,9 @@ func TestKeyReader(t *testing.T) {
 		{[]string{"\x1b[99x", "\x01"}, []string{"", ""}},
 		{[]string{"\x03\t\r \x7fa"}, []string{"quit", "tab", "confirm", "toggle", "backspace", "a"}},
 		{[]string{"\xc3", "\xa9"}, []string{"é"}},
+		{[]string{"\x1b[27u\x1b[13u\x1b[9u\x1b[9;2u\x1b[32u\x1b[127u"}, []string{"esc", "confirm", "tab", "backtab", "toggle", "backspace"}},
+		{[]string{"\x1b[1;1:1B\x1b[1;1:3B\x1b[27;1:3u"}, []string{"down", "", ""}},
+		{[]string{"\x1b[99;5u\x1b[113u\x1b[233u\x1b[97;5u\x1b[57414u\x1b[57441u"}, []string{"quit", "q", "é", "", "confirm", ""}},
 	} {
 		k := newKeyReader(&chunks{parts: c.parts, gap: 5 * time.Millisecond})
 		for i, want := range c.want {

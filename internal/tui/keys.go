@@ -2,6 +2,8 @@ package tui
 
 import (
 	"io"
+	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -87,23 +89,11 @@ func (k *keyReader) read() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	switch {
-	case b == 3:
-		return "quit", nil
-	case b == '\t':
-		return "tab", nil
-	case b == '\r' || b == '\n':
-		return "confirm", nil
-	case b == ' ':
-		return "toggle", nil
-	case b == 127 || b == 8:
-		return "backspace", nil
-	case b == 27:
+	if b == 27 {
 		return k.escape(), nil
-	case b < 32:
-		return "", nil
-	case b < utf8.RuneSelf:
-		return string(rune(b)), nil
+	}
+	if b < utf8.RuneSelf {
+		return asciiKey(b), nil
 	}
 	char := []byte{b}
 	for !utf8.FullRune(char) {
@@ -114,6 +104,53 @@ func (k *keyReader) read() (string, error) {
 		char = append(char, more)
 	}
 	return string(char), nil
+}
+
+func asciiKey(b byte) string {
+	switch b {
+	case 3:
+		return "quit"
+	case '\t':
+		return "tab"
+	case '\r', '\n':
+		return "confirm"
+	case ' ':
+		return "toggle"
+	case 127, 8:
+		return "backspace"
+	case 27:
+		return "esc"
+	}
+	if b < 32 {
+		return ""
+	}
+	return string(rune(b))
+}
+
+// kittyKey decodes the keyboard protocol of Kitty, Ghostty and others:
+// code;modifiers:event u.
+func kittyKey(code string, modifiers int) string {
+	n, err := strconv.Atoi(code)
+	if err != nil || n <= 0 {
+		return ""
+	}
+	const shift, ctrl = 1, 4
+	switch {
+	case modifiers&ctrl != 0:
+		if n == 'c' {
+			return "quit"
+		}
+		return ""
+	case n == '\t' && modifiers&shift != 0:
+		return "backtab"
+	case n == 57414: // keypad enter
+		return "confirm"
+	case n < utf8.RuneSelf:
+		return asciiKey(byte(n))
+	case n >= 57344 && n <= 63743: // private use: other functional keys
+		return ""
+	}
+	return string(rune(n))
 }
 
 func (k *keyReader) escape() string {
@@ -127,7 +164,7 @@ func (k *keyReader) escape() string {
 		return "esc"
 	}
 	params := ""
-	for len(params) < 16 {
+	for len(params) < 32 {
 		b, ok = k.soon()
 		if !ok {
 			return ""
@@ -137,7 +174,22 @@ func (k *keyReader) escape() string {
 		}
 		params += string(rune(b))
 	}
+	// Kitty style parameters are code;modifiers:event, with sub-fields.
+	fields := strings.Split(params, ";")
+	code, _, _ := strings.Cut(fields[0], ":")
+	modifiers := 0
+	if len(fields) > 1 {
+		mods, event, _ := strings.Cut(fields[1], ":")
+		if event == "3" {
+			return "" // key release
+		}
+		if m, err := strconv.Atoi(mods); err == nil {
+			modifiers = m - 1
+		}
+	}
 	switch b {
+	case 'u':
+		return kittyKey(code, modifiers)
 	case 'A':
 		return "up"
 	case 'B':
@@ -153,7 +205,7 @@ func (k *keyReader) escape() string {
 	case 'Z':
 		return "backtab"
 	case '~':
-		return map[string]string{"1": "home", "7": "home", "4": "end", "8": "end", "5": "pageup", "6": "pagedown"}[params]
+		return map[string]string{"1": "home", "7": "home", "4": "end", "8": "end", "5": "pageup", "6": "pagedown"}[code]
 	}
 	return ""
 }

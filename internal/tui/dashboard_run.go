@@ -62,10 +62,11 @@ func (s *Session) Run(d *Dashboard, t Theme) (Result, error) {
 		return Result{}, err
 	}
 	defer func() { _ = term.Restore(int(in.Fd()), state) }()
-	if _, err := io.WriteString(out, "\x1b[?1049h\x1b[?25l"); err != nil {
+	// >0u asks for plain key codes, <u gives the previous mode back.
+	if _, err := io.WriteString(out, "\x1b[?1049h\x1b[?25l\x1b[>0u"); err != nil {
 		return Result{}, err
 	}
-	defer func() { _, _ = io.WriteString(out, "\x1b[?25h\x1b[?1049l") }()
+	defer func() { _, _ = io.WriteString(out, "\x1b[<u\x1b[?25h\x1b[?1049l") }()
 
 	var mu sync.Mutex
 	width, height := 0, 0
