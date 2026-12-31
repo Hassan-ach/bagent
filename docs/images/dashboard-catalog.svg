@@ -417,8 +417,8 @@
 <text x="209.2" y="587.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>
 <text x="268.0" y="587.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">enter</text>
 <text x="318.4" y="587.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">mark</text>
-<text x="377.2" y="587.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
-<text x="410.8" y="587.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">plan</text>
-<text x="469.6" y="587.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">esc</text>
-<text x="503.2" y="587.5" fill="#9e9e9e" textLength="109.2" xml:space="preserve">clear or home</text>
+<text x="377.2" y="587.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">esc</text>
+<text x="410.8" y="587.5" fill="#9e9e9e" textLength="109.2" xml:space="preserve">clear or back</text>
+<text x="545.2" y="587.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
+<text x="578.8" y="587.5" fill="#9e9e9e" textLength="58.8" xml:space="preserve">screens</text>
 </g></svg>

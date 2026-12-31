@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"bufio"
 	"errors"
 	"io"
 	"os"
@@ -15,9 +14,49 @@ import (
 // device such as /dev/null).
 func IsTerminal(f *os.File) bool { return term.IsTerminal(int(f.Fd())) }
 
-// RunDashboard draws d full screen until the user leaves, then restores the
-// terminal. Nothing is written to the project: see Dashboard.Result.
-func RunDashboard(in, out *os.File, d *Dashboard, t Theme) (Result, error) {
+// Session owns the terminal while the dashboard is used, across several runs.
+type Session struct {
+	in, out *os.File
+	keys    *keyReader
+}
+
+func NewSession(in, out *os.File) *Session {
+	return &Session{in: in, out: out, keys: newKeyReader(in)}
+}
+
+// Again waits for the user after an action and reports whether to reopen the
+// dashboard.
+func (s *Session) Again() (bool, error) {
+	state, err := term.MakeRaw(int(s.in.Fd()))
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = term.Restore(int(s.in.Fd()), state) }()
+	s.keys.drain()
+	if _, err := io.WriteString(s.out, "\r\nenter  back to bagent    q  quit\r\n"); err != nil {
+		return false, err
+	}
+	for {
+		key, err := s.keys.read()
+		if errors.Is(err, io.EOF) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		switch key {
+		case "confirm", "esc", "backspace":
+			return true, nil
+		case "q", "quit":
+			return false, nil
+		}
+	}
+}
+
+// Run draws d full screen until the user leaves, then restores the terminal.
+// Nothing is written to the project: see Dashboard.Result.
+func (s *Session) Run(d *Dashboard, t Theme) (Result, error) {
+	in, out := s.in, s.out
 	state, err := term.MakeRaw(int(in.Fd()))
 	if err != nil {
 		return Result{}, err
@@ -66,7 +105,6 @@ func RunDashboard(in, out *os.File, d *Dashboard, t Theme) (Result, error) {
 	}()
 	defer func() { close(stop); wg.Wait() }()
 
-	reader := bufio.NewReader(in)
 	for {
 		mu.Lock()
 		err := draw()
@@ -74,7 +112,7 @@ func RunDashboard(in, out *os.File, d *Dashboard, t Theme) (Result, error) {
 		if err != nil {
 			return Result{}, err
 		}
-		key, err := readDashboardKey(reader)
+		key, err := s.keys.read()
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				return Result{}, nil
@@ -88,35 +126,4 @@ func RunDashboard(in, out *os.File, d *Dashboard, t Theme) (Result, error) {
 			return d.Result(), nil
 		}
 	}
-}
-
-// readDashboardKey refines ReadKey: the dashboard tells ctrl-c from esc, and
-// uses tab and shift-tab.
-func readDashboardKey(r *bufio.Reader) (string, error) {
-	first, err := r.Peek(1)
-	if err != nil {
-		return "", err
-	}
-	switch first[0] {
-	case 3:
-		_, _ = r.Discard(1)
-		return "quit", nil
-	case '\t':
-		_, _ = r.Discard(1)
-		return "tab", nil
-	case 27:
-		if r.Buffered() < 3 {
-			_, _ = r.Discard(r.Buffered())
-			return "esc", nil
-		}
-		if seq, err := r.Peek(3); err == nil && seq[1] == '[' && seq[2] == 'Z' {
-			_, _ = r.Discard(3)
-			return "backtab", nil
-		}
-	}
-	if first[0] >= 0x80 {
-		ch, _, err := r.ReadRune()
-		return string(ch), err
-	}
-	return ReadKey(r)
 }

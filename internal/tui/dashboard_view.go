@@ -46,6 +46,9 @@ func (d *Dashboard) View(t Theme, width, height int) []string {
 	case screenDoctor:
 		body, keys = d.viewDoctor(t, inner, bodyHeight)
 	}
+	if d.choosing {
+		keys = [][2]string{{"left/right", "choose a screen"}, {"enter", "open it"}, {"esc", "stay here"}}
+	}
 	lines := []string{d.header(t, inner), ""}
 	if len(body) > bodyHeight {
 		body = body[:bodyHeight]
@@ -74,8 +77,12 @@ func (d *Dashboard) header(t Theme, width int) string {
 		if width < 78 {
 			label = fmt.Sprintf(" %d ", s)
 		}
+		active := d.screen
+		if d.choosing {
+			active = d.target
+		}
 		switch {
-		case s != d.screen:
+		case s != active:
 			tabs.WriteString(t.fg(colMuted, label))
 		case t.Color:
 			tabs.WriteString(t.block(colAccent, label))
@@ -154,7 +161,7 @@ func (d *Dashboard) viewHome(t Theme, width, height int) ([]string, [][2]string)
 	if d.data.Note != "" {
 		out = append(out, "", center(t.fg(colAlarm, strings.TrimRight(fit(clean(d.data.Note), width), " "))))
 	}
-	return out, [][2]string{{"up/down", "move"}, {"enter", "open"}, {"tab", "next screen"}, {"/", "search"}, {"esc", "quit"}}
+	return out, [][2]string{{"arrows", "move"}, {"enter", "open"}, {"q", "quit"}}
 }
 
 func (d *Dashboard) viewCompose(t Theme, width, height int) ([]string, [][2]string) {
@@ -172,7 +179,7 @@ func (d *Dashboard) viewCompose(t Theme, width, height int) ([]string, [][2]stri
 		}
 		out = append(out, strings.TrimRight(pad(l, listWidth+3)+r, " "))
 	}
-	return out, [][2]string{{"space", "toggle"}, {"left/right", "resource"}, {"x", "drop"}, {"u", "undo"}, {"enter", "plan"}, {"tab", "next"}, {"esc", "home"}}
+	return out, [][2]string{{"space", "toggle"}, {"left/right", "resource"}, {"enter", "plan"}, {"esc", "back"}, {"tab", "screens"}, {"x", "drop"}, {"u", "undo"}}
 }
 
 func (d *Dashboard) choiceList(t Theme, height int) []string {
@@ -435,7 +442,7 @@ func (d *Dashboard) viewCatalog(t Theme, width, height int) ([]string, [][2]stri
 		t.fg(colAccent, "/ ") + t.bold(colText, strings.TrimLeft(d.query, " ")) + t.fg(colAccent, caret),
 		"",
 	}
-	keys := [][2]string{{"type", "search"}, {"up/down", "move"}, {"enter", "mark"}, {"tab", "plan"}, {"esc", "clear or home"}}
+	keys := [][2]string{{"type", "search"}, {"up/down", "move"}, {"enter", "mark"}, {"esc", "clear or back"}, {"tab", "screens"}}
 	if len(d.found) == 0 {
 		return append(out, t.fg(colMuted, "No match. Try fewer words.")), keys
 	}
@@ -513,7 +520,7 @@ func (d *Dashboard) detail(t Theme, r Resource, width int) []string {
 }
 
 func (d *Dashboard) viewPlan(t Theme, width, height int) ([]string, [][2]string) {
-	keys := [][2]string{{"up/down", "scroll"}, {"tab", "next screen"}, {"esc", "home"}}
+	keys := [][2]string{{"esc", "back"}, {"up/down", "scroll"}, {"tab", "screens"}}
 	reason := d.blocked()
 	if reason != "" {
 		out := []string{t.bold(colText, "Nothing to write")}
@@ -563,10 +570,10 @@ func (d *Dashboard) viewPlan(t Theme, width, height int) ([]string, [][2]string)
 }
 
 func (d *Dashboard) viewDoctor(t Theme, width, height int) ([]string, [][2]string) {
-	keys := [][2]string{{"r", "check again"}, {"tab", "next screen"}, {"esc", "home"}}
+	keys := [][2]string{{"esc", "back"}, {"r", "check again"}, {"tab", "screens"}}
 	switch {
 	case !d.data.Initialized:
-		return []string{t.bold(colText, "This project is not set up yet"), t.fg(colMuted, "Press 1 to choose resources and harnesses.")}, keys
+		return []string{t.bold(colText, "This project is not set up yet"), t.fg(colMuted, "Open Compose to choose resources and harnesses.")}, keys
 	case d.issErr != nil:
 		out := []string{t.bold(colAlarm, "The check could not run")}
 		for _, l := range wrap(clean(d.issErr.Error()), width, 4) {

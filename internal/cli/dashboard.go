@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -40,15 +41,25 @@ func runDashboard(cmd *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	data, err := dashboardData(cmd, a)
-	if err != nil {
-		return err
+	session := tui.NewSession(cmd.InOrStdin().(*os.File), cmd.OutOrStdout().(*os.File))
+	for {
+		// Reload every time: the previous round may have changed the project.
+		data, err := dashboardData(cmd, a)
+		if err != nil {
+			return err
+		}
+		res, err := session.Run(tui.NewDashboard(data), tui.DetectTheme())
+		if err != nil || res.Action == tui.ActionQuit {
+			return err
+		}
+		if err := applyDashboard(cmd, a, res); err != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "%s: %v\n", AppName, err)
+		}
+		again, err := session.Again()
+		if err != nil || !again {
+			return err
+		}
 	}
-	res, err := tui.RunDashboard(cmd.InOrStdin().(*os.File), cmd.OutOrStdout().(*os.File), tui.NewDashboard(data), tui.DetectTheme())
-	if err != nil {
-		return err
-	}
-	return applyDashboard(cmd, a, res)
 }
 
 func workspaceExists(a *app.App) (bool, error) {

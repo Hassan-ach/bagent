@@ -1,11 +1,12 @@
 package tui
 
 import (
-	"bufio"
 	"errors"
+	"io"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testData() Data {
@@ -53,7 +54,7 @@ func TestDashboardFirstRunAppliesSelection(t *testing.T) {
 	if got, want := d.NewIDs(), []string{"gamma", "alpha", "beta"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("NewIDs = %v, want %v", got, want)
 	}
-	if press(d, "3") {
+	if press(d, "3", "confirm") {
 		t.Fatal("opening the plan must not finish")
 	}
 	if !press(d, "confirm") {
@@ -66,7 +67,7 @@ func TestDashboardFirstRunAppliesSelection(t *testing.T) {
 }
 
 func TestDashboardQuitNeverApplies(t *testing.T) {
-	for _, keys := range [][]string{{"quit"}, {"esc"}, {"1", "q"}, {"3", "quit"}} {
+	for _, keys := range [][]string{{"quit"}, {"q"}, {"1", "confirm", "q"}, {"3", "confirm", "quit"}, {"tab", "quit"}} {
 		d := NewDashboard(testData())
 		if !press(d, keys...) {
 			t.Fatalf("%v should finish", keys)
@@ -79,7 +80,7 @@ func TestDashboardQuitNeverApplies(t *testing.T) {
 
 func TestDashboardComposeDropAndUndo(t *testing.T) {
 	d := NewDashboard(testData())
-	press(d, "1", "right", "x") // alpha, beta, gamma: drops beta
+	press(d, "1", "confirm", "right", "x") // alpha, beta, gamma: drops beta
 	if got := d.NewIDs(); !reflect.DeepEqual(got, []string{"gamma", "alpha"}) {
 		t.Fatalf("after drop: %v", got)
 	}
@@ -103,7 +104,7 @@ func TestDashboardComposeDropAndUndo(t *testing.T) {
 
 func TestDashboardShowsHarnessGaps(t *testing.T) {
 	d := NewDashboard(testData())
-	press(d, "1", "home", "down", "toggle")
+	press(d, "1", "confirm", "home", "down", "toggle")
 	for _, size := range [][2]int{{80, 24}, {120, 40}} {
 		got := text(d, size[0], size[1])
 		for _, want := range []string{"cursor skips 1 (agents).", "(degraded)", ".opencode/skills/alpha", "canonical"} {
@@ -128,16 +129,16 @@ func TestDashboardExistingProject(t *testing.T) {
 	if len(d.NewIDs()) != 0 {
 		t.Fatalf("a configured project must start with nothing new: %v", d.NewIDs())
 	}
-	press(d, "1", "toggle", "down", "down", "toggle", "x")
+	press(d, "1", "confirm", "toggle", "down", "down", "toggle", "x")
 	if !d.choices[0].on || !d.choices[2].on || len(d.dropped) != 0 {
 		t.Fatal("applied facets and installed resources cannot be removed here")
 	}
-	press(d, "3", "confirm")
+	press(d, "3", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "Nothing new to write") {
 		t.Fatal("nothing new must not apply")
 	}
 	// A new harness alone is worth an apply.
-	press(d, "1", "home", "down", "toggle", "3")
+	press(d, "1", "confirm", "home", "down", "toggle", "3", "confirm")
 	if !strings.Contains(text(d, 80, 24), "Render installed resources for cursor?") || !press(d, "confirm") {
 		t.Fatalf("adding a harness must apply:\n%s", text(d, 80, 24))
 	}
@@ -148,7 +149,7 @@ func TestDashboardExistingProject(t *testing.T) {
 
 func TestDashboardCatalog(t *testing.T) {
 	d := NewDashboard(testData())
-	press(d, "/", "d", "e", "l")
+	press(d, "2", "confirm", "d", "e", "l")
 	if !reflect.DeepEqual(d.found, []string{"delta"}) {
 		t.Fatalf("found %v", d.found)
 	}
@@ -181,7 +182,7 @@ func TestDashboardCatalog(t *testing.T) {
 		t.Fatal("second esc goes home")
 	}
 	// Marking a dropped resource brings it back.
-	press(d, "1", "x", "2", "a", "l", "p", "h", "confirm")
+	press(d, "1", "confirm", "x", "2", "confirm", "a", "l", "p", "h", "confirm")
 	if !containsStr(d.NewIDs(), "alpha") {
 		t.Fatalf("marked after drop: %v", d.NewIDs())
 	}
@@ -191,7 +192,7 @@ func TestDashboardUsesRankedSearch(t *testing.T) {
 	data := testData()
 	data.Search = func(q string) []string { return []string{"gamma", "alpha"} }
 	d := NewDashboard(data)
-	press(d, "2", "x")
+	press(d, "2", "confirm", "x")
 	if !reflect.DeepEqual(d.found, []string{"gamma", "alpha"}) {
 		t.Fatalf("found %v", d.found)
 	}
@@ -201,7 +202,7 @@ func TestDashboardPlanError(t *testing.T) {
 	data := testData()
 	data.Plan = func([]string) ([]PlanLine, error) { return nil, errors.New("dependency cycle") }
 	d := NewDashboard(data)
-	press(d, "3", "confirm")
+	press(d, "3", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "dependency cycle") {
 		t.Fatal("a broken plan must be shown and never applied")
 	}
@@ -209,7 +210,7 @@ func TestDashboardPlanError(t *testing.T) {
 
 func TestDashboardDoctor(t *testing.T) {
 	d := NewDashboard(testData())
-	press(d, "4", "confirm")
+	press(d, "4", "confirm", "confirm")
 	if !strings.Contains(text(d, 80, 24), "not set up yet") {
 		t.Fatal("doctor needs a project")
 	}
@@ -219,7 +220,7 @@ func TestDashboardDoctor(t *testing.T) {
 	var failure error
 	data.Check = func() ([]Problem, error) { return problems, failure }
 	d = NewDashboard(data)
-	press(d, "4", "confirm")
+	press(d, "4", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "No drift") {
 		t.Fatal("clean project")
 	}
@@ -247,7 +248,7 @@ func TestDashboardFitsEveryTerminal(t *testing.T) {
 	for _, color := range []bool{true, false} {
 		for _, size := range [][2]int{{20, 5}, {60, 18}, {79, 24}, {80, 24}, {99, 30}, {100, 30}, {120, 40}, {220, 70}} {
 			d := NewDashboard(data)
-			press(d, "1", "end", "toggle")
+			press(d, "1", "confirm", "end", "toggle")
 			for i := 0; i < int(screenCount); i++ {
 				lines := d.View(Theme{Color: color}, size[0], size[1])
 				if len(lines) > size[1] {
@@ -261,21 +262,54 @@ func TestDashboardFitsEveryTerminal(t *testing.T) {
 						t.Fatalf("NO_COLOR output has escapes: %q", l)
 					}
 				}
-				press(d, "tab")
+				press(d, "tab", "confirm")
 			}
 		}
 	}
 }
 
-func TestDashboardTabsWrapAround(t *testing.T) {
+func TestDashboardOnlyEnterOpensScreens(t *testing.T) {
 	d := NewDashboard(testData())
-	press(d, "backtab")
+	for _, k := range []string{"down", "right", "tab", "2", "up", "left", "backtab", "4", "toggle", "esc"} {
+		if d.HandleKey(k) || d.screen != screenHome {
+			t.Fatalf("%q left home for screen %d", k, d.screen)
+		}
+	}
+	press(d, "confirm")
 	if d.screen != screenDoctor {
+		t.Fatalf("enter opened %d", d.screen)
+	}
+	press(d, "tab") // wraps to Compose
+	if d.screen != screenDoctor || !d.choosing || d.target != screenCompose || !strings.Contains(text(d, 80, 24), "choose a screen") {
+		t.Fatalf("tab must only point: %+v", d.target)
+	}
+	press(d, "right", "esc")
+	if d.screen != screenDoctor || d.choosing {
+		t.Fatal("esc cancels the choice")
+	}
+	press(d, "2", "confirm")
+	if d.screen != screenCatalog {
 		t.Fatalf("screen %d", d.screen)
 	}
-	press(d, "tab", "down", "confirm")
-	if d.screen != screenCatalog {
-		t.Fatalf("menu opened screen %d", d.screen)
+}
+
+func TestDashboardBackRetracesSteps(t *testing.T) {
+	d := NewDashboard(testData())
+	press(d, "confirm", "confirm")
+	if d.screen != screenPlan {
+		t.Fatalf("screen %d", d.screen)
+	}
+	press(d, "esc")
+	if d.screen != screenCompose {
+		t.Fatalf("back from plan went to %d", d.screen)
+	}
+	press(d, "confirm", "backspace", "esc")
+	if d.screen != screenHome || len(d.trail) != 0 {
+		t.Fatalf("screen %d, trail %v", d.screen, d.trail)
+	}
+	press(d, "1", "confirm", "2", "confirm", "tab", "1", "confirm", "esc")
+	if d.screen != screenHome {
+		t.Fatalf("revisiting a screen must rewind, got %d", d.screen)
 	}
 }
 
@@ -302,16 +336,47 @@ func TestDetectThemeHonoursNoColor(t *testing.T) {
 	}
 }
 
-func TestReadDashboardKey(t *testing.T) {
-	for in, want := range map[string]string{
-		"\x03": "quit", "\t": "tab", "\x1b": "esc", "\x1b[Z": "backtab", "\x1b[A": "up", "\r": "confirm", "a": "a", "é": "é",
-	} {
-		got, err := readDashboardKey(bufio.NewReader(strings.NewReader(in)))
-		if err != nil || got != want {
-			t.Errorf("%q = %q, %v; want %q", in, got, err, want)
-		}
+// chunks delivers each string in its own Read, slowly, like a laggy terminal.
+type chunks struct {
+	parts []string
+	gap   time.Duration
+}
+
+func (c *chunks) Read(p []byte) (int, error) {
+	if len(c.parts) == 0 {
+		return 0, io.EOF
 	}
-	if _, err := readDashboardKey(bufio.NewReader(strings.NewReader(""))); err == nil {
-		t.Error("EOF must surface")
+	time.Sleep(c.gap)
+	n := copy(p, c.parts[0])
+	c.parts = c.parts[1:]
+	return n, nil
+}
+
+func TestKeyReader(t *testing.T) {
+	for _, c := range []struct {
+		parts []string
+		want  []string
+	}{
+		{[]string{"\x1b[A\x1b[B\x1b[C\x1b[D"}, []string{"up", "down", "right", "left"}},
+		{[]string{"\x1bOA\x1bOB"}, []string{"up", "down"}},
+		{[]string{"\x1b", "[", "B"}, []string{"down"}},
+		{[]string{"\x1b[", "1;2A"}, []string{"up"}},
+		{[]string{"\x1b[5~\x1b[6~\x1b[1~\x1b[4~\x1b[H\x1b[F\x1b[Z"}, []string{"pageup", "pagedown", "home", "end", "home", "end", "backtab"}},
+		{[]string{"\x1b"}, []string{"esc"}},
+		{[]string{"\x1b\x1b[A"}, []string{"esc", "up"}},
+		{[]string{"\x1bq"}, []string{"esc", "q"}},
+		{[]string{"\x1b[99x", "\x01"}, []string{"", ""}},
+		{[]string{"\x03\t\r \x7fa"}, []string{"quit", "tab", "confirm", "toggle", "backspace", "a"}},
+		{[]string{"\xc3", "\xa9"}, []string{"é"}},
+	} {
+		k := newKeyReader(&chunks{parts: c.parts, gap: 5 * time.Millisecond})
+		for i, want := range c.want {
+			if got, err := k.read(); err != nil || got != want {
+				t.Errorf("%q key %d = %q, %v; want %q", c.parts, i, got, err, want)
+			}
+		}
+		if _, err := k.read(); !errors.Is(err, io.EOF) {
+			t.Errorf("%q: want EOF, got %v", c.parts, err)
+		}
 	}
 }

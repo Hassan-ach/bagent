@@ -104,14 +104,10 @@
 <text x="217.6" y="335.5" fill="#eeeeee" textLength="151.2" xml:space="preserve">4  Check for drift</text>
 <text x="427.6" y="335.5" fill="#9e9e9e" textLength="260.4" xml:space="preserve">Compare files with the lockfile</text>
 <rect x="24.4" y="528.5" width="856.8" height="1.2" fill="#3a3a3a"/>
-<text x="24.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="58.8" xml:space="preserve">up/down</text>
-<text x="91.6" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>
-<text x="150.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">enter</text>
-<text x="200.8" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">open</text>
-<text x="259.6" y="551.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
-<text x="293.2" y="551.5" fill="#9e9e9e" textLength="92.4" xml:space="preserve">next screen</text>
-<text x="410.8" y="551.5" fill="#eeeeee" font-weight="700" textLength="8.4" xml:space="preserve">/</text>
-<text x="427.6" y="551.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">search</text>
-<text x="503.2" y="551.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">esc</text>
-<text x="536.8" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">quit</text>
+<text x="24.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">arrows</text>
+<text x="83.2" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>
+<text x="142.0" y="551.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">enter</text>
+<text x="192.4" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">open</text>
+<text x="251.2" y="551.5" fill="#eeeeee" font-weight="700" textLength="8.4" xml:space="preserve">q</text>
+<text x="268.0" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">quit</text>
 </g></svg>

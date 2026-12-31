@@ -71,14 +71,18 @@ coloured lane is a harness.
 
 | Key | Action |
 |---|---|
-| `1` to `4`, `tab`, `shift-tab` | change screen (in Catalog, digits go to the search) |
-| arrows, `page up`, `page down` | move |
+| arrows | move; on Home, point at a screen |
+| `enter` | open the selected screen; go from Compose to Plan; write from Plan and Doctor |
+| `esc` | go back to the previous screen (in Catalog, clears the search first) |
+| `tab` | point at another screen from anywhere, then `enter` to open it or `esc` to stay |
+| `1` to `4` | point at a screen directly, except in Catalog where digits are searched |
 | `space` | toggle a choice in Compose |
 | `x`, `u` | drop the highlighted resource, undo |
-| `/` | search the catalog |
-| `enter` | go forward; writes only from Plan and Doctor |
-| `esc` | go back; quits from Home |
-| `ctrl-c` | quit without writing |
+| `page up`, `page down` | scroll faster |
+| `q`, `ctrl-c` | quit without writing (`q` is a search letter in Catalog) |
+
+Only `enter` changes screen. After a write or a sync, the result is shown and
+`enter` brings you back to the dashboard.
 
 In an existing project the dashboard only adds: `[=]` marks what is already
 applied. Use `bagent remove` to take resources out. Conflicts follow

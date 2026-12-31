@@ -80,7 +80,8 @@ flowchart LR
 - `tui.Dashboard` is pure state: keys in, frames out. It has no filesystem access
   and never writes; it returns a `Result`.
 - `internal/cli/dashboard.go` fills `tui.Data` and applies the result after the
-  terminal is restored, through the same code as `add` and `sync`.
+  terminal is restored, through the same code as `add` and `sync`, then offers to
+  reopen the dashboard with fresh data.
 - Support levels come from each adapter's `Layout()`, so a new adapter appears in
   the dashboard without extra work. Per-resource `compatibility` declarations are
   not shown.

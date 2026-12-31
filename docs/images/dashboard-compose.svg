@@ -607,14 +607,14 @@
 <text x="74.8" y="695.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">toggle</text>
 <text x="150.4" y="695.5" fill="#eeeeee" font-weight="700" textLength="84.0" xml:space="preserve">left/right</text>
 <text x="242.8" y="695.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">resource</text>
-<text x="335.2" y="695.5" fill="#eeeeee" font-weight="700" textLength="8.4" xml:space="preserve">x</text>
-<text x="352.0" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">drop</text>
-<text x="410.8" y="695.5" fill="#eeeeee" font-weight="700" textLength="8.4" xml:space="preserve">u</text>
-<text x="427.6" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">undo</text>
-<text x="486.4" y="695.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">enter</text>
-<text x="536.8" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">plan</text>
-<text x="595.6" y="695.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
-<text x="629.2" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">next</text>
-<text x="688.0" y="695.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">esc</text>
-<text x="721.6" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">home</text>
+<text x="335.2" y="695.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">enter</text>
+<text x="385.6" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">plan</text>
+<text x="444.4" y="695.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">esc</text>
+<text x="478.0" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">back</text>
+<text x="536.8" y="695.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
+<text x="570.4" y="695.5" fill="#9e9e9e" textLength="58.8" xml:space="preserve">screens</text>
+<text x="654.4" y="695.5" fill="#eeeeee" font-weight="700" textLength="8.4" xml:space="preserve">x</text>
+<text x="671.2" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">drop</text>
+<text x="730.0" y="695.5" fill="#eeeeee" font-weight="700" textLength="8.4" xml:space="preserve">u</text>
+<text x="746.8" y="695.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">undo</text>
 </g></svg>

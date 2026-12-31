@@ -113,7 +113,12 @@ type Dashboard struct {
 	data   Data
 	byID   map[string]Resource
 	screen screen
+	trail  []screen
 	result Result
+
+	// choosing is on while the user points at another screen in the header.
+	choosing bool
+	target   screen
 
 	menu    int
 	choices []choice
@@ -273,6 +278,18 @@ func (d *Dashboard) refind() {
 }
 
 func (d *Dashboard) open(s screen) {
+	d.choosing = false
+	if s != d.screen {
+		// Reopening a visited screen rewinds to it, so back never loops.
+		trail := append(d.trail, d.screen)
+		for i, visited := range trail {
+			if visited == s {
+				trail = trail[:i]
+				break
+			}
+		}
+		d.trail = trail
+	}
 	d.screen = s
 	switch s {
 	case screenPlan:
@@ -288,47 +305,48 @@ func (d *Dashboard) open(s screen) {
 	}
 }
 
+// back returns to the screen the user came from.
+func (d *Dashboard) back() {
+	previous := screenHome
+	if n := len(d.trail); n > 0 {
+		previous = d.trail[n-1]
+	}
+	d.open(previous)
+}
+
 // HandleKey updates the state and reports whether the dashboard is done.
+// Arrows, tab and digits only point at a screen; enter is what opens it.
 func (d *Dashboard) HandleKey(key string) bool {
-	switch key {
-	case "quit":
+	if key == "quit" {
 		return true
-	case "esc":
-		if d.screen == screenCatalog && d.query != "" {
-			d.query = ""
-			d.refind()
-			return false
-		}
-		if d.screen == screenHome {
-			return true
-		}
-		d.open(screenHome)
-		return false
-	case "tab":
-		d.open((d.screen + 1) % screenCount)
-		return false
-	case "backtab":
-		d.open((d.screen + screenCount - 1) % screenCount)
+	}
+	if d.screen == screenHome {
+		return d.homeKey(key)
+	}
+	if d.choosing {
+		d.chooseKey(key)
 		return false
 	}
-	if d.screen != screenCatalog {
-		switch key {
-		case "1", "2", "3", "4":
-			d.open(screen(key[0] - '0'))
-			return false
-		case "/":
-			d.open(screenCatalog)
-			return false
-		case "q":
-			return true
-		}
+	typing := d.screen == screenCatalog
+	switch {
+	case key == "esc" && typing && d.query != "":
+		d.query = ""
+		d.refind()
+		return false
+	case key == "esc" || (key == "backspace" && !typing):
+		d.back()
+		return false
+	case key == "tab" || key == "backtab":
+		d.choosing, d.target = true, d.screen
+		d.chooseKey(key)
+		return false
+	case !typing && key >= "1" && key <= "4" && len(key) == 1:
+		d.choosing, d.target = true, screen(key[0]-'0')
+		return false
+	case !typing && key == "q":
+		return true
 	}
 	switch d.screen {
-	case screenHome:
-		d.menu = move(d.menu, key, int(screenCount)-1, int(screenCount))
-		if key == "confirm" || key == "toggle" {
-			d.open(screen(d.menu + 1))
-		}
 	case screenCompose:
 		d.composeKey(key)
 	case screenCatalog:
@@ -361,6 +379,41 @@ func (d *Dashboard) HandleKey(key string) bool {
 		}
 	}
 	return false
+}
+
+func (d *Dashboard) homeKey(key string) bool {
+	d.menu = int(point(screen(d.menu+1), key)) - 1
+	switch key {
+	case "confirm":
+		d.open(screen(d.menu + 1))
+	case "q":
+		return true
+	}
+	return false
+}
+
+func (d *Dashboard) chooseKey(key string) {
+	d.target = point(d.target, key)
+	switch key {
+	case "confirm":
+		d.open(d.target)
+	case "esc", "backspace":
+		d.choosing = false
+	}
+}
+
+// point moves a selection over the four screens, wrapping at both ends.
+func point(at screen, key string) screen {
+	const n = screenCount - 1
+	switch key {
+	case "right", "down", "tab", "j", "l":
+		return at%n + 1
+	case "left", "up", "backtab", "k", "h":
+		return (at+n-2)%n + 1
+	case "1", "2", "3", "4":
+		return screen(key[0] - '0')
+	}
+	return at
 }
 
 func (d *Dashboard) composeKey(key string) {
