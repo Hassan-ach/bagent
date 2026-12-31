@@ -1,0 +1,47 @@
+name: Website
+
+# Publishes website/ on GitHub Pages. Skipped until Pages is turned on:
+# Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/pages.yml"]
+  pull_request:
+    paths: ["website/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node website/check.mjs && node website/build.mjs
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node website/build.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

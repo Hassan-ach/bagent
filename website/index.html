@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bagent agent toolkit</title>
+<meta name="claude:search" content="Presentation site for bagent, a command-line toolkit that installs skills, agents, commands and rules for OpenCode, Claude Code, Codex, Cursor and Gemini. Try the interactive terminal demo, see what each tool receives, and copy the Linux and macOS install command. Dark terminal look with a mauve accent.">
+<meta name="description" content="Pick skills, agents, commands and rules once. bagent writes them for OpenCode, Claude Code, Codex, Cursor and Gemini.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="mark" href="#top"><b>B</b><i></i><i></i><i></i><i></i><i></i><span>bagent</span></a>
+  <nav aria-label="Main">
+    <a href="#demo">Demo</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/Hassan-ach/bagent">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="wrap hero">
+  <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 100" role="img" aria-label="bagent"><path fill="#eee" d="M0 0h80v20h-80zM0 20h30v20h-30zM60 20h30v20h-30zM0 40h80v20h-80zM0 60h30v20h-30zM60 60h30v20h-30zM0 80h80v20h-80z"/><g class="beams"><path fill="#ffd7ff" d="M100 9h690v2h-690zM150 2h30v17h-30zM260 2h90v17h-90zM380 2h90v17h-90zM500 2h40v17h-40zM580 2h30v17h-30zM640 2h110v17h-110z"/><path fill="#d7afff" d="M100 29h690v2h-690zM140 22h50v17h-50zM250 22h30v17h-30zM380 22h30v17h-30zM500 22h50v17h-50zM580 22h30v17h-30zM680 22h30v17h-30z"/><path fill="#d787ff" d="M100 49h690v2h-690zM130 42h30v17h-30zM170 42h30v17h-30zM250 42h30v17h-30zM300 42h50v17h-50zM380 42h70v17h-70zM500 42h30v17h-30zM540 42h30v17h-30zM580 42h30v17h-30zM680 42h30v17h-30z"/><path fill="#af87ff" d="M100 69h690v2h-690zM120 62h90v17h-90zM250 62h30v17h-30zM320 62h30v17h-30zM380 62h30v17h-30zM500 62h30v17h-30zM560 62h50v17h-50zM680 62h30v17h-30z"/><path fill="#875fd7" d="M100 89h690v2h-690zM110 82h30v17h-30zM190 82h30v17h-30zM260 82h90v17h-90zM380 82h90v17h-90zM500 82h30v17h-30zM570 82h40v17h-40zM680 82h30v17h-30z"/></g></svg></div>
+  <div class="intro">
+    <h1>Set up all your coding agents from one catalog</h1>
+    <div>
+      <p>Pick skills, agents, commands and rules once. bagent writes them the way OpenCode, Claude Code, Codex, Cursor and Gemini each expect, and shows what every tool will get before it writes a file.</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh</code><button type="button">Copy</button></div>
+      <p class="small">Linux and macOS. Installs to your home folder, without sudo.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="demo">
+  <h2>See what each tool really gets</h2>
+  <p class="lead">The same selection does not reach every tool: Codex and Cursor have no form for agents and commands. Change the selection and watch the gaps. Each block is one resource; select one to see where its file goes.</p>
+  <div class="term">
+    <div class="bar"><a class="mark" aria-hidden="true"><b>B</b><i></i><i></i><i></i><i></i><i></i></a><span>my-project</span><span class="tab">Compose</span></div>
+    <div class="panes">
+      <form id="choices" aria-label="Selection"></form>
+      <div class="view">
+        <p id="count" aria-live="polite"></p>
+        <p id="gaps" class="dim"></p>
+        <div id="lanes"></div>
+        <div class="pick"><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><span id="focus"></span></div>
+      </div>
+    </div>
+    <p class="keys"><span><i class="full"></i>native</span><span><i class="part"></i>degraded</span><span><i class="none"></i>skipped</span></p>
+  </div>
+  <noscript><p>The demo needs JavaScript. The captures below show the same screens.</p></noscript>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>813 resources, ready to use</h2>
+    <div class="stock" id="stock" role="img" aria-label="465 skills, 131 rules, 119 commands, 89 agents, 7 automations, 2 workflows">
+      <div style="--n:465;--c:#d7afff"><b>465</b>skills</div>
+      <div style="--n:131;--c:#ffd75f"><b>131</b>rules</div>
+      <div style="--n:119;--c:#ff875f"><b>119</b>commands</div>
+      <div style="--n:89;--c:#87d7af"><b>89</b>agents</div>
+      <div style="--n:9;--c:#87afff"><b>9</b>other</div>
+    </div>
+    <p class="lead">The catalog is a folder of plain files. Add your own resources, import them from a repository with <code>bagent fetch</code>, or edit what is there. The last nine are seven automations, such as MCP servers, and two workflows.</p>
+  </div>
+</section>
+
+<section class="wrap" id="dashboard">
+  <h2>The whole setup, in your terminal</h2>
+  <p class="lead">Run <code>bagent</code> in a project. The right arrow goes on, the left arrow goes back, and your choices stay.</p>
+  <ol class="steps">
+    <li><b>Harness</b>Choose the tools you use. The rest opens after that.</li>
+    <li><b>Compose</b>Pick languages, strategies and the baseline. Your project's languages are already ticked.</li>
+    <li><b>Catalog</b>Search for anything else and mark it.</li>
+    <li><b>Plan</b>Review every change. Files are written only when you press enter here.</li>
+  </ol>
+  <figure><div class="scroll"><img src="images/dashboard-harness.svg" alt="Harness screen: one card per tool, with what it accepts, degrades or skips" width="973" height="572" loading="lazy"></div></figure>
+</section>
+
+<section class="wrap two">
+  <div>
+    <h2>Build your profile on top of another</h2>
+    <p>A profile is a named set of resources you can install anywhere. Start from <code>go-backend</code>, add what your team needs, and give it a name. When the base changes, your profile follows.</p>
+    <pre><code>id: team-api
+name: Team API
+extends:
+  - go-backend
+resources:
+  - tdd</code></pre>
+    <div class="cmd"><code>bagent init --profile team-api</code><button type="button">Copy</button></div>
+  </div>
+  <figure><div class="scroll"><img src="images/dashboard-profiles.svg" alt="Profiles screen: the list of profiles and the resources of the selected one" width="973" height="572" loading="lazy"></div></figure>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Your edits are not overwritten by surprise</h2>
+    <p class="lead">bagent keeps a checksum of every file it writes. <code>bagent doctor</code> lists what is missing or edited, and <code>bagent sync</code> repairs it. You decide what happens to an edited file with <code>conflict_policy</code>:</p>
+    <dl class="rules">
+      <div><dt>fail</dt><dd>Stop and tell you. This is the default.</dd></div>
+      <div><dt>skip</dt><dd>Leave your version in place.</dd></div>
+      <div><dt>backup</dt><dd>Keep a copy, then write the new version.</dd></div>
+      <div><dt>force</dt><dd>Write the new version.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap" id="install">
+  <h2>Install</h2>
+  <div class="ways">
+    <div>
+      <h3>Linux and macOS</h3>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh</code><button type="button">Copy</button></div>
+      <p>Installs the binary and the catalog, after checking the binary's SHA-256. Run it again to update: resources and profiles you added are kept.</p>
+    </div>
+    <div>
+      <h3>From source, with Go 1.23</h3>
+      <div class="cmd"><code>git clone https://github.com/Hassan-ach/bagent
+cd bagent &amp;&amp; make install
+bagent config set-catalog "$PWD/catalog"</code><button type="button">Copy</button></div>
+      <p>Release 0.1.0 does not have the dashboard yet. Until the next release, this is the way to get it.</p>
+    </div>
+    <div>
+      <h3>Windows</h3>
+      <p>Download the archive from the <a href="https://github.com/Hassan-ach/bagent/releases">releases page</a> and put <code>bagent.exe</code> on your PATH.</p>
+    </div>
+  </div>
+  <h3>Then, in your project</h3>
+  <div class="cmd"><code>cd my-project
+bagent</code><button type="button">Copy</button></div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>bagent is open source, under the MIT licence.</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/Hassan-ach/bagent/tree/main/docs">Documentation</a>
+      <a href="https://github.com/Hassan-ach/bagent/releases">Releases</a>
+      <a href="https://github.com/Hassan-ach/bagent/issues">Issues</a>
+    </nav>
+  </div>
+</footer>
+<script defer src="data.js"></script>
+<script defer src="app.js"></script>
+</body>
+</html>

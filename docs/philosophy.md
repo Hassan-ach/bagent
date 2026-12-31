@@ -47,7 +47,7 @@ The **agentsmd** adapter generates `AGENTS.md` as a **routing table**: categorie
 
 ### 6. Progressive disclosure in UX
 
-`init` starts with languages and strategies (facets), then baseline review, then harness choice, then preview vs write. Power users use flags (`--language`, `--profile`, `--yes`). CI uses non-interactive paths without forking the same logic.
+`init` starts with the harness choice, then languages and strategies (facets), then baseline review, then preview vs write. Power users use flags (`--language`, `--profile`, `--yes`). CI uses non-interactive paths without forking the same logic.
 
 ## Non-goals (current scope)
 

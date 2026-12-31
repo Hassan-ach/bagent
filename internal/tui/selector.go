@@ -5,11 +5,15 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Hassan-ach/bagent/internal/search"
 )
 
 var ErrAborted = errors.New("selection aborted")
+
+// ErrBack is returned when the user asks for the previous step.
+var ErrBack = errors.New("previous step requested")
 
 type Item struct {
 	ID       string
@@ -28,6 +32,10 @@ type Selector struct {
 	Prompt string
 
 	Controls string
+
+	// Back lets the left arrow return ErrBack; Next lets the right arrow
+	// confirm. Leave Next off wherever confirming writes files.
+	Back, Next bool
 
 	filter string
 	cursor int
@@ -118,7 +126,8 @@ func (s *Selector) HandleKey(key string) (done bool) {
 	case "abort":
 		return true
 	default:
-		if key != "" && key[0] >= 0x20 && key != "\x7f" {
+		// Named keys such as "left" are not text.
+		if utf8.RuneCountInString(key) == 1 && key[0] >= 0x20 && key != "\x7f" {
 			s.filter += key
 			s.cursor = 0
 		}
@@ -157,11 +166,18 @@ func (s *Selector) Render(w io.Writer) {
 	if s.Controls != "" {
 		fmt.Fprintf(&b, "%s\n\n", s.Controls)
 	} else {
+		steps := ""
+		if s.Back {
+			steps += " · ← back"
+		}
+		if s.Next {
+			steps += " · → next"
+		}
 		action := "toggle"
 		if s.Single {
 			action = "select"
 		}
-		fmt.Fprintf(&b, "↑/↓ move · space %s · enter confirm · esc cancel\n\n", action)
+		fmt.Fprintf(&b, "↑/↓ move · space %s · enter confirm%s · esc cancel\n\n", action, steps)
 	}
 	if len(visible) == 0 {
 		b.WriteString("  (no match)\n")

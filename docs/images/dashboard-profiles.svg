@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 972.8 572" role="img" aria-label="bagent dashboard, Profiles screen"><title>bagent dashboard, Profiles screen</title><rect width="100%" height="100%" rx="10" fill="#121212"/><g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect x="24.4" y="16" width="25.2" height="18" fill="#eeeeee"/>
+<text x="32.8" y="29.5" fill="#121212" font-weight="700" textLength="8.4" xml:space="preserve">B</text>
+<rect x="49.6" y="16" width="8.4" height="18" fill="#ffd7ff"/>
+<rect x="58.0" y="16" width="8.4" height="18" fill="#d7afff"/>
+<rect x="66.4" y="16" width="8.4" height="18" fill="#d787ff"/>
+<rect x="74.8" y="16" width="8.4" height="18" fill="#af87ff"/>
+<rect x="83.2" y="16" width="8.4" height="18" fill="#875fd7"/>
+<text x="100.0" y="29.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">bagent</text>
+<text x="167.2" y="29.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">demo</text>
+<text x="427.6" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">1 Harness</text>
+<text x="520.0" y="29.5" fill="#6c6c6c" textLength="75.6" xml:space="preserve">2 Compose</text>
+<text x="612.4" y="29.5" fill="#6c6c6c" textLength="75.6" xml:space="preserve">3 Catalog</text>
+<text x="704.8" y="29.5" fill="#6c6c6c" textLength="50.4" xml:space="preserve">4 Plan</text>
+<text x="772.0" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<rect x="847.6" y="16" width="100.8" height="18" fill="#d7afff"/>
+<text x="856.0" y="29.5" fill="#121212" font-weight="700" textLength="84.0" xml:space="preserve">6 Profiles</text>
+<rect x="24.4" y="41.5" width="302.4" height="3" fill="#d7afff"/>
+<rect x="326.8" y="41.5" width="621.6" height="3" fill="#3a3a3a"/>
+<text x="24.4" y="65.5" fill="#eeeeee" font-weight="700" textLength="285.6" xml:space="preserve">Which profiles should it build on?</text>
+<text x="24.4" y="83.5" fill="#9e9e9e" textLength="546.0" xml:space="preserve">Optional. 51 resources inherited; later changes to a base follow.</text>
+<text x="32.8" y="119.5" fill="#d7afff" textLength="327.6" xml:space="preserve">[x] addyosmani-agent-skills          42</text>
+<text x="402.4" y="119.5" fill="#d7afff" font-weight="700" textLength="159.6" xml:space="preserve">Distributed Systems</text>
+<rect x="24.4" y="124" width="352.8" height="18" fill="#d7afff"/>
+<text x="32.8" y="137.5" fill="#121212" font-weight="700" textLength="327.6" xml:space="preserve">[x] distributed-systems               9</text>
+<text x="402.4" y="137.5" fill="#eeeeee" textLength="537.6" xml:space="preserve">Distributed architecture, messaging, idempotency, observability,</text>
+<text x="32.8" y="155.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] full-stack                       10</text>
+<text x="402.4" y="155.5" fill="#eeeeee" textLength="176.4" xml:space="preserve">and failure analysis.</text>
+<text x="32.8" y="173.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] go-backend                        9</text>
+<text x="32.8" y="191.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] java-spring-boot                 10</text>
+<text x="402.4" y="191.5" fill="#9e9e9e" textLength="117.6" xml:space="preserve">redis-patterns</text>
+<text x="32.8" y="209.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] mattpocock-skills                28</text>
+<text x="402.4" y="209.5" fill="#9e9e9e" textLength="134.4" xml:space="preserve">quarkus-patterns</text>
+<text x="32.8" y="227.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] pstack                           50</text>
+<text x="402.4" y="227.5" fill="#9e9e9e" textLength="142.8" xml:space="preserve">postgres-patterns</text>
+<text x="32.8" y="245.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] rust-backend                      9</text>
+<text x="402.4" y="245.5" fill="#9e9e9e" textLength="100.8" xml:space="preserve">tdd-workflow</text>
+<text x="402.4" y="263.5" fill="#9e9e9e" textLength="92.4" xml:space="preserve">code-review</text>
+<text x="402.4" y="281.5" fill="#9e9e9e" textLength="126.0" xml:space="preserve">security-review</text>
+<text x="402.4" y="299.5" fill="#9e9e9e" textLength="100.8" xml:space="preserve">git-workflow</text>
+<text x="402.4" y="317.5" fill="#9e9e9e" textLength="109.2" xml:space="preserve">specification</text>
+<text x="402.4" y="335.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">planning</text>
+<rect x="24.4" y="528.5" width="924.0" height="1.2" fill="#3a3a3a"/>
+<text x="24.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="58.8" xml:space="preserve">up/down</text>
+<text x="91.6" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>
+<text x="150.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">space</text>
+<text x="200.8" y="551.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">choose</text>
+<text x="276.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">right</text>
+<text x="326.8" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">next</text>
+<text x="385.6" y="551.5" fill="#eeeeee" font-weight="700" textLength="33.6" xml:space="preserve">left</text>
+<text x="427.6" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">back</text>
+<text x="486.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
+<text x="520.0" y="551.5" fill="#9e9e9e" textLength="58.8" xml:space="preserve">screens</text>
+</g></svg>

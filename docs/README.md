@@ -15,7 +15,8 @@ This directory is the detailed reference for **bagent** (Universal Agent Toolkit
 | [Harness adapters](adapters.md) | Rendering and native adapters |
 | [Automations (MCP, hooks, scripts)](automations.md) | MCP servers, hooks, plugins, limits, `add` examples |
 | [CLI & UX](cli.md) | Commands, TUI, flags, config |
-| [Development](development.md) | Build, test, seed, extending the tool |
+| [Development](development.md) | Build, test, seed, releases and installer, extending the tool |
+| [Website](../website/README.md) | The presentation site, a separate package |
 
 ## Diagram index
 

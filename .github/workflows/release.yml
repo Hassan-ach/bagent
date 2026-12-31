@@ -61,10 +61,18 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+
+      # install.sh installs this next to the binaries.
+      - name: Catalog archive
+        run: tar -czf "dist/bagent_${GITHUB_REF_NAME#v}_catalog.tar.gz" -C src catalog
 
       - name: Checksums
         run: |

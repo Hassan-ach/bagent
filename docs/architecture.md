@@ -141,6 +141,7 @@ sequenceDiagram
 | `internal/fetch` | Clone/scan remote repositories, orchestrate fetch, import findings |
 | `internal/setup` | Facets, baseline, interactive selection |
 | `internal/profile` | Load/compose YAML profiles |
+| `internal/tui` | Dashboard and pickers; pure state and rendering, no project I/O |
 | `internal/search` | Shared token matching for CLI/TUI |
 | `internal/config` | User-level default catalog path and install settings |
 | `internal/importer` | `import` command plumbing |

@@ -63,9 +63,29 @@ internal/            libraries (see architecture.md)
 catalog/             large seeded resource tree
 schemas/             JSON Schema
 tests/e2e/           CLI black-box tests
+install.sh           release installer for Linux and macOS
+scripts/install.sh   build and install from a checkout
+website/             presentation site, a separate package (see website/README.md)
 ```
 
 Profiles live in `catalog/profiles/` by default; `--profiles-dir` points at another directory.
+
+## Releases and the installer
+
+Pushing a `v*` tag builds the binaries, a `bagent_<version>_catalog.tar.gz` archive and
+`checksums.txt`. `install.sh` reads `checksums.txt` to find the version and refuses any
+archive that does not match. Releases without a catalog archive (0.1.0) fall back to the
+tagged sources, which have no checksum.
+
+On update, files shipped by the previous release (listed in `catalog.files`) are replaced
+and everything else in the catalog is kept. The old catalog stays in `catalog.previous`.
+`tests/e2e/shell/test_install.sh` covers this offline with a fake release.
+
+## Website
+
+`website/` is separate from the Go code. `.github/workflows/pages.yml` checks it on pull
+requests and publishes it from `main` once GitHub Pages is on; see
+[website/README.md](../website/README.md#publish-on-github-pages).
 
 ## Working on the catalog
 
@@ -83,7 +103,7 @@ See [Harness adapters](adapters.md). After code changes:
 
 ## Working on CLI
 
-Commands split across `internal/cli/` by area: `root.go`, `cmd_init.go`, `cmd_catalog.go`, `cmd_installed.go`, `cmd_lifecycle.go`, `cmd_fetch.go` (+ `cmd_fetch_output.go`, `cmd_fetch_ui.go`), `cmd_import.go`, `cmd_profile.go`, `cmd_seed.go`, `cmd_validate.go`, `cmd_doctor.go`, `cmd_config.go`, `apply.go`, `picker.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`); the `cmd_fetch*.go` files wire flags and presentation around `fetch.RunCLI`, plus the project-catalog install and category selection.
+Commands split across `internal/cli/` by area: `root.go`, `cmd_init.go`, `cmd_catalog.go`, `cmd_installed.go`, `cmd_lifecycle.go`, `cmd_fetch.go` (+ `cmd_fetch_output.go`, `cmd_fetch_ui.go`), `cmd_import.go`, `cmd_profile.go`, `cmd_seed.go`, `cmd_validate.go`, `cmd_doctor.go`, `cmd_config.go`, `apply.go`, `picker.go`, `dashboard.go`. Shared install confirmation lives in `apply.go` (`confirmApply`, `normalizeProjectConfig`); the `cmd_fetch*.go` files wire flags and presentation around `fetch.RunCLI`, plus the project-catalog install and category selection.
 
 Shared parsing rules live in `internal/meta` (frontmatter, ID normalization) and shared tree-walking rules in `internal/discovery` (skipped directories, harness config roots, conventional layouts).
 

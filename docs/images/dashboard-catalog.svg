@@ -1,0 +1,428 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 608" role="img" aria-label="bagent dashboard, Catalog screen"><title>bagent dashboard, Catalog screen</title><rect width="100%" height="100%" rx="10" fill="#121212"/><g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect x="24.4" y="16" width="25.2" height="18" fill="#eeeeee"/>
+<text x="32.8" y="29.5" fill="#121212" font-weight="700" textLength="8.4" xml:space="preserve">B</text>
+<rect x="49.6" y="16" width="8.4" height="18" fill="#ffd7ff"/>
+<rect x="58.0" y="16" width="8.4" height="18" fill="#d7afff"/>
+<rect x="66.4" y="16" width="8.4" height="18" fill="#d787ff"/>
+<rect x="74.8" y="16" width="8.4" height="18" fill="#af87ff"/>
+<rect x="83.2" y="16" width="8.4" height="18" fill="#875fd7"/>
+<text x="100.0" y="29.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">bagent</text>
+<text x="167.2" y="29.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">demo</text>
+<text x="494.8" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">1 Harness</text>
+<text x="587.2" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">2 Compose</text>
+<rect x="671.2" y="16" width="92.4" height="18" fill="#d7afff"/>
+<text x="679.6" y="29.5" fill="#121212" font-weight="700" textLength="75.6" xml:space="preserve">3 Catalog</text>
+<text x="772.0" y="29.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">4 Plan</text>
+<text x="839.2" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<text x="923.2" y="29.5" fill="#9e9e9e" textLength="84.0" xml:space="preserve">6 Profiles</text>
+<text x="24.4" y="65.5" fill="#eeeeee" font-weight="700" textLength="159.6" xml:space="preserve">27 of 813 resources</text>
+<text x="948.4" y="65.5" fill="#d7afff" font-weight="700" textLength="67.2" xml:space="preserve">1 marked</text>
+<text x="24.4" y="83.5" fill="#d7afff" textLength="8.4" xml:space="preserve">/</text>
+<text x="41.2" y="83.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tdd</text>
+<rect x="66.4" y="70" width="8.4" height="18" fill="#d7afff"/>
+<text x="49.6" y="119.5" fill="#eeeeee" textLength="25.2" xml:space="preserve">tdd</text>
+<text x="234.4" y="119.5" fill="#9e9e9e" textLength="151.2" xml:space="preserve">command    testing</text>
+<rect x="486.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="106" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="119.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="119.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="106" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="119.5" fill="#eeeeee" font-weight="700" textLength="84.0" xml:space="preserve">django-tdd</text>
+<rect x="24.4" y="124" width="462.0" height="18" fill="#d7afff"/>
+<text x="32.8" y="137.5" fill="#121212" font-weight="700" textLength="428.4" xml:space="preserve">+ django-tdd            skill      languages/python</text>
+<rect x="486.4" y="124" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="124" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="124" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="124" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="124" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="137.5" fill="#9e9e9e" textLength="319.2" xml:space="preserve">skill, languages/python, 0.1.0, marked</text>
+<text x="49.6" y="155.5" fill="#eeeeee" textLength="84.0" xml:space="preserve">pstack-tdd</text>
+<text x="234.4" y="155.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">skill      engineering</text>
+<rect x="486.4" y="142" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="142" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="142" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="142" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="142" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="173.5" fill="#eeeeee" textLength="67.2" xml:space="preserve">java-tdd</text>
+<text x="234.4" y="173.5" fill="#9e9e9e" textLength="210.0" xml:space="preserve">skill      languages/java</text>
+<rect x="486.4" y="160" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="160" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="160" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="160" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="160" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="173.5" fill="#eeeeee" textLength="411.6" xml:space="preserve">Django testing strategies with pytest-django, TDD</text>
+<text x="49.6" y="191.5" fill="#eeeeee" textLength="92.4" xml:space="preserve">laravel-tdd</text>
+<text x="234.4" y="191.5" fill="#9e9e9e" textLength="201.6" xml:space="preserve">skill      languages/php</text>
+<rect x="486.4" y="178" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="178" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="178" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="178" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="191.5" fill="#eeeeee" textLength="403.2" xml:space="preserve">methodology, factory_boy, mocking, coverage, and</text>
+<text x="49.6" y="209.5" fill="#eeeeee" textLength="117.6" xml:space="preserve">mattpocock-tdd</text>
+<text x="234.4" y="209.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">skill      engineering</text>
+<rect x="486.4" y="196" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="196" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="196" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="196" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="196" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="209.5" fill="#eeeeee" textLength="369.6" xml:space="preserve">testing Django REST Framework APIs. Use when</text>
+<text x="49.6" y="227.5" fill="#eeeeee" textLength="75.6" xml:space="preserve">tdd-guide</text>
+<text x="234.4" y="227.5" fill="#9e9e9e" textLength="151.2" xml:space="preserve">agent      testing</text>
+<rect x="486.4" y="214" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="214" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="227.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="227.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="214" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="227.5" fill="#eeeeee" textLength="420.0" xml:space="preserve">writing Django or DRF tests with pytest-django, or</text>
+<text x="49.6" y="245.5" fill="#eeeeee" textLength="100.8" xml:space="preserve">tdd-workflow</text>
+<text x="234.4" y="245.5" fill="#9e9e9e" textLength="151.2" xml:space="preserve">skill      testing</text>
+<rect x="486.4" y="232" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="232" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="232" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="232" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="232" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="245.5" fill="#eeeeee" textLength="302.4" xml:space="preserve">driving a Django feature test-first.</text>
+<text x="49.6" y="263.5" fill="#eeeeee" textLength="126.0" xml:space="preserve">addyosmani-test</text>
+<text x="234.4" y="263.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">command    engineering</text>
+<rect x="486.4" y="250" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="250" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="250" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="281.5" fill="#eeeeee" textLength="176.4" xml:space="preserve">brownfield-retrospec…</text>
+<text x="234.4" y="281.5" fill="#9e9e9e" textLength="159.6" xml:space="preserve">skill      planning</text>
+<rect x="486.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="268" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="268" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="268" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="268" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="281.5" fill="#ffd75f" font-weight="700" textLength="67.2" xml:space="preserve">opencode</text>
+<rect x="679.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="688.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="696.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="704.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="713.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="721.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="730.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="738.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="746.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="755.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="763.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="772.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="780.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="788.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="797.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="805.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="814.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="822.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="830.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="839.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="847.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="856.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="864.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="872.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="881.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="889.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="898.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="906.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="914.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="923.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="931.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="940.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="948.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="956.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="965.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="973.6" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="982.0" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="990.4" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="998.8" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="1007.2" y="268" width="8.4" height="18" fill="#ffd75f"/>
+<text x="49.6" y="299.5" fill="#eeeeee" textLength="67.2" xml:space="preserve">cpp-test</text>
+<text x="234.4" y="299.5" fill="#9e9e9e" textLength="201.6" xml:space="preserve">command    languages/cpp</text>
+<rect x="486.4" y="286" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="286" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="299.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="299.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="286" width="8.4" height="18" fill="#ff87d7"/>
+<text x="679.6" y="299.5" fill="#9e9e9e" textLength="302.4" xml:space="preserve">.opencode/skills/django-tdd/SKILL.md</text>
+<text x="49.6" y="317.5" fill="#eeeeee" textLength="58.8" xml:space="preserve">go-test</text>
+<text x="234.4" y="317.5" fill="#9e9e9e" textLength="193.2" xml:space="preserve">command    languages/go</text>
+<rect x="486.4" y="304" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="317.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="317.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="304" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="317.5" fill="#ff875f" font-weight="700" textLength="50.4" xml:space="preserve">claude</text>
+<rect x="679.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="688.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="696.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="704.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="713.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="721.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="730.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="738.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="746.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="755.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="763.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="772.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="780.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="788.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="797.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="805.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="814.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="822.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="830.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="839.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="847.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="856.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="864.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="872.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="881.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="889.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="898.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="906.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="914.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="923.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="931.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="940.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="948.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="956.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="965.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="973.6" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="982.0" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="990.4" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="998.8" y="304" width="8.4" height="18" fill="#ff875f"/>
+<rect x="1007.2" y="304" width="8.4" height="18" fill="#ff875f"/>
+<text x="49.6" y="335.5" fill="#eeeeee" textLength="117.6" xml:space="preserve">golang-testing</text>
+<text x="234.4" y="335.5" fill="#9e9e9e" textLength="193.2" xml:space="preserve">skill      languages/go</text>
+<rect x="486.4" y="322" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="322" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="322" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="322" width="8.4" height="18" fill="#ff87d7"/>
+<text x="679.6" y="335.5" fill="#9e9e9e" textLength="285.6" xml:space="preserve">.claude/skills/django-tdd/SKILL.md</text>
+<text x="49.6" y="353.5" fill="#eeeeee" textLength="117.6" xml:space="preserve">implementation</text>
+<text x="234.4" y="353.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">skill      engineering</text>
+<rect x="486.4" y="340" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="340" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="340" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="340" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="353.5" fill="#87d7af" font-weight="700" textLength="42.0" xml:space="preserve">codex</text>
+<rect x="679.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="688.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="696.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="704.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="713.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="721.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="730.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="738.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="746.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="755.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="763.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="772.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="780.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="788.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="797.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="805.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="814.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="822.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="830.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="839.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="847.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="856.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="864.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="872.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="881.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="889.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="898.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="906.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="914.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="923.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="931.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="940.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="948.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="956.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="965.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="973.6" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="982.0" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="990.4" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="998.8" y="340" width="8.4" height="18" fill="#87d7af"/>
+<rect x="1007.2" y="340" width="8.4" height="18" fill="#87d7af"/>
+<text x="49.6" y="371.5" fill="#eeeeee" textLength="168.0" xml:space="preserve">implementation-agent</text>
+<text x="234.4" y="371.5" fill="#9e9e9e" textLength="142.8" xml:space="preserve">agent      ai-llm</text>
+<rect x="486.4" y="358" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="358" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="371.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="371.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="358" width="8.4" height="18" fill="#ff87d7"/>
+<text x="679.6" y="371.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">AGENTS.md</text>
+<text x="49.6" y="389.5" fill="#eeeeee" textLength="92.4" xml:space="preserve">kotlin-test</text>
+<text x="234.4" y="389.5" fill="#9e9e9e" textLength="226.8" xml:space="preserve">command    languages/kotlin</text>
+<rect x="486.4" y="376" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="376" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="389.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="389.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="376" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="389.5" fill="#87afff" font-weight="700" textLength="50.4" xml:space="preserve">cursor</text>
+<rect x="679.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="688.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="696.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="704.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="713.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="721.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="730.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="738.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="746.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="755.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="763.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="772.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="780.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="788.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="797.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="805.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="814.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="822.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="830.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="839.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="847.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="856.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="864.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="872.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="881.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="889.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="898.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="906.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="914.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="923.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="931.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="940.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="948.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="956.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="965.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="973.6" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="982.0" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="990.4" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="998.8" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="1007.2" y="376" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<text x="49.6" y="407.5" fill="#eeeeee" textLength="117.6" xml:space="preserve">kotlin-testing</text>
+<text x="234.4" y="407.5" fill="#9e9e9e" textLength="226.8" xml:space="preserve">skill      languages/kotlin</text>
+<rect x="486.4" y="394" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="394" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="394" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="394" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<text x="679.6" y="407.5" fill="#9e9e9e" textLength="336.0" xml:space="preserve">.cursor/skills/django-tdd/SKILL.md (deg…</text>
+<text x="49.6" y="425.5" fill="#eeeeee" textLength="134.4" xml:space="preserve">orch-add-feature</text>
+<text x="234.4" y="425.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">skill      engineering</text>
+<rect x="486.4" y="412" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="412" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="412" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="412" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<text x="587.2" y="425.5" fill="#ff87d7" font-weight="700" textLength="50.4" xml:space="preserve">gemini</text>
+<rect x="679.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="688.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="696.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="704.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="713.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="721.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="730.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="738.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="746.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="755.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="763.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="772.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="780.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="788.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="797.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="805.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="814.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="822.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="830.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="839.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="847.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="856.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="864.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="872.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="881.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="889.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="898.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="906.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="914.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="923.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="931.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="940.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="948.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="956.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="965.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="973.6" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="982.0" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="990.4" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="998.8" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="1007.2" y="412" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="443.5" fill="#eeeeee" textLength="176.4" xml:space="preserve">orch-add-feature-com…</text>
+<text x="234.4" y="443.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">command    engineering</text>
+<rect x="486.4" y="430" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="430" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="443.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="443.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="430" width="8.4" height="18" fill="#ff87d7"/>
+<text x="679.6" y="443.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">GEMINI.md</text>
+<text x="49.6" y="461.5" fill="#eeeeee" textLength="176.4" xml:space="preserve">orch-build-mvp-comma…</text>
+<text x="234.4" y="461.5" fill="#9e9e9e" textLength="184.8" xml:space="preserve">command    engineering</text>
+<rect x="486.4" y="448" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="448" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="461.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="461.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="448" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="479.5" fill="#eeeeee" textLength="109.2" xml:space="preserve">orch-pipeline</text>
+<text x="234.4" y="479.5" fill="#9e9e9e" textLength="142.8" xml:space="preserve">skill      devops</text>
+<rect x="486.4" y="466" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="466" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="466" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="466" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="466" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="497.5" fill="#eeeeee" textLength="100.8" xml:space="preserve">perl-testing</text>
+<text x="234.4" y="497.5" fill="#9e9e9e" textLength="151.2" xml:space="preserve">skill      testing</text>
+<rect x="486.4" y="484" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="484" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="484" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="484" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="484" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="515.5" fill="#eeeeee" textLength="117.6" xml:space="preserve">python-testing</text>
+<text x="234.4" y="515.5" fill="#9e9e9e" textLength="226.8" xml:space="preserve">skill      languages/python</text>
+<rect x="486.4" y="502" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="502" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="502" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="502" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="520.0" y="502" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="533.5" fill="#eeeeee" textLength="84.0" xml:space="preserve">react-test</text>
+<text x="234.4" y="533.5" fill="#9e9e9e" textLength="243.6" xml:space="preserve">command    languages/typescr…</text>
+<rect x="486.4" y="520" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="520" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="533.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="533.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="520" width="8.4" height="18" fill="#ff87d7"/>
+<text x="49.6" y="551.5" fill="#eeeeee" textLength="75.6" xml:space="preserve">rust-test</text>
+<text x="234.4" y="551.5" fill="#9e9e9e" textLength="210.0" xml:space="preserve">command    languages/rust</text>
+<rect x="486.4" y="538" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="538" width="8.4" height="18" fill="#ff875f"/>
+<text x="503.2" y="551.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="511.6" y="551.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="520.0" y="538" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="24.4" y="564.5" width="991.2" height="1.2" fill="#3a3a3a"/>
+<text x="24.4" y="587.5" fill="#eeeeee" font-weight="700" textLength="33.6" xml:space="preserve">type</text>
+<text x="66.4" y="587.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">search</text>
+<text x="142.0" y="587.5" fill="#eeeeee" font-weight="700" textLength="58.8" xml:space="preserve">up/down</text>
+<text x="209.2" y="587.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>
+<text x="268.0" y="587.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">enter</text>
+<text x="318.4" y="587.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">mark</text>
+<text x="377.2" y="587.5" fill="#eeeeee" font-weight="700" textLength="33.6" xml:space="preserve">left</text>
+<text x="419.2" y="587.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">back</text>
+<text x="478.0" y="587.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">esc</text>
+<text x="511.6" y="587.5" fill="#9e9e9e" textLength="42.0" xml:space="preserve">clear</text>
+<text x="578.8" y="587.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
+<text x="612.4" y="587.5" fill="#9e9e9e" textLength="58.8" xml:space="preserve">screens</text>
+</g></svg>

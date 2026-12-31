@@ -12,6 +12,10 @@ func MultiSelect(in *os.File, out io.Writer, title string, items []Item) ([]stri
 	return run(in, out, New(title, items))
 }
 
+// Run shows a selector that the caller keeps, so a later visit finds the same
+// choices.
+func Run(in *os.File, out io.Writer, s *Selector) ([]string, error) { return run(in, out, s) }
+
 func SingleSelect(in *os.File, out io.Writer, title string, items []Item) (string, error) {
 	return RunSingle(in, out, NewSingle(title, items))
 }
@@ -46,7 +50,10 @@ func runSelector(in *os.File, out io.Writer, s *Selector) error {
 	}
 	defer func() { _, _ = io.WriteString(out, "\x1b[?25h") }()
 
-	reader := bufio.NewReader(in)
+	return selectLoop(bufio.NewReader(in), out, s)
+}
+
+func selectLoop(reader *bufio.Reader, out io.Writer, s *Selector) error {
 	for {
 		s.Render(out)
 		key, err := ReadKey(reader)
@@ -55,6 +62,12 @@ func runSelector(in *os.File, out io.Writer, s *Selector) error {
 				return ErrAborted
 			}
 			return err
+		}
+		if key == "left" && s.Back {
+			return ErrBack
+		}
+		if key == "right" && s.Next {
+			return nil
 		}
 		if s.HandleKey(key) {
 			if s.Aborted(key) {
@@ -65,68 +78,19 @@ func runSelector(in *os.File, out io.Writer, s *Selector) error {
 	}
 }
 
+// ReadKey decodes one key for the pickers, where esc and ctrl-c both abort.
+// It never reads ahead of r, so a typed prompt can follow on the same input.
 func ReadKey(r *bufio.Reader) (string, error) {
-	b, err := r.ReadByte()
+	k := &keyReader{buf: r}
+	key, err := k.read()
 	if err != nil {
 		return "", err
 	}
-	switch b {
-	case 3:
-		return "abort", nil
-	case 13, 10:
-		return "confirm", nil
-	case ' ':
-		return "toggle", nil
-	case 127, 8:
-		return "backspace", nil
-	case 27:
-		return readEscape(r)
-	default:
-		return string(rune(b)), nil
+	if len(k.pending) > 0 {
+		return "", nil // alt and a key: not an abort
 	}
-}
-
-func readEscape(r *bufio.Reader) (string, error) {
-	if r.Buffered() < 2 {
-
+	if key == "esc" || key == "quit" {
 		return "abort", nil
 	}
-	first, err := r.ReadByte()
-	if err != nil {
-		return "", err
-	}
-	if first != '[' && first != 'O' {
-		return "", nil
-	}
-	second, err := r.ReadByte()
-	if err != nil {
-		return "", err
-	}
-	switch second {
-	case 'A':
-		return "up", nil
-	case 'B':
-		return "down", nil
-	case 'C':
-		return "right", nil
-	case 'D':
-		return "left", nil
-	case '5':
-
-		if tilde, _ := r.ReadByte(); tilde == '~' {
-			return "pageup", nil
-		}
-		return "", nil
-	case '6':
-		if tilde, _ := r.ReadByte(); tilde == '~' {
-			return "pagedown", nil
-		}
-		return "", nil
-	case 'H':
-		return "home", nil
-	case 'F':
-		return "end", nil
-	default:
-		return "", nil
-	}
+	return key, nil
 }

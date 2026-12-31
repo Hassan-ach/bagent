@@ -1,5 +1,8 @@
 # Installation pipeline
 
+This page is about installing **resources into a project**. To install bagent itself, see the
+[README](../README.md#install).
+
 Installing or changing resources is always **plan → confirm → apply**. The same path serves `init`, `add`, `remove`, `update`, and `sync`.
 
 ## End-to-end flow

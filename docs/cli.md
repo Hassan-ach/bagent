@@ -58,9 +58,42 @@ prompt appears after a picker selection.
 
 `list` (without the `--search` picker), `doctor`, `browse` (without install pick), `validate`, `config show`, `profile show`.
 
-## Interactive TUI
+## Dashboard
 
-`internal/tui` provides terminal UI when stdin/stdout are a TTY:
+`bagent` without a command opens a full-screen dashboard when stdin and stdout are
+terminals. Pipes, `TERM=dumb`, `--json` and `--no-tui` print the help, and the help
+never needs a catalog. The user guide (screens, keys, legend) is in the
+[root README](../README.md#the-dashboard).
+
+![Catalog screen: search results on the left, the selected resource and its destination in each harness on the right](images/dashboard-catalog.svg)
+
+```mermaid
+flowchart LR
+  APP[app.App] -->|dashboardData| DATA[tui.Data]
+  DATA --> D[tui.Dashboard]
+  KEY[key] -->|HandleKey| D
+  D -->|View| FRAME[frame]
+  D -->|Result| APPLY[applyDashboard]
+  APPLY --> INS[installer.Apply]
+```
+
+- `tui.Dashboard` is pure state: keys in, frames out. It has no filesystem access
+  and never writes; it returns a `Result`.
+- `internal/cli/dashboard.go` fills `tui.Data` and applies the result after the
+  terminal is restored, through the same code as `add` and `sync`, then offers to
+  reopen the dashboard with fresh data.
+- Support levels come from each adapter's `Layout()`, so a new adapter appears in
+  the dashboard without extra work. Per-resource `compatibility` declarations are
+  not shown.
+- Colours are xterm-256 indexes. `NO_COLOR` switches to ASCII glyphs.
+- Compose, Catalog and Plan stay closed until a harness is chosen (`needsHarness`).
+- `internal/tui/motion.go` animates finished frames, so rendering and key handling
+  know nothing about it. A key always takes effect at once. `NO_COLOR` and
+  `BAGENT_NO_MOTION` turn it off.
+
+## Interactive pickers
+
+`internal/tui` also provides the pickers used by individual commands when stdin/stdout are a TTY:
 
 | UI | Used in |
 |----|---------|
@@ -68,7 +101,7 @@ prompt appears after a picker selection.
 | Single select | Final write/preview/cancel; `fetch` destination and ambiguous-type picker; `remove` confirmation; `profile` action menu |
 | Live search list | `search`, `browse --search`, `add`, `remove`, `list --search` |
 
-Controls: ↑/↓ move, space toggle (multi-select only), type filter, enter confirm, esc cancel; page up/down, home/end and backspace navigate the filter, and ctrl-c aborts.
+Controls: ↑/↓ move, space toggle (multi-select only), type filter, enter confirm, esc cancel; page up/down, home/end and backspace navigate the filter, and ctrl-c aborts. In `init` and `fetch`, ← returns to the previous step with its choices kept and → goes on to the next one; → never writes files.
 
 Fallback: numbered prompts via `internal/setup.Prompt` only run with `--interactive`. With `--no-tui` or a non-TTY, commands either use flags or print a table (`init` errors when nothing is selected).
 

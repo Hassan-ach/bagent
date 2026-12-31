@@ -35,14 +35,20 @@ type appKey struct{}
 
 func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	root := &cobra.Command{
-		Use:           AppName,
-		Short:         "Universal Agent Toolkit: manage reusable coding-agent capabilities",
+		Use:   AppName,
+		Short: "Universal Agent Toolkit: manage reusable coding-agent capabilities",
+		Long: "Universal Agent Toolkit: manage reusable coding-agent capabilities.\n\n" +
+			"Run it without a command in a terminal to open the dashboard.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Version:       Version,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			// config commands manage config itself and must not depend on catalog resolution.
 			if isConfigCommand(cmd) {
+				return nil
+			}
+			// Printing help must work even when the catalog does not resolve.
+			if !cmd.HasParent() && !dashboardEnabled(cmd) {
 				return nil
 			}
 
@@ -84,7 +90,14 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 			cmd.SetContext(logging.WithContext(context.WithValue(cmd.Context(), appKey{}, a), l))
 			return nil
 		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !dashboardEnabled(cmd) {
+				return cmd.Help()
+			}
+			return runDashboard(cmd)
+		},
 	}
+	root.Flags().Bool("no-tui", false, "print this help instead of opening the dashboard")
 	root.PersistentFlags().String("dir", ".", "project root directory (defaults to current directory)")
 	root.PersistentFlags().String("catalog", "", "catalog source path or configured name (default: config catalog, then <dir>/catalog)")
 	root.PersistentFlags().String("config", "", "config file path (default: $BAGENT_CONFIG or user config dir)")

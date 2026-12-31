@@ -8,12 +8,33 @@ All notable changes to bagent are documented here. The format follows
 
 ### Added
 
+- `bagent` without a command opens a full-screen dashboard in a terminal
+  (Harness, Compose, Catalog, Plan, Doctor, Profiles). It shows which resources each harness
+  receives, degrades or skips before anything is written. Pipes, `TERM=dumb`,
+  `--json` and `--no-tui` keep printing the help.
+- The Profiles screen creates a profile from catalog resources, optionally on top
+  of other profiles through `extends`.
+- `install.sh` installs a release on Linux and macOS: checksum check, catalog setup,
+  updates that keep your own catalog files, and `--uninstall`. Releases now include a
+  catalog archive.
+- `website/`: a presentation site, as a separate package with no dependencies,
+  published by a GitHub Pages workflow once Pages is on.
 - `bagent skill install [id...]` copies catalog skills into the global agent
   skills directory (`~/.agents/skills` by default; `bagent-cli` when no ID is
   given), with `--dest`, `--force` and `--json`.
 - Catalog entries for the `bagent-cli` and `stacked-delivery` skills.
 - `stacked-delivery` is now part of the default baseline, so facet-based and
   interactive `init` include it in every project.
+
+### Changed
+
+- `init` asks for the harnesses first. In `init` and `fetch`, the left arrow
+  returns to the previous step with its choices kept, and the right arrow goes on.
+
+### Fixed
+
+- Pickers typed the words "left" and "right" into the filter when those arrows
+  were pressed.
 
 ## [0.1.0] - 2026-12-13
 

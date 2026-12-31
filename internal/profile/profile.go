@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -67,6 +68,46 @@ func loadDir(dir string, requireDir bool) (map[string]Profile, error) {
 		out[p.ID] = clone(p)
 	}
 	return out, nil
+}
+
+var idPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// Create writes a new profile to dir and returns its path. It never replaces
+// a file.
+func Create(dir string, p Profile, existing map[string]Profile) (string, error) {
+	if !idPattern.MatchString(p.ID) {
+		return "", fmt.Errorf("profile id %q: use lowercase letters, digits and single dashes", p.ID)
+	}
+	if _, ok := existing[p.ID]; ok {
+		return "", fmt.Errorf("profile %q already exists", p.ID)
+	}
+	if err := ValidateWith(p, existing); err != nil {
+		return "", err
+	}
+	if len(p.Resources)+len(p.Extends) == 0 {
+		return "", fmt.Errorf("profile %q is empty", p.ID)
+	}
+	data, err := yaml.Marshal(p)
+	if err != nil {
+		return "", fmt.Errorf("encode profile %q: %w", p.ID, err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", fmt.Errorf("create profile %q: %w", p.ID, err)
+	}
+	path := filepath.Join(dir, p.ID+".yaml")
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return "", fmt.Errorf("create profile %q: %w", p.ID, err)
+	}
+	_, err = file.Write(data)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(path) // ours: O_EXCL proved it did not exist
+		return "", fmt.Errorf("write profile %q: %w", p.ID, err)
+	}
+	return path, nil
 }
 
 func clone(p Profile) Profile {
