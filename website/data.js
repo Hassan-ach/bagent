@@ -1,0 +1,240 @@
+// Real names and types from catalog/facets.yaml, catalog/baseline.yaml and the
+// resource manifests. Refresh by hand when those files change.
+const CATALOG = {
+ "languages": {
+  "go": [
+   "golang-patterns",
+   "golang-testing",
+   "go-reviewer",
+   "go-build-resolver",
+   "go-review",
+   "go-test",
+   "go-build"
+  ],
+  "rust": [
+   "rust-patterns",
+   "rust-testing",
+   "rust-reviewer",
+   "rust-build-resolver",
+   "rust-review",
+   "rust-test",
+   "rust-build"
+  ],
+  "java": [
+   "java-coding-standards",
+   "springboot-patterns",
+   "jpa-patterns",
+   "springboot-security",
+   "java-tdd",
+   "java-reviewer",
+   "java-build-resolver"
+  ],
+  "typescript": [
+   "typescript-patterns",
+   "react-patterns",
+   "react-reviewer",
+   "react-build-resolver",
+   "e2e-testing"
+  ],
+  "python": [
+   "python-patterns",
+   "python-testing",
+   "django-patterns",
+   "fastapi-patterns",
+   "python-reviewer"
+  ],
+  "kotlin": [
+   "kotlin-patterns",
+   "kotlin-testing",
+   "compose-multiplatform-patterns",
+   "kotlin-reviewer"
+  ],
+  "swift": [
+   "swiftui-patterns",
+   "swift-reviewer",
+   "swift-build-resolver"
+  ],
+  "csharp": [
+   "dotnet-patterns",
+   "csharp-testing",
+   "csharp-reviewer"
+  ],
+  "cpp": [
+   "cpp-coding-standards",
+   "cpp-testing",
+   "cpp-reviewer",
+   "cpp-build-resolver"
+  ],
+  "dart": [
+   "dart-flutter-patterns",
+   "flutter-reviewer",
+   "dart-build-resolver"
+  ]
+ },
+ "strategies": {
+  "tdd": [
+   "tdd-workflow",
+   "tdd-guide"
+  ],
+  "clean-architecture": [
+   "hexagonal-architecture"
+  ],
+  "ddd": [
+   "module-governance",
+   "architecture-decision-records"
+  ],
+  "spec-driven": [
+   "specification",
+   "planning",
+   "intent-driven-development"
+  ],
+  "security-first": [
+   "security-review",
+   "security-reviewer"
+  ],
+  "strict-review": [
+   "code-review",
+   "code-reviewer",
+   "commit-reviewer",
+   "conventional-commit-review"
+  ],
+  "docs-first": [
+   "living-docs-governance",
+   "documentation"
+  ]
+ },
+ "baseline": [
+  "git-workflow",
+  "commit",
+  "conventional-commit-review",
+  "commit-reviewer",
+  "code-review",
+  "code-reviewer",
+  "security-review",
+  "security-reviewer",
+  "github-ops",
+  "pr",
+  "issue-review",
+  "verification-loop",
+  "common-coding-style",
+  "common-security",
+  "common-testing",
+  "common-code-review",
+  "common-git-workflow",
+  "common-development-workflow",
+  "common-performance",
+  "coding-standards",
+  "error-handling",
+  "api-design",
+  "systematic-debugging",
+  "codebase-onboarding",
+  "safety-guard",
+  "stacked-delivery",
+  "debugging",
+  "build-error-resolver",
+  "planner",
+  "plan",
+  "architect",
+  "silent-failure-hunter",
+  "pr-test-analyzer",
+  "docs-lookup",
+  "update-docs",
+  "performance-optimizer"
+ ],
+ "types": {
+  "api-design": "skill",
+  "architect": "agent",
+  "architecture-decision-records": "skill",
+  "build-error-resolver": "agent",
+  "code-review": "command",
+  "code-reviewer": "agent",
+  "codebase-onboarding": "skill",
+  "coding-standards": "skill",
+  "commit": "command",
+  "commit-reviewer": "agent",
+  "common-code-review": "rule",
+  "common-coding-style": "rule",
+  "common-development-workflow": "rule",
+  "common-git-workflow": "rule",
+  "common-performance": "rule",
+  "common-security": "rule",
+  "common-testing": "rule",
+  "compose-multiplatform-patterns": "skill",
+  "conventional-commit-review": "skill",
+  "cpp-build-resolver": "agent",
+  "cpp-coding-standards": "skill",
+  "cpp-reviewer": "agent",
+  "cpp-testing": "skill",
+  "csharp-reviewer": "agent",
+  "csharp-testing": "skill",
+  "dart-build-resolver": "agent",
+  "dart-flutter-patterns": "skill",
+  "debugging": "agent",
+  "django-patterns": "skill",
+  "docs-lookup": "agent",
+  "documentation": "agent",
+  "dotnet-patterns": "skill",
+  "e2e-testing": "skill",
+  "error-handling": "skill",
+  "fastapi-patterns": "skill",
+  "flutter-reviewer": "agent",
+  "git-workflow": "skill",
+  "github-ops": "skill",
+  "go-build": "command",
+  "go-build-resolver": "agent",
+  "go-review": "command",
+  "go-reviewer": "agent",
+  "go-test": "command",
+  "golang-patterns": "skill",
+  "golang-testing": "skill",
+  "hexagonal-architecture": "skill",
+  "intent-driven-development": "skill",
+  "issue-review": "skill",
+  "java-build-resolver": "agent",
+  "java-coding-standards": "skill",
+  "java-reviewer": "agent",
+  "java-tdd": "skill",
+  "jpa-patterns": "skill",
+  "kotlin-patterns": "skill",
+  "kotlin-reviewer": "agent",
+  "kotlin-testing": "skill",
+  "living-docs-governance": "skill",
+  "module-governance": "skill",
+  "performance-optimizer": "agent",
+  "plan": "command",
+  "planner": "agent",
+  "planning": "skill",
+  "pr": "command",
+  "pr-test-analyzer": "agent",
+  "python-patterns": "skill",
+  "python-reviewer": "agent",
+  "python-testing": "skill",
+  "react-build-resolver": "agent",
+  "react-patterns": "skill",
+  "react-reviewer": "agent",
+  "rust-build": "command",
+  "rust-build-resolver": "agent",
+  "rust-patterns": "skill",
+  "rust-review": "command",
+  "rust-reviewer": "agent",
+  "rust-test": "command",
+  "rust-testing": "skill",
+  "safety-guard": "skill",
+  "security-review": "skill",
+  "security-reviewer": "agent",
+  "silent-failure-hunter": "agent",
+  "specification": "skill",
+  "springboot-patterns": "skill",
+  "springboot-security": "skill",
+  "stacked-delivery": "skill",
+  "swift-build-resolver": "agent",
+  "swift-reviewer": "agent",
+  "swiftui-patterns": "skill",
+  "systematic-debugging": "skill",
+  "tdd-guide": "agent",
+  "tdd-workflow": "skill",
+  "typescript-patterns": "skill",
+  "update-docs": "command",
+  "verification-loop": "skill"
+ }
+};

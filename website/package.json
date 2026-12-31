@@ -1,0 +1,13 @@
+{
+  "name": "bagent-website",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Presentation site for bagent. Static, no build step, no dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node serve.mjs",
+    "check": "node check.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

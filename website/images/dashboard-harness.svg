@@ -1,0 +1,365 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 972.8 572" role="img" aria-label="bagent dashboard, Harness screen"><title>bagent dashboard, Harness screen</title><rect width="100%" height="100%" rx="10" fill="#121212"/><g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect x="24.4" y="16" width="25.2" height="18" fill="#eeeeee"/>
+<text x="32.8" y="29.5" fill="#121212" font-weight="700" textLength="8.4" xml:space="preserve">B</text>
+<rect x="49.6" y="16" width="8.4" height="18" fill="#ffd7ff"/>
+<rect x="58.0" y="16" width="8.4" height="18" fill="#d7afff"/>
+<rect x="66.4" y="16" width="8.4" height="18" fill="#d787ff"/>
+<rect x="74.8" y="16" width="8.4" height="18" fill="#af87ff"/>
+<rect x="83.2" y="16" width="8.4" height="18" fill="#875fd7"/>
+<text x="100.0" y="29.5" fill="#eeeeee" font-weight="700" textLength="50.4" xml:space="preserve">bagent</text>
+<text x="167.2" y="29.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">demo</text>
+<rect x="419.2" y="16" width="92.4" height="18" fill="#d7afff"/>
+<text x="427.6" y="29.5" fill="#121212" font-weight="700" textLength="75.6" xml:space="preserve">1 Harness</text>
+<text x="520.0" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">2 Compose</text>
+<text x="612.4" y="29.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">3 Catalog</text>
+<text x="704.8" y="29.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">4 Plan</text>
+<text x="772.0" y="29.5" fill="#9e9e9e" textLength="67.2" xml:space="preserve">5 Doctor</text>
+<text x="856.0" y="29.5" fill="#9e9e9e" textLength="84.0" xml:space="preserve">6 Profiles</text>
+<rect x="24.4" y="41.5" width="302.4" height="3" fill="#d7afff"/>
+<rect x="326.8" y="41.5" width="621.6" height="3" fill="#3a3a3a"/>
+<text x="24.4" y="65.5" fill="#eeeeee" font-weight="700" textLength="226.8" xml:space="preserve">Which harnesses do you use?</text>
+<text x="24.4" y="83.5" fill="#9e9e9e" textLength="319.2" xml:space="preserve">Pick one or more. Resources come next.</text>
+<text x="200.8" y="101.5" fill="#9e9e9e" textLength="546.0" xml:space="preserve">skill      agent      command    rule       workflow   automation</text>
+<rect x="24.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<text x="41.2" y="119.5" fill="#ffd75f" font-weight="700" textLength="100.8" xml:space="preserve">[x] opencode</text>
+<rect x="200.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="209.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="217.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="226.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="234.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="242.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="251.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="259.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="268.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="276.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="293.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="301.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="310.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="318.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="326.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="335.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="343.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="352.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="360.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="368.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="385.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="394.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="402.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="410.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="419.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="427.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="436.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="444.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="452.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="461.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="478.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="486.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="494.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="503.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="511.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="520.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="528.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="536.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="545.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="553.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="570.4" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="578.8" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="587.2" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="595.6" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="604.0" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="612.4" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="620.8" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="629.2" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="637.6" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="646.0" y="106" width="8.4" height="18" fill="#ffd75f" fill-opacity="0.5"/>
+<rect x="662.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="671.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="679.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="688.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="696.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="704.8" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="713.2" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="721.6" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="730.0" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="738.4" y="106" width="8.4" height="18" fill="#ffd75f"/>
+<rect x="24.4" y="124" width="8.4" height="18" fill="#ffd75f"/>
+<text x="200.8" y="137.5" fill="#9e9e9e" textLength="260.4" xml:space="preserve">degraded workflows; rest native</text>
+<rect x="24.4" y="142" width="8.4" height="18" fill="#ffd75f"/>
+<text x="200.8" y="155.5" fill="#9e9e9e" textLength="252.0" xml:space="preserve">.opencode/skills/&lt;id&gt;/SKILL.md</text>
+<rect x="24.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<text x="41.2" y="191.5" fill="#ff875f" font-weight="700" textLength="84.0" xml:space="preserve">[x] claude</text>
+<rect x="200.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="209.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="217.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="226.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="234.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="242.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="251.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="259.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="268.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="276.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="293.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="301.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="310.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="318.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="326.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="335.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="343.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="352.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="360.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="368.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="385.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="394.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="402.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="410.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="419.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="427.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="436.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="444.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="452.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="461.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="478.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="486.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="494.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="503.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="511.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="520.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="528.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="536.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="545.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="553.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="570.4" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="578.8" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="587.2" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="595.6" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="604.0" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="612.4" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="620.8" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="629.2" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="637.6" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="646.0" y="178" width="8.4" height="18" fill="#ff875f" fill-opacity="0.5"/>
+<rect x="662.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="671.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="679.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="688.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="696.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="704.8" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="713.2" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="721.6" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="730.0" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="738.4" y="178" width="8.4" height="18" fill="#ff875f"/>
+<rect x="24.4" y="196" width="8.4" height="18" fill="#ff875f"/>
+<text x="200.8" y="209.5" fill="#9e9e9e" textLength="260.4" xml:space="preserve">degraded workflows; rest native</text>
+<rect x="24.4" y="214" width="8.4" height="18" fill="#ff875f"/>
+<text x="200.8" y="227.5" fill="#9e9e9e" textLength="235.2" xml:space="preserve">.claude/skills/&lt;id&gt;/SKILL.md</text>
+<rect x="24.4" y="250" width="4.2" height="18" fill="#3a3a3a"/>
+<text x="41.2" y="263.5" fill="#eeeeee" textLength="75.6" xml:space="preserve">[ ] codex</text>
+<rect x="200.8" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="209.2" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="217.6" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="226.0" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="234.4" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="242.8" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="251.2" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="259.6" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="268.0" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="276.4" y="250" width="8.4" height="18" fill="#87d7af"/>
+<text x="293.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="301.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="310.0" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="318.4" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="326.8" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="335.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="343.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="352.0" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="360.4" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="368.8" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="385.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="394.0" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="402.4" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="410.8" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="419.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="427.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="436.0" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="444.4" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="452.8" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="461.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="478.0" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="486.4" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="494.8" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="503.2" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="511.6" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="520.0" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="528.4" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="536.8" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="545.2" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="553.6" y="250" width="8.4" height="18" fill="#87d7af"/>
+<text x="570.4" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="578.8" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="587.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="595.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="604.0" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="612.4" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="620.8" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="629.2" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="637.6" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="646.0" y="263.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="662.8" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="671.2" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="679.6" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="688.0" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="696.4" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="704.8" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="713.2" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="721.6" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="730.0" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="738.4" y="250" width="8.4" height="18" fill="#87d7af"/>
+<rect x="24.4" y="268" width="4.2" height="18" fill="#3a3a3a"/>
+<text x="200.8" y="281.5" fill="#9e9e9e" textLength="386.4" xml:space="preserve">skips agents, commands, workflows; rest native</text>
+<rect x="24.4" y="286" width="4.2" height="18" fill="#3a3a3a"/>
+<text x="200.8" y="299.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">AGENTS.md</text>
+<rect x="24.4" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="32.8" y="322" width="151.2" height="18" fill="#d7afff"/>
+<text x="41.2" y="335.5" fill="#121212" font-weight="700" textLength="84.0" xml:space="preserve">[x] cursor</text>
+<rect x="200.8" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="209.2" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="217.6" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="226.0" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="234.4" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="242.8" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="251.2" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="259.6" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="268.0" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<rect x="276.4" y="322" width="8.4" height="18" fill="#87afff" fill-opacity="0.5"/>
+<text x="293.2" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="301.6" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="310.0" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="318.4" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="326.8" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="335.2" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="343.6" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="352.0" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="360.4" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="368.8" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="385.6" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="394.0" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="402.4" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="410.8" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="419.2" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="427.6" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="436.0" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="444.4" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="452.8" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="461.2" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="478.0" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="486.4" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="494.8" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="503.2" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="511.6" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="520.0" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="528.4" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="536.8" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="545.2" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="553.6" y="322" width="8.4" height="18" fill="#87afff"/>
+<text x="570.4" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="578.8" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="587.2" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="595.6" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="604.0" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="612.4" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="620.8" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="629.2" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="637.6" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<text x="646.0" y="335.5" fill="#585858" textLength="8.4" xml:space="preserve">·</text>
+<rect x="662.8" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="671.2" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="679.6" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="688.0" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="696.4" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="704.8" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="713.2" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="721.6" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="730.0" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="738.4" y="322" width="8.4" height="18" fill="#87afff"/>
+<rect x="24.4" y="340" width="8.4" height="18" fill="#87afff"/>
+<text x="200.8" y="353.5" fill="#9e9e9e" textLength="529.2" xml:space="preserve">skips agents, commands, workflows; degraded skills; rest native</text>
+<rect x="24.4" y="358" width="8.4" height="18" fill="#87afff"/>
+<text x="200.8" y="371.5" fill="#9e9e9e" textLength="327.6" xml:space="preserve">.cursor/skills/&lt;id&gt;/SKILL.md (degraded)</text>
+<rect x="24.4" y="394" width="4.2" height="18" fill="#3a3a3a"/>
+<text x="41.2" y="407.5" fill="#eeeeee" textLength="84.0" xml:space="preserve">[ ] gemini</text>
+<rect x="200.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="209.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="217.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="226.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="234.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="242.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="251.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="259.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="268.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="276.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="293.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="301.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="310.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="318.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="326.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="335.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="343.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="352.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="360.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="368.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="385.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="394.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="402.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="410.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="419.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="427.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="436.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="444.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="452.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="461.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="478.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="486.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="494.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="503.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="511.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="520.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="528.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="536.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="545.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="553.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="570.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="578.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="587.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="595.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="604.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="612.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="620.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="629.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="637.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="646.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="662.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="671.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="679.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="688.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="696.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="704.8" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="713.2" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="721.6" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="730.0" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="738.4" y="394" width="8.4" height="18" fill="#ff87d7"/>
+<rect x="24.4" y="412" width="4.2" height="18" fill="#3a3a3a"/>
+<text x="200.8" y="425.5" fill="#9e9e9e" textLength="142.8" xml:space="preserve">everything native</text>
+<rect x="24.4" y="430" width="4.2" height="18" fill="#3a3a3a"/>
+<text x="200.8" y="443.5" fill="#9e9e9e" textLength="75.6" xml:space="preserve">GEMINI.md</text>
+<rect x="24.4" y="528.5" width="924.0" height="1.2" fill="#3a3a3a"/>
+<text x="24.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="58.8" xml:space="preserve">up/down</text>
+<text x="91.6" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">move</text>
+<text x="150.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">space</text>
+<text x="200.8" y="551.5" fill="#9e9e9e" textLength="50.4" xml:space="preserve">choose</text>
+<text x="276.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="42.0" xml:space="preserve">right</text>
+<text x="326.8" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">next</text>
+<text x="385.6" y="551.5" fill="#eeeeee" font-weight="700" textLength="33.6" xml:space="preserve">left</text>
+<text x="427.6" y="551.5" fill="#9e9e9e" textLength="33.6" xml:space="preserve">back</text>
+<text x="486.4" y="551.5" fill="#eeeeee" font-weight="700" textLength="25.2" xml:space="preserve">tab</text>
+<text x="520.0" y="551.5" fill="#9e9e9e" textLength="58.8" xml:space="preserve">screens</text>
+</g></svg>
