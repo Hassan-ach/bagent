@@ -26,7 +26,7 @@ func testData() Data {
 			{Name: "opencode", Support: full, Target: func(typ, id string) string { return ".opencode/" + typ + "s/" + id }},
 			{Name: "cursor", Support: map[string]Support{"skill": SupportDegraded, "rule": SupportNative}},
 		},
-		Selected: []string{"opencode"},
+		Suggested: "opencode",
 		Plan: func(ids []string) ([]PlanLine, error) {
 			var out []PlanLine
 			for _, id := range ids {
@@ -35,6 +35,14 @@ func testData() Data {
 			return out, nil
 		},
 	}
+}
+
+// ready is a first run whose harness is already chosen.
+func ready() *Dashboard {
+	d := NewDashboard(testData())
+	d.choices[0].on = true
+	d.menu = int(screenCompose) - 1
+	return d
 }
 
 func press(d *Dashboard, keys ...string) bool {
@@ -50,11 +58,11 @@ func text(d *Dashboard, w, h int) string {
 }
 
 func TestDashboardFirstRunAppliesSelection(t *testing.T) {
-	d := NewDashboard(testData())
+	d := ready()
 	if got, want := d.NewIDs(), []string{"gamma", "alpha", "beta"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("NewIDs = %v, want %v", got, want)
 	}
-	if press(d, "3", "confirm") {
+	if press(d, "4", "confirm") {
 		t.Fatal("opening the plan must not finish")
 	}
 	if !press(d, "confirm") {
@@ -67,8 +75,8 @@ func TestDashboardFirstRunAppliesSelection(t *testing.T) {
 }
 
 func TestDashboardQuitNeverApplies(t *testing.T) {
-	for _, keys := range [][]string{{"quit"}, {"q"}, {"1", "confirm", "q"}, {"3", "confirm", "quit"}, {"tab", "quit"}} {
-		d := NewDashboard(testData())
+	for _, keys := range [][]string{{"quit"}, {"q"}, {"2", "confirm", "q"}, {"4", "confirm", "quit"}, {"tab", "quit"}} {
+		d := ready()
 		if !press(d, keys...) {
 			t.Fatalf("%v should finish", keys)
 		}
@@ -79,8 +87,8 @@ func TestDashboardQuitNeverApplies(t *testing.T) {
 }
 
 func TestDashboardComposeDropAndUndo(t *testing.T) {
-	d := NewDashboard(testData())
-	press(d, "1", "confirm", "n", "x") // alpha, beta, gamma: drops beta
+	d := ready()
+	press(d, "2", "confirm", "n", "x") // alpha, beta, gamma: drops beta
 	if got := d.NewIDs(); !reflect.DeepEqual(got, []string{"gamma", "alpha"}) {
 		t.Fatalf("after drop: %v", got)
 	}
@@ -88,7 +96,7 @@ func TestDashboardComposeDropAndUndo(t *testing.T) {
 	if len(d.NewIDs()) != 3 {
 		t.Fatalf("after undo: %v", d.NewIDs())
 	}
-	press(d, "home", "down", "down", "toggle") // go off
+	press(d, "home", "toggle") // go off
 	if got := d.NewIDs(); !reflect.DeepEqual(got, []string{"gamma"}) {
 		t.Fatalf("after unchecking go: %v", got)
 	}
@@ -103,8 +111,8 @@ func TestDashboardComposeDropAndUndo(t *testing.T) {
 }
 
 func TestDashboardShowsHarnessGaps(t *testing.T) {
-	d := NewDashboard(testData())
-	press(d, "1", "confirm", "home", "down", "toggle")
+	d := ready()
+	press(d, "1", "confirm", "home", "down", "toggle", "confirm")
 	for _, size := range [][2]int{{80, 24}, {120, 40}} {
 		got := text(d, size[0], size[1])
 		for _, want := range []string{"cursor skips 1 (agents).", "(degraded)", ".opencode/skills/alpha", "canonical"} {
@@ -129,16 +137,16 @@ func TestDashboardExistingProject(t *testing.T) {
 	if len(d.NewIDs()) != 0 {
 		t.Fatalf("a configured project must start with nothing new: %v", d.NewIDs())
 	}
-	press(d, "1", "confirm", "toggle", "down", "down", "toggle", "x")
+	press(d, "1", "confirm", "toggle", "confirm", "toggle", "x")
 	if !d.choices[0].on || !d.choices[2].on || len(d.dropped) != 0 {
 		t.Fatal("applied facets and installed resources cannot be removed here")
 	}
-	press(d, "3", "confirm", "confirm")
+	press(d, "4", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "Nothing new to write") {
 		t.Fatal("nothing new must not apply")
 	}
 	// A new harness alone is worth an apply.
-	press(d, "1", "confirm", "home", "down", "toggle", "3", "confirm")
+	press(d, "1", "confirm", "home", "down", "toggle", "4", "confirm")
 	if !strings.Contains(text(d, 80, 24), "Render installed resources for cursor?") || !press(d, "confirm") {
 		t.Fatalf("adding a harness must apply:\n%s", text(d, 80, 24))
 	}
@@ -148,8 +156,8 @@ func TestDashboardExistingProject(t *testing.T) {
 }
 
 func TestDashboardCatalog(t *testing.T) {
-	d := NewDashboard(testData())
-	press(d, "2", "confirm", "d", "e", "l")
+	d := ready()
+	press(d, "3", "confirm", "d", "e", "l")
 	if !reflect.DeepEqual(d.found, []string{"delta"}) {
 		t.Fatalf("found %v", d.found)
 	}
@@ -182,7 +190,7 @@ func TestDashboardCatalog(t *testing.T) {
 		t.Fatal("second esc goes home")
 	}
 	// Marking a dropped resource brings it back.
-	press(d, "1", "confirm", "x", "2", "confirm", "a", "l", "p", "h", "confirm")
+	press(d, "2", "confirm", "x", "3", "confirm", "a", "l", "p", "h", "confirm")
 	if !containsStr(d.NewIDs(), "alpha") {
 		t.Fatalf("marked after drop: %v", d.NewIDs())
 	}
@@ -192,7 +200,8 @@ func TestDashboardUsesRankedSearch(t *testing.T) {
 	data := testData()
 	data.Search = func(q string) []string { return []string{"gamma", "alpha"} }
 	d := NewDashboard(data)
-	press(d, "2", "confirm", "x")
+	d.choices[0].on = true
+	press(d, "3", "confirm", "x")
 	if !reflect.DeepEqual(d.found, []string{"gamma", "alpha"}) {
 		t.Fatalf("found %v", d.found)
 	}
@@ -202,15 +211,16 @@ func TestDashboardPlanError(t *testing.T) {
 	data := testData()
 	data.Plan = func([]string) ([]PlanLine, error) { return nil, errors.New("dependency cycle") }
 	d := NewDashboard(data)
-	press(d, "3", "confirm", "confirm")
+	d.choices[0].on = true
+	press(d, "4", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "dependency cycle") {
 		t.Fatal("a broken plan must be shown and never applied")
 	}
 }
 
 func TestDashboardDoctor(t *testing.T) {
-	d := NewDashboard(testData())
-	press(d, "4", "confirm", "confirm")
+	d := ready()
+	press(d, "5", "confirm", "confirm")
 	if !strings.Contains(text(d, 80, 24), "not set up yet") {
 		t.Fatal("doctor needs a project")
 	}
@@ -220,7 +230,7 @@ func TestDashboardDoctor(t *testing.T) {
 	var failure error
 	data.Check = func() ([]Problem, error) { return problems, failure }
 	d = NewDashboard(data)
-	press(d, "4", "confirm", "confirm")
+	press(d, "5", "confirm", "confirm")
 	if d.Result().Action != ActionQuit || !strings.Contains(text(d, 80, 24), "No drift") {
 		t.Fatal("clean project")
 	}
@@ -248,7 +258,8 @@ func TestDashboardFitsEveryTerminal(t *testing.T) {
 	for _, color := range []bool{true, false} {
 		for _, size := range [][2]int{{20, 5}, {60, 18}, {79, 24}, {80, 24}, {99, 30}, {100, 30}, {120, 40}, {220, 70}} {
 			d := NewDashboard(data)
-			press(d, "1", "confirm", "end", "toggle")
+			d.choices[0].on = true
+			press(d, "2", "confirm", "end", "toggle")
 			for i := 0; i < int(screenCount); i++ {
 				lines := d.View(Theme{Color: color}, size[0], size[1])
 				if len(lines) > size[1] {
@@ -269,8 +280,8 @@ func TestDashboardFitsEveryTerminal(t *testing.T) {
 }
 
 func TestDashboardOnlyEnterOpensScreens(t *testing.T) {
-	d := NewDashboard(testData())
-	for _, k := range []string{"down", "right", "tab", "2", "up", "left", "backtab", "4", "toggle", "esc"} {
+	d := ready()
+	for _, k := range []string{"down", "right", "tab", "2", "up", "left", "backtab", "5", "toggle", "esc"} {
 		if d.HandleKey(k) || d.screen != screenHome {
 			t.Fatalf("%q left home for screen %d", k, d.screen)
 		}
@@ -279,43 +290,43 @@ func TestDashboardOnlyEnterOpensScreens(t *testing.T) {
 	if d.screen != screenDoctor {
 		t.Fatalf("enter opened %d", d.screen)
 	}
-	press(d, "tab") // wraps to Compose
-	if d.screen != screenDoctor || !d.choosing || d.target != screenCompose || !strings.Contains(text(d, 80, 24), "choose a screen") {
+	press(d, "tab") // wraps to Harness
+	if d.screen != screenDoctor || !d.choosing || d.target != screenHarness || !strings.Contains(text(d, 80, 24), "choose a screen") {
 		t.Fatalf("tab must only point: %+v", d.target)
 	}
 	press(d, "right", "esc")
 	if d.screen != screenDoctor || d.choosing {
 		t.Fatal("esc cancels the choice")
 	}
-	press(d, "2", "confirm")
+	press(d, "3", "confirm")
 	if d.screen != screenCatalog {
 		t.Fatalf("screen %d", d.screen)
 	}
 }
 
 func TestDashboardLeftGoesBackFromEveryScreen(t *testing.T) {
-	for _, key := range []string{"1", "2", "3", "4"} {
-		d := NewDashboard(testData())
+	for _, key := range []string{"1", "2", "3", "4", "5"} {
+		d := ready()
 		press(d, key, "confirm", "left")
 		if d.screen != screenHome {
 			t.Errorf("left on screen %s stayed on %d", key, d.screen)
 		}
 	}
-	d := NewDashboard(testData())
+	d := ready()
 	press(d, "confirm", "n")
 	focus := d.focusID
 	press(d, "confirm", "left")
 	if d.screen != screenCompose || d.focusID != focus {
 		t.Fatalf("left from plan: screen %d, focus %q, want %q", d.screen, d.focusID, focus)
 	}
-	press(d, "2", "confirm", "a", "left")
+	press(d, "3", "confirm", "a", "left")
 	if d.screen != screenCompose {
 		t.Fatalf("left while searching went to %d", d.screen)
 	}
 }
 
 func TestDashboardBackRetracesSteps(t *testing.T) {
-	d := NewDashboard(testData())
+	d := ready()
 	press(d, "confirm", "confirm")
 	if d.screen != screenPlan {
 		t.Fatalf("screen %d", d.screen)
@@ -328,7 +339,7 @@ func TestDashboardBackRetracesSteps(t *testing.T) {
 	if d.screen != screenHome || len(d.trail) != 0 {
 		t.Fatalf("screen %d, trail %v", d.screen, d.trail)
 	}
-	press(d, "1", "confirm", "2", "confirm", "tab", "1", "confirm", "esc")
+	press(d, "2", "confirm", "3", "confirm", "tab", "2", "confirm", "esc")
 	if d.screen != screenHome {
 		t.Fatalf("revisiting a screen must rewind, got %d", d.screen)
 	}
@@ -402,5 +413,48 @@ func TestKeyReader(t *testing.T) {
 		if _, err := k.read(); !errors.Is(err, io.EOF) {
 			t.Errorf("%q: want EOF, got %v", c.parts, err)
 		}
+	}
+}
+
+func TestDashboardHarnessComesFirst(t *testing.T) {
+	d := NewDashboard(testData())
+	if d.HandleKey("confirm"); d.screen != screenHarness {
+		t.Fatalf("setup starts on %d", d.screen)
+	}
+	press(d, "confirm", "right")
+	if d.screen != screenHarness || !strings.Contains(text(d, 80, 24), "Press space to choose opencode") {
+		t.Fatalf("nothing opens without a harness:\n%s", text(d, 80, 24))
+	}
+	for _, key := range []string{"2", "3", "4"} {
+		d = NewDashboard(testData())
+		press(d, "1", "confirm", key, "confirm")
+		if d.screen != screenHarness || d.notice == "" {
+			t.Fatalf("screen %s opened without a harness", key)
+		}
+		press(d, "toggle", "confirm")
+		if want := screen(key[0] - '0'); d.screen != want {
+			t.Fatalf("after choosing: %d, want %d", d.screen, want)
+		}
+		press(d, "left", "left")
+		if d.screen != screenHome {
+			t.Fatalf("back twice: %d", d.screen)
+		}
+	}
+	d = NewDashboard(testData())
+	press(d, "5", "confirm")
+	if d.screen != screenDoctor {
+		t.Fatal("doctor needs no harness")
+	}
+}
+
+func TestDashboardRightContinuesButNeverWrites(t *testing.T) {
+	d := NewDashboard(testData())
+	press(d, "confirm", "toggle", "right")
+	if d.screen != screenCompose {
+		t.Fatalf("screen %d", d.screen)
+	}
+	press(d, "right")
+	if d.screen != screenPlan || press(d, "right", "right") || d.Result().Action != ActionQuit {
+		t.Fatal("right must stop at the plan")
 	}
 }

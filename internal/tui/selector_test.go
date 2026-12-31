@@ -1,7 +1,10 @@
 package tui
 
 import (
+	"bufio"
 	"bytes"
+	"errors"
+	"io"
 	"strings"
 	"testing"
 )
@@ -205,5 +208,36 @@ func TestRenderUsesCarriageReturns(t *testing.T) {
 		if r == '\n' && (i == 0 || frame[i-1] != '\r') {
 			t.Fatalf("bare newline at %d would break raw-mode layout: %q", i, frame)
 		}
+	}
+}
+
+func TestPickerLeftAndRight(t *testing.T) {
+	run := func(s *Selector, input string) error {
+		return selectLoop(bufio.NewReader(strings.NewReader(input)), io.Discard, s)
+	}
+	items := func() []Item { return []Item{{ID: "go", Label: "go"}, {ID: "rust", Label: "rust"}} }
+	s := New("t", items())
+	s.Back, s.Next = true, true
+	if err := run(s, "\x1b[B \x1b[D"); !errors.Is(err, ErrBack) || len(s.Selected()) != 1 {
+		t.Fatalf("left = %v, kept %v", err, s.Selected())
+	}
+	if err := run(s, "\x1b[1;1:1C"); err != nil {
+		t.Fatalf("right = %v", err)
+	}
+	var b strings.Builder
+	s.Render(&b)
+	if !strings.Contains(b.String(), "← back · → next") {
+		t.Fatalf("missing hint: %q", b.String())
+	}
+	// Where they mean nothing, arrows and tab must not be typed as text.
+	s = NewSingle("t", items())
+	if err := run(s, "\x1b[D\x1b[C\tr\x1b"); !errors.Is(err, ErrAborted) || s.Filter() != "r" {
+		t.Fatalf("err %v, filter %q", err, s.Filter())
+	}
+	if err := run(s, "\x03"); !errors.Is(err, ErrAborted) {
+		t.Fatalf("ctrl-c = %v", err)
+	}
+	if err := run(s, "\x1bq"); !errors.Is(err, ErrAborted) || s.Filter() != "r" {
+		t.Fatalf("alt-q then end of input = %v", err)
 	}
 }

@@ -22,10 +22,29 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 	if !ok {
 		return nil, "", fmt.Errorf("interactive selection needs a terminal")
 	}
-	findings, err := narrowFetchTypes(in, cmd.OutOrStdout(), findings)
-	if err != nil {
-		return nil, "", err
+	all := findings
+	for {
+		findings, err := narrowFetchTypes(in, cmd.OutOrStdout(), all)
+		if err != nil {
+			return nil, "", err
+		}
+		selected, dest, err := pickFindings(cmd, a, in, findings, fetchTypeCount(all) > 1)
+		if !errors.Is(err, tui.ErrBack) {
+			return selected, dest, err
+		}
 	}
+}
+
+func fetchTypeCount(findings []fetch.Finding) int {
+	types := map[domain.ResourceType]bool{}
+	for _, f := range findings {
+		types[f.Type] = true
+	}
+	return len(types)
+}
+
+// pickFindings returns tui.ErrBack when back is offered and chosen.
+func pickFindings(cmd *cobra.Command, a *app.App, in *os.File, findings []fetch.Finding, back bool) ([]fetch.Finding, string, error) {
 	if len(findings) == 0 {
 		return nil, "", nil
 	}
@@ -37,35 +56,46 @@ func pickFetchInteractive(cmd *cobra.Command, a *app.App, findings []fetch.Findi
 			Search: strings.Join([]string{f.Kind, f.ID, f.Path, f.Name, f.Desc, string(f.Type), f.Category}, " "),
 		})
 	}
-	chosen, err := tui.MultiSelect(in, cmd.OutOrStdout(), "Select resources to import", items)
-	if err != nil {
-		if errors.Is(err, tui.ErrAborted) {
+	list := tui.New("Select resources to import", items)
+	list.Back, list.Next = back, true
+	for {
+		chosen, err := tui.Run(in, cmd.OutOrStdout(), list)
+		if err != nil {
+			if errors.Is(err, tui.ErrAborted) {
+				return nil, "", nil
+			}
+			return nil, "", err
+		}
+		byPath := map[string]fetch.Finding{}
+		for _, f := range findings {
+			byPath[f.Path] = f
+		}
+		selected := make([]fetch.Finding, 0, len(chosen))
+		for _, p := range chosen {
+			if f, ok := byPath[p]; ok {
+				selected = append(selected, f)
+			}
+		}
+		if len(selected) == 0 {
 			return nil, "", nil
 		}
-		return nil, "", err
-	}
-	byPath := map[string]fetch.Finding{}
-	for _, f := range findings {
-		byPath[f.Path] = f
-	}
-	selected := make([]fetch.Finding, 0, len(chosen))
-	for _, p := range chosen {
-		if f, ok := byPath[p]; ok {
-			selected = append(selected, f)
+		selected, err = confirmAmbiguousTypes(cmd, selected)
+		if err != nil {
+			return nil, "", err
 		}
+		where := tui.NewSingle("Where should the selected resources go?", destinationItems(a))
+		where.Back = true
+		dest, err := tui.RunSingle(in, cmd.OutOrStdout(), where)
+		switch {
+		case errors.Is(err, tui.ErrBack):
+			continue
+		case errors.Is(err, tui.ErrAborted):
+			return nil, "", nil
+		case err != nil:
+			return nil, "", err
+		}
+		return selected, dest, nil
 	}
-	if len(selected) == 0 {
-		return nil, "", nil
-	}
-	selected, err = confirmAmbiguousTypes(cmd, selected)
-	if err != nil {
-		return nil, "", err
-	}
-	dest, ok, err := runPicker(cmd, "Where should the selected resources go?", "", "", "", destinationItems(a))
-	if err != nil || !ok {
-		return nil, "", err
-	}
-	return selected, dest, nil
 }
 
 func narrowFetchTypes(in *os.File, w io.Writer, findings []fetch.Finding) ([]fetch.Finding, error) {
@@ -87,7 +117,9 @@ func narrowFetchTypes(in *os.File, w io.Writer, findings []fetch.Finding) ([]fet
 			ID: string(t), Label: fmt.Sprintf("%-10s %d finding(s)", t, counts[t]), Selected: true,
 		})
 	}
-	chosen, err := tui.MultiSelect(in, w, "Resource types to consider", items)
+	types := tui.New("Resource types to consider", items)
+	types.Next = true
+	chosen, err := tui.Run(in, w, types)
 	if err != nil {
 		if errors.Is(err, tui.ErrAborted) {
 			return nil, nil

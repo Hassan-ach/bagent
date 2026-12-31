@@ -121,7 +121,7 @@ func dashboardData(cmd *cobra.Command, a *app.App) (tui.Data, error) {
 		h.Configured = data.Initialized && containsString(cfg.Harnesses, name)
 		data.Harnesses = append(data.Harnesses, h)
 	}
-	data.Selected = []string{defaultHarness(a)}
+	data.Suggested = defaultHarness(a)
 
 	data.Search = func(q string) []string {
 		found, err := a.Catalog.Search(ctx, domain.Query{Text: q})

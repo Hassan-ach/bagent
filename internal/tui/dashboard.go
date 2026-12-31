@@ -55,8 +55,9 @@ type Data struct {
 	Strategies []Facet
 	Baseline   []string
 	Harnesses  []Harness
-	// Selected harness names on first run.
-	Selected []string
+	// Suggested is the harness under the cursor on first run. Nothing is
+	// selected for the user.
+	Suggested string
 
 	Search func(query string) []string
 	Plan   func(ids []string) ([]PlanLine, error)
@@ -83,6 +84,7 @@ type screen int
 
 const (
 	screenHome screen = iota
+	screenHarness
 	screenCompose
 	screenCatalog
 	screenPlan
@@ -119,10 +121,14 @@ type Dashboard struct {
 	// choosing is on while the user points at another screen in the header.
 	choosing bool
 	target   screen
+	// wanted is the screen to reach once a harness is chosen.
+	wanted screen
+	notice string
 
 	menu    int
 	choices []choice
-	cursor  int
+	cursor  int // absolute, always past the harness choices
+	harness int
 	focusID string
 	dropped []string
 	marked  map[string]bool
@@ -138,7 +144,7 @@ type Dashboard struct {
 }
 
 func NewDashboard(data Data) *Dashboard {
-	d := &Dashboard{data: data, byID: map[string]Resource{}, marked: map[string]bool{}, page: 10}
+	d := &Dashboard{data: data, byID: map[string]Resource{}, marked: map[string]bool{}, page: 10, wanted: screenCompose}
 	for i, r := range data.Resources {
 		r.Description = clean(r.Description)
 		r.Category = clean(r.Category)
@@ -151,9 +157,15 @@ func NewDashboard(data Data) *Dashboard {
 		}
 	}
 	for _, h := range data.Harnesses {
-		on := h.Configured || (!data.Initialized && containsStr(data.Selected, h.Name))
-		d.choices = append(d.choices, choice{group: groupHarnesses, name: h.Name, on: on, locked: h.Configured})
+		if !data.Initialized && h.Name == data.Suggested {
+			d.harness = len(d.choices)
+		}
+		if h.Configured {
+			d.menu = int(screenCompose) - 1
+		}
+		d.choices = append(d.choices, choice{group: groupHarnesses, name: h.Name, on: h.Configured, locked: h.Configured})
 	}
+	d.cursor = len(d.choices)
 	facets(groupLanguages, data.Languages)
 	facets(groupStrategies, data.Strategies)
 	if len(data.Baseline) > 0 {
@@ -254,7 +266,7 @@ func (d *Dashboard) blocked() string {
 	case d.planErr != nil:
 		return clean(d.planErr.Error())
 	case len(d.on(groupHarnesses, false)) == 0:
-		return "Pick at least one harness in Compose first."
+		return "Choose at least one harness first."
 	case len(d.NewIDs()) == 0 && !d.data.Initialized:
 		return "Pick at least one resource first."
 	case len(d.NewIDs()) == 0 && len(d.on(groupHarnesses, true)) == 0:
@@ -278,7 +290,11 @@ func (d *Dashboard) refind() {
 }
 
 func (d *Dashboard) open(s screen) {
-	d.choosing = false
+	d.choosing, d.wanted, d.notice = false, screenCompose, ""
+	if d.needsHarness(s) {
+		d.wanted, d.notice = s, "Choose a harness first, then "+screenNames[s]+" opens."
+		s = screenHarness
+	}
 	if s != d.screen {
 		// Reopening a visited screen rewinds to it, so back never loops.
 		trail := append(d.trail, d.screen)
@@ -305,6 +321,12 @@ func (d *Dashboard) open(s screen) {
 	}
 }
 
+// needsHarness reports whether s stays closed until a harness is chosen: the
+// harness decides what the other choices are worth.
+func (d *Dashboard) needsHarness(s screen) bool {
+	return (s == screenCompose || s == screenCatalog || s == screenPlan) && len(d.on(groupHarnesses, false)) == 0
+}
+
 // back returns to the screen the user came from.
 func (d *Dashboard) back() {
 	previous := screenHome
@@ -316,7 +338,7 @@ func (d *Dashboard) back() {
 
 // HandleKey updates the state and reports whether the dashboard is done.
 // Tab and digits only point at a screen and enter opens it. Left and esc go
-// back to the previous screen.
+// back to the previous screen; right continues the setup but never writes.
 func (d *Dashboard) HandleKey(key string) bool {
 	if key == "quit" {
 		return true
@@ -341,13 +363,15 @@ func (d *Dashboard) HandleKey(key string) bool {
 		d.choosing, d.target = true, d.screen
 		d.chooseKey(key)
 		return false
-	case !typing && key >= "1" && key <= "4" && len(key) == 1:
+	case !typing && key >= "1" && key <= "5" && len(key) == 1:
 		d.choosing, d.target = true, screen(key[0]-'0')
 		return false
 	case !typing && key == "q":
 		return true
 	}
 	switch d.screen {
+	case screenHarness:
+		d.harnessKey(key)
 	case screenCompose:
 		d.composeKey(key)
 	case screenCatalog:
@@ -403,7 +427,7 @@ func (d *Dashboard) chooseKey(key string) {
 	}
 }
 
-// point moves a selection over the four screens, wrapping at both ends.
+// point moves a selection over the screens, wrapping at both ends.
 func point(at screen, key string) screen {
 	const n = screenCount - 1
 	switch key {
@@ -411,10 +435,32 @@ func point(at screen, key string) screen {
 		return at%n + 1
 	case "left", "up", "backtab", "k", "h":
 		return (at+n-2)%n + 1
-	case "1", "2", "3", "4":
+	case "1", "2", "3", "4", "5":
 		return screen(key[0] - '0')
 	}
 	return at
+}
+
+func (d *Dashboard) harnessKey(key string) {
+	n := len(d.data.Harnesses)
+	if n == 0 {
+		return
+	}
+	switch key {
+	case "toggle":
+		if c := &d.choices[d.harness]; !c.locked {
+			c.on = !c.on
+		}
+		d.notice = ""
+	case "confirm", "right":
+		if d.needsHarness(d.wanted) {
+			d.notice = "Press space to choose " + clean(d.choices[d.harness].name) + ", then enter to continue."
+			return
+		}
+		d.open(d.wanted)
+	default:
+		d.harness = move(d.harness, key, n, d.page)
+	}
 }
 
 func (d *Dashboard) composeKey(key string) {
@@ -422,7 +468,7 @@ func (d *Dashboard) composeKey(key string) {
 	at := indexOf(all, d.focusID)
 	switch key {
 	case "toggle":
-		if len(d.choices) > 0 && !d.choices[d.cursor].locked {
+		if d.cursor < len(d.choices) && !d.choices[d.cursor].locked {
 			d.choices[d.cursor].on = !d.choices[d.cursor].on
 		}
 	case "n", "p":
@@ -447,10 +493,11 @@ func (d *Dashboard) composeKey(key string) {
 			d.focusID = d.dropped[n-1]
 			d.dropped = d.dropped[:n-1]
 		}
-	case "confirm":
+	case "confirm", "right":
 		d.open(screenPlan)
 	default:
-		d.cursor = move(d.cursor, key, len(d.choices), d.page)
+		first := len(d.data.Harnesses)
+		d.cursor = first + move(d.cursor-first, key, len(d.choices)-first, d.page)
 	}
 }
 

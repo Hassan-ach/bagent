@@ -12,6 +12,7 @@ const (
 	colText   = 255
 	colMuted  = 247
 	colRule   = 237
+	colLocked = 242
 	colGround = 233
 	colAccent = 183
 	colAlarm  = 203

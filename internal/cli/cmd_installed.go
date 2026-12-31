@@ -60,7 +60,7 @@ func newRemoveCommand() *cobra.Command {
 			if len(plan.Actions) == 0 {
 				return nil
 			}
-			apply, err := confirmApply(cmd, false, boolFlag(cmd, "yes"))
+			apply, err := confirmApply(cmd, false, boolFlag(cmd, "yes"), false)
 			if err != nil || !apply {
 				return err
 			}

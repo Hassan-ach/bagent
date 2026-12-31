@@ -86,17 +86,20 @@ func normalizeProjectConfig(a *app.App, cfg *domain.ProjectConfig, withAgentsMD 
 	a.SetHarnesses(cfg.Harnesses)
 }
 
-func confirmApply(cmd *cobra.Command, useTUI, assumeYes bool) (bool, error) {
+// confirmApply returns tui.ErrBack when back is offered and chosen.
+func confirmApply(cmd *cobra.Command, useTUI, assumeYes, back bool) (bool, error) {
 	if assumeYes {
 		return true, nil
 	}
 	if useTUI {
 		in := cmd.InOrStdin().(*os.File)
-		action, err := tui.SingleSelect(in, cmd.OutOrStdout(), "What do you want to do?", []tui.Item{
+		sel := tui.NewSingle("What do you want to do?", []tui.Item{
 			{ID: "write", Label: "Write the files"},
 			{ID: "preview", Label: "Preview only (nothing written)"},
 			{ID: "cancel", Label: "Cancel"},
 		})
+		sel.Back = back
+		action, err := tui.RunSingle(in, cmd.OutOrStdout(), sel)
 		if err != nil {
 			if errors.Is(err, tui.ErrAborted) {
 				return false, nil
@@ -121,6 +124,12 @@ func previewAndApply(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, u
 }
 
 func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, renderHarnesses []string, useTUI, assumeYes, shortResult bool) error {
+	return previewAndConfirm(cmd, a, cfg, renderHarnesses, shortResult, func() (bool, error) {
+		return confirmApply(cmd, useTUI, assumeYes, false)
+	})
+}
+
+func previewAndConfirm(cmd *cobra.Command, a *app.App, cfg domain.ProjectConfig, renderHarnesses []string, shortResult bool, confirm func() (bool, error)) error {
 	installed, err := loadInstalled(a)
 	if err != nil {
 		return err
@@ -132,7 +141,7 @@ func previewAndApplyWithHarnesses(cmd *cobra.Command, a *app.App, cfg domain.Pro
 	if err := planText(cmd, a, plan); err != nil {
 		return err
 	}
-	apply, err := confirmApply(cmd, useTUI, assumeYes)
+	apply, err := confirm()
 	if err != nil || !apply {
 		return err
 	}
@@ -181,7 +190,7 @@ func runLifecycleApply(cmd *cobra.Command, a *app.App, plan domain.InstallPlan, 
 	if err := planText(cmd, a, plan); err != nil {
 		return err
 	}
-	apply, err := confirmApply(cmd, false, assumeYes)
+	apply, err := confirmApply(cmd, false, assumeYes, false)
 	if err != nil || !apply {
 		return err
 	}

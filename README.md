@@ -50,6 +50,8 @@ bagent init     # or go straight to the step-by-step setup
 Run `bagent` without a command in a terminal. It shows what each harness will
 really receive, before anything is written.
 
+![Harness screen: one card per harness, with what it accepts, degrades or skips](docs/images/dashboard-harness.svg)
+
 ![Compose screen: 45 resources projected to five harnesses, with gaps where Codex and Cursor have no form for agents and commands](docs/images/dashboard-compose.svg)
 
 Each cell is one resource. The white lane is the canonical set in `.agents/`; each
@@ -64,27 +66,32 @@ coloured lane is a harness.
 
 | Screen | What it does |
 |---|---|
-| **1 Compose** | Choose harnesses, languages, strategies and the baseline. On first run, detected languages are preselected. |
-| **2 Catalog** | Search every resource, see its description and where each harness would put it, and mark it for install. |
-| **3 Plan** | Review the resolved changes, dependencies included, then press enter to write them. |
-| **4 Doctor** | List managed files that are missing or edited, then run `sync`. |
+| **1 Harness** | Choose the harnesses first. Nothing is chosen for you, and Compose, Catalog and Plan open once you pick one. |
+| **2 Compose** | Choose languages, strategies and the baseline. On first run, detected languages are preselected. |
+| **3 Catalog** | Search every resource, see its description and where each harness would put it, and mark it for install. |
+| **4 Plan** | Review the resolved changes, dependencies included, then press enter to write them. |
+| **5 Doctor** | List managed files that are missing or edited, then run `sync`. |
 
 | Key | Action |
 |---|---|
 | `up`, `down` | move; on Home, point at a screen |
-| `left` | go back to the previous screen |
-| `enter` | open the selected screen; go from Compose to Plan; write from Plan and Doctor |
+| `left` | go back to the previous step |
+| `right` | go on to the next step (Harness, Compose, Plan); never writes |
+| `enter` | open the selected screen or the next step; write from Plan and Doctor |
 | `esc` | same as `left`, but clears the search first in Catalog |
 | `tab` | point at another screen from anywhere, then `enter` to open it or `esc` to stay |
-| `1` to `4` | point at a screen directly, except in Catalog where digits are searched |
-| `space` | toggle a choice in Compose |
+| `1` to `5` | point at a screen directly, except in Catalog where digits are searched |
+| `space` | toggle a choice in Harness and Compose |
 | `n`, `p` | next or previous resource in Compose |
 | `x`, `u` | drop the highlighted resource, undo |
 | `page up`, `page down` | scroll faster |
 | `q`, `ctrl-c` | quit without writing (`q` is a search letter in Catalog) |
 
-Only `enter` opens a screen, and `left` always takes you back. After a write or a sync, the result is shown and
-`enter` brings you back to the dashboard.
+`tab` and digits only point at a screen; `enter` opens it. After a write or a sync,
+the result is shown and `enter` brings you back to the dashboard.
+
+Short transitions show where you are going and what changed. They never delay a key.
+Set `BAGENT_NO_MOTION=1` to turn them off; `NO_COLOR` turns them off too.
 
 In an existing project the dashboard only adds: `[=]` marks what is already
 applied. Use `bagent remove` to take resources out. Conflicts follow
@@ -134,7 +141,7 @@ The project tree (`.agents/`, where `fetch --to project` keeps manifests beside 
 
 ## Quick start: `init`
 
-**Interactive (default in a TTY)** — Pick languages and strategies, review baseline resources, choose harnesses, then preview or write. Arrow keys, space to toggle, type to filter, Enter to confirm, Esc to cancel.
+**Interactive (default in a TTY)** — Choose harnesses, pick languages and strategies, review baseline resources, then preview or write. Up and down move, left and right change step without losing your choices, space toggles, typing filters, Enter confirms, Esc cancels.
 
 **Flags** — Non-interactive examples:
 

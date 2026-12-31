@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"bufio"
 	"io"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ const escapeWait = 60 * time.Millisecond
 // keyReader decodes keys from a terminal. One goroutine owns the input for
 // the life of the process, so waiting can time out on every platform.
 type keyReader struct {
+	buf     *bufio.Reader // set by ReadKey: decode without a goroutine
 	bytes   chan byte
 	err     error // set before bytes is closed
 	pending []byte
@@ -45,6 +47,9 @@ func (k *keyReader) next() (byte, error) {
 		k.pending = k.pending[1:]
 		return b, nil
 	}
+	if k.buf != nil {
+		return k.buf.ReadByte()
+	}
 	b, ok := <-k.bytes
 	if !ok {
 		return 0, k.err
@@ -57,6 +62,13 @@ func (k *keyReader) soon() (byte, bool) {
 	if len(k.pending) > 0 {
 		b, _ := k.next()
 		return b, true
+	}
+	if k.buf != nil {
+		if k.buf.Buffered() == 0 {
+			return 0, false
+		}
+		b, err := k.buf.ReadByte()
+		return b, err == nil
 	}
 	timer := time.NewTimer(escapeWait)
 	defer timer.Stop()

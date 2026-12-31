@@ -12,17 +12,10 @@ const (
 )
 
 var (
-	screenNames   = [screenCount]string{"Home", "Compose", "Catalog", "Plan", "Doctor"}
+	screenNames   = [screenCount]string{"Home", "Harness", "Compose", "Catalog", "Plan", "Doctor"}
 	harnessColors = []int{221, 209, 115, 111, 212}
 	harnessShades = []int{178, 173, 72, 68, 175}
 )
-
-// Frame is a full repaint: it overwrites in place instead of clearing first,
-// which avoids flicker.
-func (d *Dashboard) Frame(t Theme, width, height int) string {
-	lines := d.View(t, width, height)
-	return "\x1b[H" + strings.Join(lines, "\x1b[K\r\n") + "\x1b[K\x1b[J"
-}
 
 // View renders at most height lines of at most width cells.
 func (d *Dashboard) View(t Theme, width, height int) []string {
@@ -37,6 +30,8 @@ func (d *Dashboard) View(t Theme, width, height int) []string {
 	switch d.screen {
 	case screenHome:
 		body, keys = d.viewHome(t, inner, bodyHeight)
+	case screenHarness:
+		body, keys = d.viewHarness(t, inner, bodyHeight)
 	case screenCompose:
 		body, keys = d.viewCompose(t, inner, bodyHeight)
 	case screenCatalog:
@@ -49,7 +44,7 @@ func (d *Dashboard) View(t Theme, width, height int) []string {
 	if d.choosing {
 		keys = [][2]string{{"left/right", "choose a screen"}, {"enter", "open it"}, {"esc", "stay here"}}
 	}
-	lines := []string{d.header(t, inner), ""}
+	lines := []string{d.header(t, inner), d.progress(t, inner)}
 	if len(body) > bodyHeight {
 		body = body[:bodyHeight]
 	}
@@ -72,7 +67,7 @@ func (d *Dashboard) View(t Theme, width, height int) []string {
 
 func (d *Dashboard) header(t Theme, width int) string {
 	var tabs strings.Builder
-	for s := screenCompose; s < screenCount; s++ {
+	for s := screenHarness; s < screenCount; s++ {
 		label := fmt.Sprintf(" %d %s ", s, screenNames[s])
 		if width < 78 {
 			label = fmt.Sprintf(" %d ", s)
@@ -82,6 +77,8 @@ func (d *Dashboard) header(t Theme, width int) string {
 			active = d.target
 		}
 		switch {
+		case s != active && d.needsHarness(s):
+			tabs.WriteString(t.fg(colLocked, label))
 		case s != active:
 			tabs.WriteString(t.fg(colMuted, label))
 		case t.Color:
@@ -94,6 +91,16 @@ func (d *Dashboard) header(t Theme, width int) string {
 	room := max(1, width-cells(mark)-cells(tabs.String())-4)
 	name := strings.TrimRight(fit(clean(d.data.Project), room), " ")
 	return spread(mark+"  "+t.fg(colMuted, name), tabs.String(), width)
+}
+
+// progress shows how far the setup is: harness, resources, plan.
+func (d *Dashboard) progress(t Theme, width int) string {
+	step := map[screen]int{screenHarness: 1, screenCompose: 2, screenPlan: 3}[d.screen]
+	if step == 0 || !t.Color {
+		return ""
+	}
+	done := width * step / 3
+	return t.fg(colAccent, strings.Repeat("━", done)) + t.fg(colRule, strings.Repeat("━", width-done))
 }
 
 func footer(t Theme, keys [][2]string, width int) string {
@@ -133,35 +140,132 @@ func (d *Dashboard) viewHome(t Theme, width, height int) ([]string, [][2]string)
 			installed++
 		}
 	}
-	setup := "Set up this project"
-	state := "Languages, strategies, harnesses"
+	setup := "Choose resources"
+	state := "Languages, strategies, baseline"
 	if d.data.Initialized {
-		setup, state = "Add to this project", fmt.Sprintf("%d installed", installed)
+		setup, state = "Add resources", fmt.Sprintf("%d installed", installed)
 	}
 	pending := "Nothing selected yet"
 	if n := len(d.NewIDs()); n > 0 {
 		pending = fmt.Sprintf("%d ready to add", n)
 	}
 	out = append(out, "", center(t.fg(colText, "Universal Agent Toolkit")), "")
+	chosen := strings.Join(d.on(groupHarnesses, false), ", ")
+	if chosen == "" {
+		chosen = "Start here"
+	}
 	menu := [][2]string{
+		{"Choose harnesses", clean(chosen)},
 		{setup, state},
 		{"Browse the catalog", fmt.Sprintf("%d resources", len(d.data.Resources))},
 		{"Review the plan", pending},
 		{"Check for drift", "Compare files with the lockfile"},
 	}
 	for i, m := range menu {
+		locked := d.needsHarness(screen(i + 1))
+		if locked {
+			m[1] = "After the harness"
+		}
 		row := fmt.Sprintf("  %d  %s  %s", i+1, fit(m[0], 20), fit(m[1], 32))
 		if i == d.menu {
 			row = t.focus(row)
+		} else if locked {
+			row = t.fg(colLocked, row)
 		} else {
 			row = t.fg(colText, row[:27]) + t.fg(colMuted, row[27:])
 		}
 		out = append(out, center(row))
 	}
 	if d.data.Note != "" {
-		out = append(out, "", center(t.fg(colAlarm, strings.TrimRight(fit(clean(d.data.Note), width), " "))))
+		if len(out)+2 <= height {
+			out = append(out, "")
+		}
+		out = append(out, center(t.fg(colAlarm, strings.TrimRight(fit(clean(d.data.Note), width), " "))))
 	}
 	return out, [][2]string{{"arrows", "move"}, {"enter", "open"}, {"q", "quit"}}
+}
+
+// viewHarness shows one card per harness: its colour, what it accepts, and
+// where a skill would land.
+func (d *Dashboard) viewHarness(t Theme, width, height int) ([]string, [][2]string) {
+	hint := "Pick one or more. Resources come next."
+	color := colMuted
+	if d.notice != "" {
+		hint, color = d.notice, colAccent
+	}
+	out := []string{
+		t.bold(colText, strings.TrimRight(fit("Which harnesses do you use?", width), " ")),
+		t.fg(color, strings.TrimRight(fit(hint, width), " ")),
+	}
+	size := clamp((height-len(out))/max(1, len(d.data.Harnesses)), 2, 4)
+	cellsPerType := clamp((width-21)/len(typeOrder)-1, 2, 10)
+	if height >= len(out)+1+size*len(d.data.Harnesses) {
+		heads := ""
+		for _, typ := range typeOrder {
+			heads += fit(typ, cellsPerType) + " "
+		}
+		out = append(out, strings.Repeat(" ", 21)+t.fg(colMuted, strings.TrimRight(heads, " ")))
+	}
+	rows := max(1, (height-len(out))/size)
+	start := clamp(d.harness-rows/2, 0, max(0, len(d.data.Harnesses)-rows))
+	for i := start; i < min(len(d.data.Harnesses), start+rows); i++ {
+		h, c := d.data.Harnesses[i], d.choices[i]
+		hue, _ := d.hue(h.Name)
+		box := "[ ]"
+		if c.locked {
+			box = "[=]"
+		} else if c.on {
+			box = "[x]"
+		}
+		title := fit(" "+box+" "+clean(h.Name), 18)
+		edge, name := t.fg(colRule, "▌"), t.fg(colText, title)
+		if c.on {
+			edge, name = t.fg(hue, "█"), t.bold(hue, title)
+		}
+		if !t.Color {
+			edge = pick(c.on, "|", " ")
+		}
+		if i == d.harness {
+			name = t.focus(title)
+		}
+		lane := ""
+		for _, typ := range typeOrder {
+			lane += strings.Repeat(supportCell(t, h.Support[typ], hue, false), cellsPerType) + " "
+		}
+		out = append(out, edge+name+"  "+strings.TrimRight(lane, " "))
+		detail := []string{accepts(h), target(h, Resource{ID: "<id>", Type: "skill"})}
+		for _, l := range detail[:min(len(detail), max(1, size-2))] {
+			out = append(out, edge+strings.Repeat(" ", 20)+t.fg(colMuted, strings.TrimRight(fit(l, width-21), " ")))
+		}
+		if size > 2 {
+			out = append(out, "")
+		}
+	}
+	return out, [][2]string{{"up/down", "move"}, {"space", "choose"}, {"right", "next"}, {"left", "back"}, {"tab", "screens"}}
+}
+
+// accepts sums up a harness in words, for readers who cannot rely on colour.
+func accepts(h Harness) string {
+	var degraded, none []string
+	for _, typ := range typeOrder {
+		switch h.Support[typ] {
+		case SupportNone:
+			none = append(none, typ+"s")
+		case SupportDegraded:
+			degraded = append(degraded, typ+"s")
+		}
+	}
+	var parts []string
+	if len(none) > 0 {
+		parts = append(parts, "skips "+strings.Join(none, ", "))
+	}
+	if len(degraded) > 0 {
+		parts = append(parts, "degraded "+strings.Join(degraded, ", "))
+	}
+	if len(parts) == 0 {
+		return "everything native"
+	}
+	return strings.Join(parts, "; ") + "; rest native"
 }
 
 func (d *Dashboard) viewCompose(t Theme, width, height int) ([]string, [][2]string) {
@@ -179,13 +283,16 @@ func (d *Dashboard) viewCompose(t Theme, width, height int) ([]string, [][2]stri
 		}
 		out = append(out, strings.TrimRight(pad(l, listWidth+3)+r, " "))
 	}
-	return out, [][2]string{{"space", "toggle"}, {"n/p", "resource"}, {"enter", "plan"}, {"left", "back"}, {"tab", "screens"}, {"x", "drop"}, {"u", "undo"}}
+	return out, [][2]string{{"space", "toggle"}, {"n/p", "resource"}, {"right", "plan"}, {"left", "back"}, {"tab", "screens"}, {"x", "drop"}, {"u", "undo"}}
 }
 
 func (d *Dashboard) choiceList(t Theme, height int) []string {
 	var lines []string
 	at, group := 0, ""
 	for i, c := range d.choices {
+		if c.group == groupHarnesses {
+			continue
+		}
 		if c.group != group {
 			if group != "" && height >= 30 {
 				lines = append(lines, "")
@@ -573,7 +680,7 @@ func (d *Dashboard) viewDoctor(t Theme, width, height int) ([]string, [][2]strin
 	keys := [][2]string{{"left", "back"}, {"r", "check again"}, {"tab", "screens"}}
 	switch {
 	case !d.data.Initialized:
-		return []string{t.bold(colText, "This project is not set up yet"), t.fg(colMuted, "Open Compose to choose resources and harnesses.")}, keys
+		return []string{t.bold(colText, "This project is not set up yet"), t.fg(colMuted, "Start with Harness, then choose resources.")}, keys
 	case d.issErr != nil:
 		out := []string{t.bold(colAlarm, "The check could not run")}
 		for _, l := range wrap(clean(d.issErr.Error()), width, 4) {

@@ -68,8 +68,6 @@ func (s *Session) Run(d *Dashboard, t Theme) (Result, error) {
 	}
 	defer func() { _, _ = io.WriteString(out, "\x1b[<u\x1b[?25h\x1b[?1049l") }()
 
-	var mu sync.Mutex
-	width, height := 0, 0
 	size := func() (int, int) {
 		w, h, err := term.GetSize(int(out.Fd()))
 		if err != nil || w <= 0 || h <= 0 {
@@ -77,54 +75,83 @@ func (s *Session) Run(d *Dashboard, t Theme) (Result, error) {
 		}
 		return w, h
 	}
-	draw := func() error {
-		width, height = size()
-		_, err := io.WriteString(out, d.Frame(t, width, height))
+	write := func(frame string) error {
+		if frame == "" {
+			return nil
+		}
+		_, err := io.WriteString(out, frame)
 		return err
 	}
+	var mu sync.Mutex
+	p := &player{enabled: DetectMotion(t), theme: t}
+	// show must be called with mu held.
+	show := func(key string) error {
+		w, h := size()
+		p.show(d, key, w, h, time.Now())
+		if p.effect != effectNone {
+			frame, _ := p.next(time.Now())
+			return write(frame)
+		}
+		return write(p.settled())
+	}
 
-	// Polling the size keeps resizing portable: Windows has no SIGWINCH.
-	stop := make(chan struct{})
+	// One goroutine animates and polls the size: Windows has no SIGWINCH.
+	stop, wake := make(chan struct{}), make(chan struct{}, 1)
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		tick := time.NewTicker(150 * time.Millisecond)
-		defer tick.Stop()
+		timer := time.NewTimer(frameTime)
+		defer timer.Stop()
 		for {
 			select {
 			case <-stop:
 				return
-			case <-tick.C:
-				mu.Lock()
-				if w, h := size(); w != width || h != height {
-					_ = draw()
+			case <-wake:
+				if !timer.Stop() {
+					select {
+					case <-timer.C:
+					default:
+					}
 				}
-				mu.Unlock()
+				timer.Reset(frameTime)
+				continue
+			case <-timer.C:
 			}
+			mu.Lock()
+			if w, h := size(); w != p.width || h != p.height {
+				_ = show("")
+			}
+			frame, wait := p.next(time.Now())
+			_ = write(frame)
+			mu.Unlock()
+			timer.Reset(wait)
 		}
 	}()
 	defer func() { close(stop); wg.Wait() }()
 
-	for {
-		mu.Lock()
-		err := draw()
-		mu.Unlock()
-		if err != nil {
-			return Result{}, err
-		}
-		key, err := s.keys.read()
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				return Result{}, nil
-			}
-			return Result{}, err
+	mu.Lock()
+	err = show("")
+	mu.Unlock()
+	for err == nil {
+		var key string
+		if key, err = s.keys.read(); err != nil {
+			break
 		}
 		mu.Lock()
-		done := d.HandleKey(key)
-		mu.Unlock()
-		if done {
+		if d.HandleKey(key) {
+			mu.Unlock()
 			return d.Result(), nil
 		}
+		err = show(key)
+		mu.Unlock()
+		select {
+		case wake <- struct{}{}:
+		default:
+		}
 	}
+	if errors.Is(err, io.EOF) {
+		return Result{}, nil
+	}
+	return Result{}, err
 }

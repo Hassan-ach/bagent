@@ -86,6 +86,10 @@ flowchart LR
   the dashboard without extra work. Per-resource `compatibility` declarations are
   not shown.
 - Colours are xterm-256 indexes. `NO_COLOR` switches to ASCII glyphs.
+- Compose, Catalog and Plan stay closed until a harness is chosen (`needsHarness`).
+- `internal/tui/motion.go` animates finished frames, so rendering and key handling
+  know nothing about it. A key always takes effect at once. `NO_COLOR` and
+  `BAGENT_NO_MOTION` turn it off.
 
 ## Interactive pickers
 
@@ -97,7 +101,7 @@ flowchart LR
 | Single select | Final write/preview/cancel; `fetch` destination and ambiguous-type picker; `remove` confirmation; `profile` action menu |
 | Live search list | `search`, `browse --search`, `add`, `remove`, `list --search` |
 
-Controls: ↑/↓ move, space toggle (multi-select only), type filter, enter confirm, esc cancel; page up/down, home/end and backspace navigate the filter, and ctrl-c aborts.
+Controls: ↑/↓ move, space toggle (multi-select only), type filter, enter confirm, esc cancel; page up/down, home/end and backspace navigate the filter, and ctrl-c aborts. In `init` and `fetch`, ← returns to the previous step with its choices kept and → goes on to the next one; → never writes files.
 
 Fallback: numbered prompts via `internal/setup.Prompt` only run with `--interactive`. With `--no-tui` or a non-TTY, commands either use flags or print a table (`init` errors when nothing is selected).
 
