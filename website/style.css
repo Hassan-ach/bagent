@@ -1,5 +1,6 @@
 /* The dashboard's palette: one dark ground, a mauve accent, a colour per tool. */
 :root{--bg:#121212;--panel:#1b1a1e;--rule:#3a3a3a;--ink:#eee;--dim:#a8a8a8;--mauve:#d7afff}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:clip}

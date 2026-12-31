@@ -81,6 +81,12 @@ On update, files shipped by the previous release (listed in `catalog.files`) are
 and everything else in the catalog is kept. The old catalog stays in `catalog.previous`.
 `tests/e2e/shell/test_install.sh` covers this offline with a fake release.
 
+## Website
+
+`website/` is separate from the Go code. `.github/workflows/pages.yml` checks it on pull
+requests and publishes it from `main` once GitHub Pages is on; see
+[website/README.md](../website/README.md#publish-on-github-pages).
+
 ## Working on the catalog
 
 - Edit or add `manifest.yaml` + files under `catalog/`

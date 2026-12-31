@@ -13,9 +13,6 @@
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // The logo is inlined so its beams can be animated.
-  if (!calm) fetch('images/logo.svg').then(r => r.ok ? r.text() : '').then(svg => { if (svg.startsWith('<svg')) $('logo').innerHTML = svg; }).catch(() => {});
-
   const box = (group, name, on, color) => `<label><input type="checkbox" id="${group}-${name}" name="${group}" value="${name}"${on ? ' checked' : ''}${color ? ` style="--c:${color}"` : ''}>${name}</label>`;
   const group = (title, rows) => `<fieldset><legend>${title}</legend>${rows.join('')}</fieldset>`;
   $('choices').innerHTML =
