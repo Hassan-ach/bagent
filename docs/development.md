@@ -63,9 +63,23 @@ internal/            libraries (see architecture.md)
 catalog/             large seeded resource tree
 schemas/             JSON Schema
 tests/e2e/           CLI black-box tests
+install.sh           release installer for Linux and macOS
+scripts/install.sh   build and install from a checkout
+website/             presentation site, a separate package (see website/README.md)
 ```
 
 Profiles live in `catalog/profiles/` by default; `--profiles-dir` points at another directory.
+
+## Releases and the installer
+
+Pushing a `v*` tag builds the binaries, a `bagent_<version>_catalog.tar.gz` archive and
+`checksums.txt`. `install.sh` reads `checksums.txt` to find the version and refuses any
+archive that does not match. Releases without a catalog archive (0.1.0) fall back to the
+tagged sources, which have no checksum.
+
+On update, files shipped by the previous release (listed in `catalog.files`) are replaced
+and everything else in the catalog is kept. The old catalog stays in `catalog.previous`.
+`tests/e2e/shell/test_install.sh` covers this offline with a fake release.
 
 ## Working on the catalog
 

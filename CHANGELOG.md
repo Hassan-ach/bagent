@@ -14,6 +14,10 @@ All notable changes to bagent are documented here. The format follows
   `--json` and `--no-tui` keep printing the help.
 - The Profiles screen creates a profile from catalog resources, optionally on top
   of other profiles through `extends`.
+- `install.sh` installs a release on Linux and macOS: checksum check, catalog setup,
+  updates that keep your own catalog files, and `--uninstall`. Releases now include a
+  catalog archive.
+- `website/`: a presentation site, as a separate package with no dependencies.
 - `bagent skill install [id...]` copies catalog skills into the global agent
   skills directory (`~/.agents/skills` by default; `bagent-cli` when no ID is
   given), with `--dest`, `--force` and `--json`.

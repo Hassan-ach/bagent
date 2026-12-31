@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/dashboard-home.svg" alt="The bagent dashboard: a white B sends out five mauve beams that spell the name, above a four-entry menu" width="820">
+  <img src="docs/images/dashboard-home.svg" alt="The bagent dashboard: a white B sends out five mauve beams that spell the name, above the main menu" width="820">
 </p>
 
 # bagent
@@ -16,8 +16,30 @@
 
 ## Install
 
-Prebuilt binaries (Linux, macOS, Windows) are attached to each
-[release](https://github.com/Hassan-ach/bagent/releases).
+On Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh
+```
+
+This checks the binary's SHA-256, installs `bagent` and `bgt` to `~/.local/bin`, puts
+the catalog in `~/.local/share/bagent/catalog` and configures it. It needs no `sudo` and
+does not edit your shell profile. Run it again to update: resources and profiles you
+added to the catalog are kept.
+
+| Option | Effect |
+|---|---|
+| `--version 0.1.0` | install a given release instead of the latest |
+| `--dir <path>`, `--data-dir <path>` | choose where the binaries and the catalog go |
+| `--no-catalog` | install the binaries only |
+| `--uninstall` | remove the binaries, keep the catalog and your settings |
+
+Pass options after `sh -s --`, for example `curl -fsSL <url> | sh -s -- --version 0.1.0`.
+
+> Release 0.1.0 predates the dashboard. Until the next release, build from source to get it.
+
+On Windows, download the archive from the
+[releases page](https://github.com/Hassan-ach/bagent/releases).
 
 From source:
 
@@ -26,12 +48,13 @@ git clone https://github.com/Hassan-ach/bagent
 cd bagent
 make build          # produces bin/bagent and bin/bgt
 make install        # installs bagent and bgt to ~/.local/bin
-# or: ./scripts/install.sh
+# or: ./scripts/install.sh, which also builds from this checkout
 ```
 
 Optional: put `bin/` on your `PATH`, or call `./bin/bagent` directly.
 
-Point bagent at your catalog once (stored in user config):
+After a source or Windows install, point bagent at your catalog once (stored in user
+config; the install script does this for you):
 
 ```bash
 bagent config set-catalog /path/to/bagent/catalog
