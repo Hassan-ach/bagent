@@ -1,0 +1,476 @@
+package tui
+
+import (
+	"sort"
+	"strings"
+
+	"github.com/Hassan-ach/bagent/internal/search"
+)
+
+// Support says how a harness receives a resource type.
+type Support int
+
+const (
+	SupportNone Support = iota
+	SupportDegraded
+	SupportNative
+)
+
+type Resource struct {
+	ID, Type, Category, Version, Description string
+
+	Installed bool
+}
+
+type Harness struct {
+	Name string
+	// Configured harnesses are already part of the project and stay on.
+	Configured bool
+	Support    map[string]Support
+	// Target is the path or config key that receives a resource.
+	Target func(typ, id string) string
+}
+
+type Facet struct {
+	Name string
+	IDs  []string
+	// On preselects the facet; Locked keeps it on.
+	On, Locked bool
+}
+
+type PlanLine struct{ Kind, ID, Version string }
+
+type Problem struct{ Kind, ID, Path, Message string }
+
+// Data is everything the dashboard shows. The callbacks only read: the
+// dashboard never writes, it returns a Result for the caller to apply.
+type Data struct {
+	Project     string
+	Note        string
+	Conflict    string
+	Initialized bool
+
+	Resources  []Resource
+	Languages  []Facet
+	Strategies []Facet
+	Baseline   []string
+	Harnesses  []Harness
+	// Selected harness names on first run.
+	Selected []string
+
+	Search func(query string) []string
+	Plan   func(ids []string) ([]PlanLine, error)
+	Check  func() ([]Problem, error)
+}
+
+type Action int
+
+const (
+	ActionQuit Action = iota
+	ActionApply
+	ActionSync
+)
+
+type Result struct {
+	Action     Action
+	IDs        []string
+	Languages  []string
+	Strategies []string
+	Harnesses  []string
+}
+
+type screen int
+
+const (
+	screenHome screen = iota
+	screenCompose
+	screenCatalog
+	screenPlan
+	screenDoctor
+	screenCount
+)
+
+type choice struct {
+	group  string
+	name   string
+	ids    []string
+	on     bool
+	locked bool
+}
+
+const (
+	groupLanguages  = "Languages"
+	groupStrategies = "Strategies"
+	groupBaseline   = "Baseline"
+	groupHarnesses  = "Harnesses"
+)
+
+var typeOrder = []string{"skill", "agent", "command", "rule", "workflow", "automation"}
+
+// Dashboard is the pure state behind the full-screen interface: keys go in
+// through HandleKey, a frame comes out of View.
+type Dashboard struct {
+	data   Data
+	byID   map[string]Resource
+	screen screen
+	result Result
+
+	menu    int
+	choices []choice
+	cursor  int
+	focusID string
+	dropped []string
+	marked  map[string]bool
+	query   string
+	found   []string
+	row     int
+	plan    []PlanLine
+	planErr error
+	scroll  int
+	issues  []Problem
+	issErr  error
+	page    int
+}
+
+func NewDashboard(data Data) *Dashboard {
+	d := &Dashboard{data: data, byID: map[string]Resource{}, marked: map[string]bool{}, page: 10}
+	for i, r := range data.Resources {
+		r.Description = clean(r.Description)
+		r.Category = clean(r.Category)
+		data.Resources[i] = r
+		d.byID[r.ID] = r
+	}
+	facets := func(group string, list []Facet) {
+		for _, f := range list {
+			d.choices = append(d.choices, choice{group: group, name: f.Name, ids: f.IDs, on: f.On || f.Locked, locked: f.Locked})
+		}
+	}
+	for _, h := range data.Harnesses {
+		on := h.Configured || (!data.Initialized && containsStr(data.Selected, h.Name))
+		d.choices = append(d.choices, choice{group: groupHarnesses, name: h.Name, on: on, locked: h.Configured})
+	}
+	facets(groupLanguages, data.Languages)
+	facets(groupStrategies, data.Strategies)
+	if len(data.Baseline) > 0 {
+		d.choices = append(d.choices, choice{group: groupBaseline, name: "baseline", ids: data.Baseline, on: !data.Initialized})
+	}
+	d.refind()
+	return d
+}
+
+func (d *Dashboard) Result() Result { return d.result }
+
+// NewIDs lists the resources the project does not have yet, in the order they
+// were asked for.
+func (d *Dashboard) NewIDs() []string {
+	seen := map[string]bool{}
+	for _, id := range d.dropped {
+		seen[id] = true
+	}
+	var out []string
+	add := func(ids []string) {
+		for _, id := range ids {
+			if !seen[id] && !d.byID[id].Installed {
+				seen[id] = true
+				out = append(out, id)
+			}
+		}
+	}
+	for _, c := range d.choices {
+		if c.on && c.group == groupBaseline {
+			add(c.ids)
+		}
+	}
+	for _, c := range d.choices {
+		if c.on && !c.locked && c.group != groupBaseline {
+			add(c.ids)
+		}
+	}
+	marked := make([]string, 0, len(d.marked))
+	for id := range d.marked {
+		marked = append(marked, id)
+	}
+	sort.Strings(marked)
+	add(marked)
+	return out
+}
+
+// set is what the project will hold: installed resources plus new ones,
+// grouped by type.
+func (d *Dashboard) set() map[string][]string {
+	out := map[string][]string{}
+	for _, r := range d.data.Resources {
+		if r.Installed {
+			out[r.Type] = append(out[r.Type], r.ID)
+		}
+	}
+	for _, id := range d.NewIDs() {
+		if r, ok := d.byID[id]; ok {
+			out[r.Type] = append(out[r.Type], id)
+		}
+	}
+	for t := range out {
+		sort.Strings(out[t])
+	}
+	return out
+}
+
+func flatten(set map[string][]string) []string {
+	var out []string
+	for _, t := range typeOrder {
+		out = append(out, set[t]...)
+	}
+	return out
+}
+
+func (d *Dashboard) on(group string, onlyNew bool) []string {
+	var out []string
+	for _, c := range d.choices {
+		if c.group == group && c.on && (!onlyNew || !c.locked) {
+			out = append(out, c.name)
+		}
+	}
+	return out
+}
+
+func (d *Dashboard) harnesses() []Harness {
+	var out []Harness
+	for _, h := range d.data.Harnesses {
+		if containsStr(d.on(groupHarnesses, false), h.Name) {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// blocked explains why the plan cannot be applied, or returns "".
+func (d *Dashboard) blocked() string {
+	switch {
+	case d.planErr != nil:
+		return clean(d.planErr.Error())
+	case len(d.on(groupHarnesses, false)) == 0:
+		return "Pick at least one harness in Compose first."
+	case len(d.NewIDs()) == 0 && !d.data.Initialized:
+		return "Pick at least one resource first."
+	case len(d.NewIDs()) == 0 && len(d.on(groupHarnesses, true)) == 0:
+		return "Nothing new to write."
+	}
+	return ""
+}
+
+func (d *Dashboard) refind() {
+	d.row = 0
+	if strings.TrimSpace(d.query) != "" && d.data.Search != nil {
+		d.found = d.data.Search(d.query)
+		return
+	}
+	d.found = d.found[:0:0]
+	for _, r := range d.data.Resources {
+		if search.Match(d.query, r.ID, r.Type, r.Category, r.Description) {
+			d.found = append(d.found, r.ID)
+		}
+	}
+}
+
+func (d *Dashboard) open(s screen) {
+	d.screen = s
+	switch s {
+	case screenPlan:
+		d.scroll, d.plan, d.planErr = 0, nil, nil
+		if d.data.Plan != nil {
+			d.plan, d.planErr = d.data.Plan(d.NewIDs())
+		}
+	case screenDoctor:
+		d.scroll, d.issues, d.issErr = 0, nil, nil
+		if d.data.Check != nil && d.data.Initialized {
+			d.issues, d.issErr = d.data.Check()
+		}
+	}
+}
+
+// HandleKey updates the state and reports whether the dashboard is done.
+func (d *Dashboard) HandleKey(key string) bool {
+	switch key {
+	case "quit":
+		return true
+	case "esc":
+		if d.screen == screenCatalog && d.query != "" {
+			d.query = ""
+			d.refind()
+			return false
+		}
+		if d.screen == screenHome {
+			return true
+		}
+		d.open(screenHome)
+		return false
+	case "tab":
+		d.open((d.screen + 1) % screenCount)
+		return false
+	case "backtab":
+		d.open((d.screen + screenCount - 1) % screenCount)
+		return false
+	}
+	if d.screen != screenCatalog {
+		switch key {
+		case "1", "2", "3", "4":
+			d.open(screen(key[0] - '0'))
+			return false
+		case "/":
+			d.open(screenCatalog)
+			return false
+		case "q":
+			return true
+		}
+	}
+	switch d.screen {
+	case screenHome:
+		d.menu = move(d.menu, key, int(screenCount)-1, int(screenCount))
+		if key == "confirm" || key == "toggle" {
+			d.open(screen(d.menu + 1))
+		}
+	case screenCompose:
+		d.composeKey(key)
+	case screenCatalog:
+		d.catalogKey(key)
+	case screenPlan:
+		if key == "confirm" {
+			if d.blocked() != "" {
+				return false
+			}
+			d.result = Result{
+				Action: ActionApply, IDs: d.NewIDs(),
+				Languages: d.on(groupLanguages, true), Strategies: d.on(groupStrategies, true),
+				Harnesses: d.on(groupHarnesses, false),
+			}
+			return true
+		}
+		d.scroll = move(d.scroll, key, len(d.plan), d.page)
+	case screenDoctor:
+		switch key {
+		case "confirm":
+			if !d.data.Initialized || d.issErr != nil || len(d.issues) == 0 {
+				return false
+			}
+			d.result = Result{Action: ActionSync}
+			return true
+		case "r":
+			d.open(screenDoctor)
+		default:
+			d.scroll = move(d.scroll, key, len(d.issues), d.page)
+		}
+	}
+	return false
+}
+
+func (d *Dashboard) composeKey(key string) {
+	all := flatten(d.set())
+	at := indexOf(all, d.focusID)
+	switch key {
+	case "toggle":
+		if len(d.choices) > 0 && !d.choices[d.cursor].locked {
+			d.choices[d.cursor].on = !d.choices[d.cursor].on
+		}
+	case "left", "right":
+		if len(all) == 0 {
+			return
+		}
+		step := 1
+		if key == "left" {
+			step = len(all) - 1
+		}
+		d.focusID = all[(at+step)%len(all)]
+	case "x":
+		if len(all) == 0 || d.byID[all[at]].Installed {
+			return
+		}
+		d.dropped = append(d.dropped, all[at])
+		if len(all) > 1 {
+			d.focusID = all[(at+1)%len(all)]
+		}
+	case "u":
+		if n := len(d.dropped); n > 0 {
+			d.focusID = d.dropped[n-1]
+			d.dropped = d.dropped[:n-1]
+		}
+	case "confirm":
+		d.open(screenPlan)
+	default:
+		d.cursor = move(d.cursor, key, len(d.choices), d.page)
+	}
+}
+
+func (d *Dashboard) catalogKey(key string) {
+	switch key {
+	case "confirm":
+		if len(d.found) == 0 {
+			return
+		}
+		id := d.found[d.row]
+		if d.byID[id].Installed {
+			return
+		}
+		if d.marked[id] {
+			delete(d.marked, id)
+			return
+		}
+		d.marked[id] = true
+		for i, dropped := range d.dropped {
+			if dropped == id {
+				d.dropped = append(d.dropped[:i:i], d.dropped[i+1:]...)
+				break
+			}
+		}
+	case "backspace":
+		if r := []rune(d.query); len(r) > 0 {
+			d.query = string(r[:len(r)-1])
+			d.refind()
+		}
+	case "toggle":
+		d.query += " "
+		d.refind()
+	case "left", "right", "":
+	case "up", "down", "pageup", "pagedown", "home", "end":
+		d.row = move(d.row, key, len(d.found), d.page)
+	default:
+		d.query += clean(key)
+		d.refind()
+	}
+}
+
+func move(at int, key string, n, page int) int {
+	switch key {
+	case "up", "k":
+		at--
+	case "down", "j":
+		at++
+	case "pageup":
+		at -= page
+	case "pagedown":
+		at += page
+	case "home":
+		at = 0
+	case "end":
+		at = n - 1
+	}
+	return clamp(at, 0, max(0, n-1))
+}
+
+// indexOf falls back to the first element, so a cursor always has a home.
+func indexOf(list []string, want string) int {
+	for i, v := range list {
+		if v == want {
+			return i
+		}
+	}
+	return 0
+}
+
+func containsStr(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
