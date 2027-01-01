@@ -203,6 +203,7 @@ func importBulk(opts ImportOptions, findings []Finding, report *ImportReport) er
 		Category:  opts.Category,
 		Flat:      opts.Flat,
 		DryRun:    opts.DryRun,
+		Verbatim:  true,
 	})
 	if err != nil {
 		return err

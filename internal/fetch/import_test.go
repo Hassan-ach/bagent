@@ -181,3 +181,23 @@ func TestImportRejectsInvalidID(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestImportKeepsTextThatNamesModels(t *testing.T) {
+	root, opts := importFixture(t)
+	body := "# foo\n\nUse Haiku for triage.\n\n```js\nawait createOrder({ id: 'o1' });\n```\n"
+	writeRepoFile(t, root, "skills/foo/SKILL.md", "---\nname: foo\ndescription: Foo\n---\n"+body)
+	writeRepoFile(t, root, "skills/foo/references/setup.md", body)
+	if _, err := Import(opts); err != nil {
+		t.Fatal(err)
+	}
+	dir := catalogIndex(t, opts.CatalogDir)["foo"]
+	for _, name := range []string{"SKILL.md", "references/setup.md"} {
+		got, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.TrimSpace(string(got)) != strings.TrimSpace(body) {
+			t.Errorf("%s was changed:\n%s", name, got)
+		}
+	}
+}

@@ -134,7 +134,7 @@ flowchart LR
 Maintainers bulk-import external agent config trees into the catalog (`internal/catalog/bulk`). Behavior:
 
 - Classifies files into resource types and categories
-- Strips model-specific instruction lines so the catalog stays model-agnostic
+- Strips model-specific instruction lines so the catalog stays model-agnostic (`bagent fetch` keeps the text as it is)
 - Records provenance in `catalog/.bulk-manifest.json` so re-runs only overwrite files the importer created
 - Renames on ID collision (e.g. suffix `-command`)
 

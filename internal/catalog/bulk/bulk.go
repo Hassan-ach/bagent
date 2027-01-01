@@ -43,6 +43,9 @@ type Options struct {
 
 	Flat   bool
 	DryRun bool
+	// Verbatim keeps the text as the source wrote it. Without it, lines that
+	// name an AI model are removed, which seeding wants.
+	Verbatim bool
 }
 
 type Report struct {
@@ -69,6 +72,7 @@ type entry struct {
 	url         string
 	revision    string
 	sanitized   int
+	verbatim    bool
 	duplicateOf string
 	categoryFix string
 
@@ -104,6 +108,9 @@ func Run(opts Options) (Report, error) {
 		found, err := scanSource(src, opts.Only, opts.Paths)
 		if err != nil {
 			return report, err
+		}
+		for i := range found {
+			found[i].verbatim = opts.Verbatim
 		}
 		entries = append(entries, found...)
 	}
@@ -387,7 +394,7 @@ func prepareFiles(e entry) (map[string][]byte, string, error) {
 		if name == primaryTarget {
 			content = []byte(body)
 		}
-		if strings.HasSuffix(name, ".md") {
+		if !e.verbatim && strings.HasSuffix(name, ".md") {
 			sanitized, _ := stripModelLines(string(content))
 			content = []byte(sanitized)
 		}
