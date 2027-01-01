@@ -8,7 +8,7 @@ if (!/^https?:\/\/[\w.:/~-]+$/.test(site)) throw new Error(`SITE_URL is not a pl
 
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist');
-for (const path of ['images', 'fonts', 'app.js', 'data.js']) cpSync(path, `dist/${path}`, { recursive: true });
+for (const path of ['images', 'video', 'fonts', 'app.js', 'data.js']) cpSync(path, `dist/${path}`, { recursive: true });
 
 // The stylesheet is small: inlined, the page needs no second request to paint.
 const css = readFileSync('style.css', 'utf8');

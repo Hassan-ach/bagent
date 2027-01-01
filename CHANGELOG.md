@@ -19,6 +19,7 @@ All notable changes to bagent are documented here. The format follows
   catalog archive.
 - `website/`: a presentation site, as a separate package with no dependencies,
   published by a GitHub Pages workflow once Pages is on.
+- The website plays the intro video, with sound.
 - Both install scripts ask whether to install the catalog and the `bagent-cli` skill, and
   write the config file that points at the catalog. `--skill`, `--no-skill`,
   `--no-catalog` and `--yes` answer in advance.

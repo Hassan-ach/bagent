@@ -5,7 +5,7 @@ process.chdir(new URL('.', import.meta.url).pathname);
 const problems = [];
 for (const name of ['index.html', '404.html']) {
   const html = readFileSync(name, 'utf8');
-  for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+  for (const [, url] of html.matchAll(/(?:src|href|poster)="([^"]+)"/g)) {
     if (url.startsWith('#')) {
       if (!html.includes(`id="${url.slice(1)}"`)) problems.push(`no element for ${url}`);
     } else if (!url.startsWith('https://') && !existsSync(url)) problems.push(`missing file ${url}`);

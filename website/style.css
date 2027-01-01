@@ -13,6 +13,7 @@ p{margin:0 0 16px;max-width:68ch}.lead{margin-block:16px 28px;color:#cfcfcf}
 a{color:var(--mauve);text-underline-offset:4px}
 code{color:var(--mauve);overflow-wrap:anywhere}
 img{max-width:100%;height:auto;display:block}figure{margin:0}
+video{display:block;width:100%;height:auto;background:#000;border:1px solid var(--rule);border-radius:10px}
 :focus-visible{outline:2px solid var(--mauve);outline-offset:3px}
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px 24px;flex-wrap:wrap;padding-block:14px}
