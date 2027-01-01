@@ -1,15 +1,15 @@
 <p align="center">
+  <a href="assets/bagent-intro.mp4"><img src="assets/bagent-intro.webp" alt="Intro to bagent: one catalog of 864 resources, five harnesses, the dashboard and the installer" width="820"></a><br>
+  <a href="assets/bagent-intro.mp4">Watch it with sound</a> (42 seconds)
+</p>
+
+<p align="center">
   <img src="docs/images/dashboard-home.svg" alt="The bagent dashboard: a white B sends out five mauve beams that spell the name, above the main menu" width="820">
 </p>
 
 # bagent
 
 **Universal Agent Toolkit** — define coding-agent capabilities once in a catalog, pick what each project needs, and render them for Claude Code, Cursor, OpenCode, Codex, or Gemini.
-
-<p align="center">
-  <a href="assets/bagent-intro.mp4"><img src="assets/bagent-intro.jpg" alt="The word BAGENT in glowing mauve letters, reflected on dark water" width="640"></a><br>
-  <a href="assets/bagent-intro.mp4">Watch the intro</a> (42 seconds, with sound)
-</p>
 
 | | |
 |---|---|
