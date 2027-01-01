@@ -79,7 +79,7 @@ platform() {
 	case "$(uname -s)" in
 	Linux) OS=linux ;;
 	Darwin) OS=darwin ;;
-	*) die "only Linux and macOS are supported here; see $REPO/releases for Windows" ;;
+	*) die "only Linux and macOS are supported here; on Windows use install.ps1, see $REPO#install" ;;
 	esac
 	case "$(uname -m)" in
 	x86_64 | amd64) ARCH=amd64 ;;
@@ -145,14 +145,15 @@ fetch_catalog() {
 
 # configure points bagent at the catalog unless the user already chose one.
 configure() {
-	current=$("$BIN/bagent" config show 2>/dev/null | sed -n 's/^catalog: //p')
-	case "$current" in
-	"" | "(not set"*)
+	config=$("$BIN/bagent" config show 2>/dev/null || true)
+	case "$config" in
+	*"catalog: (not set"*)
 		"$BIN/bagent" config set-catalog "$DATA/catalog" >/dev/null
 		;;
-	"$DATA/catalog"*) ;;
+	*"catalog.path: $DATA/catalog"*) ;;
 	*)
-		say "    your configured catalog is unchanged: $current"
+		current=$(printf '%s\n' "$config" | sed -n -e 's/^catalog\.path: //p' -e 's/^catalog\.repo: //p' -e 's/^catalog\.url: //p' | head -n 1)
+		say "    your configured catalog is unchanged${current:+: $current}"
 		say "    to use the new one: bagent config set-catalog \"$DATA/catalog\""
 		;;
 	esac

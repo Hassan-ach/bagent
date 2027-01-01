@@ -52,6 +52,12 @@ test_install() {
   assert_contains "$LAST_OUTPUT" "bagent 1.0.0 is installed" "pinned version"
   assert_eq "1.1.0" "$(cat "$data/catalog/new/file")" "--no-catalog leaves the catalog"
 
+  # A catalog the user chose stays the configured one.
+  "$BAGENT_BIN" config set-catalog "$tmp/rel/stage1.0.0/catalog" --config "$home/config.yaml" >/dev/null
+  run_cmd "install with own catalog" "${run[@]}"
+  assert_contains "$LAST_OUTPUT" "catalog is unchanged: $tmp/rel/stage1.0.0/catalog" "own catalog is reported"
+  assert_contains "$(cat "$home/config.yaml")" "$tmp/rel/stage1.0.0/catalog" "own catalog stays configured"
+
   # A tampered archive must not reach the machine.
   local f
   for f in "$tmp/rel/download/v1.1.0"/bagent_*_*_*.tar.gz; do echo tampered >> "$f"; done
