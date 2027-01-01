@@ -71,7 +71,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # install.sh installs this next to the binaries.
+      # The install scripts put this next to the binaries.
       - name: Catalog archive
         run: tar -czf "dist/bagent_${GITHUB_REF_NAME#v}_catalog.tar.gz" -C src catalog
 

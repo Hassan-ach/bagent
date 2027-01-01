@@ -67,6 +67,7 @@ catalog/             large seeded resource tree
 schemas/             JSON Schema
 tests/e2e/           CLI black-box tests
 install.sh           release installer for Linux and macOS
+install.ps1          release installer for Windows
 scripts/install.sh   build and install from a checkout
 website/             presentation site, a separate package (see website/README.md)
 ```
@@ -83,6 +84,9 @@ tagged sources, which have no checksum.
 On update, files shipped by the previous release (listed in `catalog.files`) are replaced
 and everything else in the catalog is kept. The old catalog stays in `catalog.previous`.
 `tests/e2e/shell/test_install.sh` covers this offline with a fake release.
+
+`install.ps1` does the same on Windows. Keep it ASCII and compatible with PowerShell 5.1.
+`tests/e2e/windows/test_install.ps1` runs in CI on both PowerShell 5.1 and 7.
 
 ## Website
 

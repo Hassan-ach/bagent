@@ -19,6 +19,8 @@ All notable changes to bagent are documented here. The format follows
   catalog archive.
 - `website/`: a presentation site, as a separate package with no dependencies,
   published by a GitHub Pages workflow once Pages is on.
+- `install.ps1` installs a release on Windows, with the same checks and updates as
+  `install.sh`, and adds bagent to the user PATH.
 - QA catalog: 50 testing skills from petrkindlmann/qa-skills (MIT), the `qa-engineer`
   profile (19 skills, all 50 with `--full`) and the `qa` strategy.
 - `bagent skill install [id...]` copies catalog skills into the global agent
@@ -41,6 +43,10 @@ All notable changes to bagent are documented here. The format follows
 
 ### Fixed
 
+- `bagent fetch` removed lines that looked like AI model names, which broke code
+  such as `{ id: 'o1' }`. Imported text is now kept as it is.
+- `install.sh` replaced a catalog the user had configured. It now leaves it alone and
+  says how to switch.
 - Pickers typed the words "left" and "right" into the filter when those arrows
   were pressed.
 

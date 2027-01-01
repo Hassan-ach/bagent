@@ -38,8 +38,20 @@ Pass options after `sh -s --`, for example `curl -fsSL <url> | sh -s -- --versio
 
 > Release 0.1.0 predates the dashboard. Until the next release, build from source to get it.
 
-On Windows, download the archive from the
-[releases page](https://github.com/Hassan-ach/bagent/releases).
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1 | iex
+```
+
+It does the same checks, installs to `%LOCALAPPDATA%\Programs\bagent` with the catalog in
+`%LOCALAPPDATA%\bagent`, and adds bagent to your user PATH. It needs no administrator
+rights. The options are `-Version`, `-Dir`, `-DataDir`, `-NoCatalog`, `-NoPath` and
+`-Uninstall`:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1))) -Version 0.1.0
+```
 
 From source:
 
@@ -53,8 +65,8 @@ make install        # installs bagent and bgt to ~/.local/bin
 
 Optional: put `bin/` on your `PATH`, or call `./bin/bagent` directly.
 
-After a source or Windows install, point bagent at your catalog once (stored in user
-config; the install script does this for you):
+After a source install, point bagent at your catalog once (stored in user
+config; the install scripts do this for you):
 
 ```bash
 bagent config set-catalog /path/to/bagent/catalog

@@ -30,7 +30,7 @@
     <div>
       <p>Pick skills, agents, commands and rules once. bagent writes them the way OpenCode, Claude Code, Codex, Cursor and Gemini each expect, and shows what every tool will get before it writes a file.</p>
       <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh</code><button type="button">Copy</button></div>
-      <p class="small">Linux and macOS. Installs to your home folder, without sudo.</p>
+      <p class="small">Linux and macOS. Installs to your home folder, without sudo. <a href="#install">On Windows</a>, use PowerShell.</p>
     </div>
   </div>
 </section>
@@ -125,7 +125,8 @@ bagent config set-catalog "$PWD/catalog"</code><button type="button">Copy</butto
     </div>
     <div>
       <h3>Windows</h3>
-      <p>Download the archive from the <a href="https://github.com/Hassan-ach/bagent/releases">releases page</a> and put <code>bagent.exe</code> on your PATH.</p>
+      <div class="cmd"><code>irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1 | iex</code><button type="button">Copy</button></div>
+      <p>Run it in PowerShell. It installs for your user only and adds bagent to your PATH.</p>
     </div>
   </div>
   <h3>Then, in your project</h3>
