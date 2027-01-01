@@ -20,6 +20,7 @@ npm run preview  # the built site, under /bagent/ as on GitHub Pages
 | `404.html` | the page for missing addresses |
 | `build.mjs` | prepares `dist/`: inlines the CSS, adds the absolute links for search and social sites |
 | `images/` | logo, dashboard captures and the social preview |
+| `video/` | the intro and its poster; the video is a copy of `assets/bagent-intro.mp4` |
 | `fonts/` | JetBrains Mono, latin subset, under the SIL Open Font License |
 
 `data.js`, the harness rules at the top of `app.js` and the captures are copies.
