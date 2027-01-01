@@ -10,8 +10,11 @@ Guide for building, testing, and extending bagent locally.
 ## Build
 
 ```bash
-make build    # bin/bagent, bin/bgt
+make build    # bin/bagent, and bin/bgt as a link to it
 ```
+
+The build drops debug data and inlining (`-s -w`, `-gcflags all=-l`, no cgo), like the
+releases. For a debugger, use `make build LDFLAGS= GCFLAGS="all=-N -l"`.
 
 Direct:
 
@@ -20,7 +23,7 @@ go build -o bin/bagent ./cmd/bagent
 go build -o bin/bgt ./cmd/bgt
 ```
 
-`make alias-check` verifies both binaries report the same `--version`.
+`make alias-check` verifies both names report the same `--version`.
 
 ## Install
 
@@ -64,6 +67,7 @@ catalog/             large seeded resource tree
 schemas/             JSON Schema
 tests/e2e/           CLI black-box tests
 install.sh           release installer for Linux and macOS
+install.ps1          release installer for Windows
 scripts/install.sh   build and install from a checkout
 website/             presentation site, a separate package (see website/README.md)
 ```
@@ -80,6 +84,14 @@ tagged sources, which have no checksum.
 On update, files shipped by the previous release (listed in `catalog.files`) are replaced
 and everything else in the catalog is kept. The old catalog stays in `catalog.previous`.
 `tests/e2e/shell/test_install.sh` covers this offline with a fake release.
+
+Both scripts ask about the catalog and the `bagent-cli` skill only when neither an option
+nor an earlier install settles it. The checksum of the installed skill is kept in
+`skill.sha256`, so an update replaces it only if the user did not edit it. The tests answer
+the questions through `BAGENT_TTY` (a file) and `BAGENT_ANSWERS` (Windows).
+
+`install.ps1` does the same on Windows. Keep it ASCII and compatible with PowerShell 5.1.
+`tests/e2e/windows/test_install.ps1` runs in CI on both PowerShell 5.1 and 7.
 
 ## Website
 
@@ -132,8 +144,8 @@ holds the development default; release builds inject the tag through
    git push origin v0.1.0
    ```
 
-3. `.github/workflows/release.yml` builds `bagent` and `bgt` archives for Linux,
-   macOS and Windows, publishes `checksums.txt`, and creates the GitHub release
+3. `.github/workflows/release.yml` builds one archive per system for Linux, macOS
+   and Windows (`bgt` is a link inside, a copy on Windows), publishes `checksums.txt`, and creates the GitHub release
    with generated notes.
 
 

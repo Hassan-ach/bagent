@@ -1,0 +1,15 @@
+id: risk-based-testing
+name: risk-based-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Produce a risk matrix or heatmap that quantifies what could break by business impact × probability, runs failure mode analysis on the top items, and maps test coverage to risk zones. Includes stakeholder interview frameworks and continuous reassessment. Run this BEFORE test-strategy or test-planning. Use when: "risk assessment," "risk matrix," "risk heatmap," "what could break," "critical paths," "failure modes," "where to focus testing." Not for: multi-quarter QA direction — use test-strategy. Not for: a single sprint/release test plan — use test-planning. Not for: hands-on session-based bug hunting — use exploratory-testing. Related: test-strategy, test-planning, release-readiness, qa-metrics.'
+tags:
+- framework
+- qa
+- qa-skills
+- skill
+- strategy
+files:
+- SKILL.md
+- references/examples.md

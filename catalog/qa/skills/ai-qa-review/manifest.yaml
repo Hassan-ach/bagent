@@ -1,0 +1,17 @@
+id: ai-qa-review
+name: ai-qa-review
+version: 0.1.0
+type: skill
+category: qa
+description: 'Review EXISTING test code for quality, smells, and testability issues. Detects test smells across six dimensions — readability, reliability, diagnostic value, design, AI-generated, and coverage — analyzes testability of application code, and backs the qualitative smells with mutation testing. Use when: "review my tests," "test quality audit," "test smells," "testability analysis," "are these tests any good." Not for: generating new tests — use `ai-test-generation`. Not for: testing AI features in your product — use `ai-system-testing`. Related: unit-testing, shift-left-testing, coverage-analysis, ai-test-generation.'
+tags:
+- ai-qa
+- framework
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/mutation-testing.md
+- references/smell-examples.md
+- references/testability-refactors.md

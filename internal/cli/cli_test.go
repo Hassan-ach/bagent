@@ -57,8 +57,15 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// isolateDataDir keeps the default catalog of a test out of the real home folder.
+func isolateDataDir(t *testing.T, dir string) {
+	t.Helper()
+	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, ".data"))
+}
+
 func runCLI(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
+	isolateDataDir(t, dir)
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 	full := append([]string{"--dir", dir}, args...)

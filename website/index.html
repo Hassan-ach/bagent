@@ -30,7 +30,7 @@
     <div>
       <p>Pick skills, agents, commands and rules once. bagent writes them the way OpenCode, Claude Code, Codex, Cursor and Gemini each expect, and shows what every tool will get before it writes a file.</p>
       <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh</code><button type="button">Copy</button></div>
-      <p class="small">Linux and macOS. Installs to your home folder, without sudo.</p>
+      <p class="small">Linux and macOS. Installs to your home folder, without sudo. <a href="#install">On Windows</a>, use PowerShell.</p>
     </div>
   </div>
 </section>
@@ -56,10 +56,10 @@
 
 <section class="band">
   <div class="wrap">
-    <h2>813 resources, ready to use</h2>
-    <div class="stock" id="stock" role="img" aria-label="465 skills, 131 rules, 119 commands, 89 agents, 7 automations, 2 workflows">
-      <div style="--n:465;--c:#d7afff"><b>465</b>skills</div>
-      <div style="--n:131;--c:#ffd75f"><b>131</b>rules</div>
+    <h2>864 resources, ready to use</h2>
+    <div class="stock" id="stock" role="img" aria-label="515 skills, 132 rules, 119 commands, 89 agents, 7 automations, 2 workflows">
+      <div style="--n:515;--c:#d7afff"><b>515</b>skills</div>
+      <div style="--n:132;--c:#ffd75f"><b>132</b>rules</div>
       <div style="--n:119;--c:#ff875f"><b>119</b>commands</div>
       <div style="--n:89;--c:#87d7af"><b>89</b>agents</div>
       <div style="--n:9;--c:#87afff"><b>9</b>other</div>
@@ -114,7 +114,7 @@ resources:
     <div>
       <h3>Linux and macOS</h3>
       <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh</code><button type="button">Copy</button></div>
-      <p>Installs the binary and the catalog, after checking the binary's SHA-256. Run it again to update: resources and profiles you added are kept.</p>
+      <p>Checks the binary's SHA-256, then asks if you want the catalog and the skill that teaches your agents to use bagent. Run it again to update: resources and profiles you added are kept.</p>
     </div>
     <div>
       <h3>From source, with Go 1.23</h3>
@@ -125,7 +125,8 @@ bagent config set-catalog "$PWD/catalog"</code><button type="button">Copy</butto
     </div>
     <div>
       <h3>Windows</h3>
-      <p>Download the archive from the <a href="https://github.com/Hassan-ach/bagent/releases">releases page</a> and put <code>bagent.exe</code> on your PATH.</p>
+      <div class="cmd"><code>irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1 | iex</code><button type="button">Copy</button></div>
+      <p>Run it in PowerShell. It asks the same questions, installs for your user only and adds bagent to your PATH.</p>
     </div>
   </div>
   <h3>Then, in your project</h3>

@@ -1,0 +1,18 @@
+id: payment-testing
+name: payment-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Test payment and checkout flows end to end against PSP sandboxes — Stripe first, with the general pattern for Adyen/Braintree/PayPal. Covers Stripe test-mode card numbers and their decline codes, the 3DS/SCA challenge flow and its nested-iframe handling in Playwright, test clocks for subscription/billing-cycle simulation, webhook testing (stripe listen/trigger, signature verification, idempotency), failed/retried payments and refunds, and never using real cards. Use when: "test Stripe checkout," "payment test," "3DS test," "test webhook signature," "test subscription renewal," "test clock," "refund test," "decline card test," "checkout E2E." Not for: General API contract testing of non-payment endpoints — api-testing. PCI-DSS/regulatory compliance audit — compliance-testing. Related: api-testing, playwright-automation, compliance-testing, test-data-management, qa-project-context.'
+tags:
+- framework
+- qa
+- qa-skills
+- skill
+- specialized
+files:
+- SKILL.md
+- references/multi-psp.md
+- references/playwright-3ds.md
+- references/stripe-test-cards.md
+- references/webhooks-and-clocks.md

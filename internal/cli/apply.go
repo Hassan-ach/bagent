@@ -239,14 +239,6 @@ func defaultHarness(a *app.App) string {
 	return "opencode"
 }
 
-func containsString(list []string, want string) bool {
-	for _, v := range list {
-		if v == want {
-			return true
-		}
-	}
-	return false
-}
 func appendUnique(base []string, extra ...string) []string {
 	seen := map[string]bool{}
 	for _, id := range base {

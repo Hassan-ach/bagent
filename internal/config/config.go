@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
@@ -62,6 +63,25 @@ func Path() string {
 		dir = filepath.Join(home, ".config")
 	}
 	return filepath.Join(dir, "bagent", DefaultName)
+}
+
+// DataDir is where bagent keeps shared data. install.sh and install.ps1 use the
+// same place.
+func DataDir() string {
+	if dir := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(dir) {
+		return filepath.Join(dir, "bagent")
+	}
+	if dir := os.Getenv("LOCALAPPDATA"); runtime.GOOS == "windows" && dir != "" {
+		return filepath.Join(dir, "bagent")
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".local", "share", "bagent")
+}
+
+// DefaultCatalogDir is the catalog used when none is configured and the project
+// has none of its own.
+func DefaultCatalogDir() string {
+	return filepath.Join(DataDir(), "catalog")
 }
 
 func LoadPath(path string) (Config, error) {

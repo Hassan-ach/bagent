@@ -39,14 +39,15 @@ jobs:
           ext=""
           if [ "$GOOS" = "windows" ]; then ext=".exe"; fi
           mkdir -p "dist/${stage}"
-          for name in bagent bgt; do
-            go build -trimpath \
-              -ldflags "-s -w -X github.com/Hassan-ach/bagent/internal/cli.Version=${version}" \
-              -o "dist/${stage}/${name}${ext}" "./cmd/${name}"
-          done
+          go build -trimpath -gcflags all=-l \
+            -ldflags "-s -w -X github.com/Hassan-ach/bagent/internal/cli.Version=${version}" \
+            -o "dist/${stage}/bagent${ext}" ./cmd/bagent
+          # bgt is the same program: a link where the system has them.
           if [ "$GOOS" = "windows" ]; then
+            cp "dist/${stage}/bagent.exe" "dist/${stage}/bgt.exe"
             (cd dist && zip -qr "${stage}.zip" "${stage}")
           else
+            ln -s bagent "dist/${stage}/bgt"
             tar -czf "dist/${stage}.tar.gz" -C dist "${stage}"
           fi
           rm -rf "dist/${stage}"
@@ -70,7 +71,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # install.sh installs this next to the binaries.
+      # The install scripts put this next to the binaries.
       - name: Catalog archive
         run: tar -czf "dist/bagent_${GITHUB_REF_NAME#v}_catalog.tar.gz" -C src catalog
 

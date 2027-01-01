@@ -47,7 +47,8 @@ func run(t *testing.T, binary, project string, args ...string) (string, error) {
 	full := append([]string{"--dir", project, "--catalog", catalog}, args...)
 	cmd := exec.Command(binary, full...)
 
-	cmd.Env = append(os.Environ(), "BAGENT_CONFIG="+filepath.Join(t.TempDir(), "config.yaml"))
+	cmd.Env = append(os.Environ(), "BAGENT_CONFIG="+filepath.Join(t.TempDir(), "config.yaml"),
+		"XDG_DATA_HOME="+t.TempDir())
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out

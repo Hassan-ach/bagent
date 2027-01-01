@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -187,7 +188,7 @@ func TestApplyKeepSkipPreservesTrackingAndHashes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !contains(entries[0].Files, ".agents/skills/demo/SKILL.md") {
+	if !slices.Contains(entries[0].Files, ".agents/skills/demo/SKILL.md") {
 		t.Fatalf("skipped file dropped from manifest: %+v", entries[0].Files)
 	}
 }
@@ -442,7 +443,7 @@ func TestApplyKeepUntrackedPresentFilePolicies(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if contains(entries[0].Files, ".agents/skills/demo/SKILL.md") {
+		if slices.Contains(entries[0].Files, ".agents/skills/demo/SKILL.md") {
 			t.Fatalf("untracked file kept in manifest: %+v", entries[0].Files)
 		}
 	})
@@ -877,7 +878,7 @@ func TestRenderAdaptersCombinesTwoResources(t *testing.T) {
 		t.Fatalf("AGENTS.md = %q", got)
 	}
 	for _, e := range result.Installed {
-		if !contains(e.Files, "AGENTS.md") {
+		if !slices.Contains(e.Files, "AGENTS.md") {
 			t.Errorf("%s missing AGENTS.md: %v", e.ID, e.Files)
 		}
 	}

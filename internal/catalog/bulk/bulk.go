@@ -5,17 +5,15 @@ package bulk
 
 import (
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
-	"github.com/Hassan-ach/bagent/internal/discovery"
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/fsx"
 	"github.com/Hassan-ach/bagent/internal/meta"
@@ -45,6 +43,9 @@ type Options struct {
 
 	Flat   bool
 	DryRun bool
+	// Verbatim keeps the text as the source wrote it. Without it, lines that
+	// name an AI model are removed, which seeding wants.
+	Verbatim bool
 }
 
 type Report struct {
@@ -71,6 +72,7 @@ type entry struct {
 	url         string
 	revision    string
 	sanitized   int
+	verbatim    bool
 	duplicateOf string
 	categoryFix string
 
@@ -106,6 +108,9 @@ func Run(opts Options) (Report, error) {
 		found, err := scanSource(src, opts.Only, opts.Paths)
 		if err != nil {
 			return report, err
+		}
+		for i := range found {
+			found[i].verbatim = opts.Verbatim
 		}
 		entries = append(entries, found...)
 	}
@@ -304,353 +309,6 @@ func existingIndex(outputDir string) (map[string]string, error) {
 	return index, err
 }
 
-var excludedFiles = map[string]bool{
-	"auth.json": true, "settings.json": true, "models-store.json": true,
-	"service.json": true, "cli.json": true, "ecc-install-state.json": true,
-	"package-lock.json": true, "bun.lock": true, "package.json": true,
-	"tsconfig.json": true,
-}
-
-func excludedFile(name string) bool {
-	if excludedFiles[name] {
-		return true
-	}
-	if strings.HasPrefix(name, ".") {
-		return name != ".env.example"
-	}
-	return strings.HasSuffix(name, ".lock") || strings.HasSuffix(name, ".pyc") || name == ".DS_Store"
-}
-
-func excludedDir(name string) bool { return discovery.SkipDir(name) || name == "hooks" }
-
-func scanSource(src Source, only map[domain.ResourceType]bool, paths []string) ([]entry, error) {
-	info, err := os.Stat(src.Root)
-	if err != nil {
-		return nil, fmt.Errorf("source %s: %w", src.Name, err)
-	}
-	if !info.IsDir() {
-		return nil, fmt.Errorf("source %s: %s is not a directory", src.Name, src.Root)
-	}
-	want := func(t domain.ResourceType) bool { return only == nil || only[t] }
-	allowed := func(dir string) bool {
-		if len(paths) == 0 {
-			return true
-		}
-		for _, p := range paths {
-			if p == dir || strings.HasPrefix(dir, p+"/") || strings.HasPrefix(p, dir+"/") {
-				return true
-			}
-		}
-		return false
-	}
-	var out []entry
-	add := func(e entry) { out = append(out, e) }
-
-	if want(domain.TypeSkill) && allowed(discovery.SkillsDir) {
-		dirs, err := os.ReadDir(filepath.Join(src.Root, discovery.SkillsDir))
-		if err != nil && !os.IsNotExist(err) {
-			return nil, err
-		}
-		for _, d := range dirs {
-			if !d.IsDir() || excludedDir(d.Name()) || !allowed(discovery.SkillsDir+"/"+d.Name()) {
-				continue
-			}
-			dir := filepath.Join(src.Root, discovery.SkillsDir, d.Name())
-			body := primaryMarkdown(dir)
-			if body == "" {
-				continue
-			}
-			meta, _ := readMeta(filepath.Join(dir, body))
-			add(newEntry(src, dir, true, domain.TypeSkill, d.Name(), body, meta))
-		}
-	}
-	for _, kind := range []struct {
-		dir string
-		typ domain.ResourceType
-	}{
-		{discovery.AgentsDir, domain.TypeAgent},
-		{discovery.CommandsDir, domain.TypeCommand},
-		{discovery.InstructionsDir, domain.TypeRule},
-	} {
-		if !want(kind.typ) || !allowed(kind.dir) {
-			continue
-		}
-		files, err := markdownFiles(filepath.Join(src.Root, kind.dir))
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			meta, _ := readMeta(f)
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			add(newEntry(src, f, false, kind.typ, id, filepath.Base(f), meta))
-		}
-	}
-	// prompts/ is the legacy command form; only scan it when the source has no
-	// commands/ directory (otherwise both copies would collide and one renamed).
-	if want(domain.TypeCommand) && allowed(discovery.PromptsDir) && !exists(filepath.Join(src.Root, discovery.CommandsDir)) {
-		files, err := markdownFiles(filepath.Join(src.Root, discovery.PromptsDir))
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			meta, _ := readMeta(f)
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			add(newEntry(src, f, false, domain.TypeCommand, id, filepath.Base(f), meta))
-		}
-	}
-
-	if want(domain.TypeAgent) && allowed(discovery.PromptsDir) {
-		files, err := filesWithExt(filepath.Join(src.Root, discovery.PromptsDir, discovery.AgentsDir), ".txt")
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			add(newEntry(src, f, false, domain.TypeAgent, id, filepath.Base(f), nil))
-		}
-	}
-	if want(domain.TypeRule) && allowed(discovery.RulesDir) {
-		groups, err := os.ReadDir(filepath.Join(src.Root, discovery.RulesDir))
-		if err != nil && !os.IsNotExist(err) {
-			return nil, err
-		}
-		for _, g := range groups {
-			if !g.IsDir() {
-				continue
-			}
-			files, err := markdownFiles(filepath.Join(src.Root, discovery.RulesDir, g.Name()))
-			if err != nil {
-				return nil, err
-			}
-			for _, f := range files {
-				meta, _ := readMeta(f)
-				id := g.Name() + "-" + strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-				e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
-				e.categoryFix = "rules/" + g.Name()
-				add(e)
-			}
-		}
-		files, err := markdownFiles(filepath.Join(src.Root, discovery.RulesDir))
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			meta, _ := readMeta(f)
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
-			e.categoryFix = "rules"
-			add(e)
-		}
-	}
-	if want(domain.TypeRule) && allowed(discovery.ContextsDir) {
-		files, err := markdownFiles(filepath.Join(src.Root, discovery.ContextsDir))
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			meta, _ := readMeta(f)
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			e := newEntry(src, f, false, domain.TypeRule, id, filepath.Base(f), meta)
-			e.categoryFix = "contexts"
-			add(e)
-		}
-	}
-	if want(domain.TypeWorkflow) && allowed(discovery.WorkflowsDir) {
-		files, err := filesWithExt(filepath.Join(src.Root, discovery.WorkflowsDir), ".js")
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			e := newEntry(src, f, false, domain.TypeWorkflow, id, filepath.Base(f), nil)
-			e.categoryFix = "workflows"
-			e.keepName = true
-			add(e)
-		}
-	}
-	if want(domain.TypeAutomation) && allowed(discovery.MCPConfigsDir) {
-		files, err := filesWithExt(filepath.Join(src.Root, discovery.MCPConfigsDir), ".json")
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range files {
-			id := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
-			e := newEntry(src, f, false, domain.TypeAutomation, id, filepath.Base(f), nil)
-			e.categoryFix = "mcp"
-			e.keepName = true
-			add(e)
-		}
-	}
-	if want(domain.TypeRule) && allowed(discovery.AgentsMDFile) && exists(filepath.Join(src.Root, discovery.AgentsMDFile)) {
-		f := filepath.Join(src.Root, discovery.AgentsMDFile)
-		fields, _ := readMeta(f)
-		add(newEntry(src, f, false, domain.TypeRule, src.Name+"-agents-md", discovery.AgentsMDFile, fields))
-	}
-	if want(domain.TypeAutomation) {
-		for _, dir := range []string{discovery.HooksDir, discovery.PluginsDir} {
-			if !allowed(dir) {
-				continue
-			}
-			path := filepath.Join(src.Root, dir)
-			if !exists(path) {
-				continue
-			}
-			add(entry{sourceName: src.Name, root: src.Root, path: path, isDir: true, typ: domain.TypeAutomation, rawID: dir})
-		}
-	}
-	if want(domain.TypeWorkflow) && allowed(discovery.WorkflowGuide) && exists(filepath.Join(src.Root, discovery.WorkflowGuide)) {
-		f := filepath.Join(src.Root, discovery.WorkflowGuide)
-		fields, _ := readMeta(f)
-		add(newEntry(src, f, false, domain.TypeWorkflow, src.Name+"-workflow", discovery.WorkflowGuide, fields))
-	}
-	return out, nil
-}
-
-func newEntry(src Source, path string, isDir bool, typ domain.ResourceType, rawID, body string, meta map[string]interface{}) entry {
-	e := entry{
-		sourceName: src.Name, root: src.Root, path: path, isDir: isDir,
-		typ: typ, rawID: rawID, bodyName: body,
-		url:         src.URL,
-		revision:    src.Revision,
-		description: metaString(meta, "description"),
-		name:        metaString(meta, "name"),
-		tags:        metaStrings(meta, "tags"),
-	}
-	if e.rawID == "" {
-		e.rawID = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	}
-	return e
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
-
-func markdownFiles(dir string) ([]string, error) { return filesWithExt(dir, ".md") }
-
-func filesWithExt(dir, ext string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, d := range entries {
-		if d.IsDir() || excludedFile(d.Name()) || filepath.Ext(d.Name()) != ext {
-			continue
-		}
-		out = append(out, filepath.Join(dir, d.Name()))
-	}
-	sort.Strings(out)
-	return out, nil
-}
-
-func primaryMarkdown(dir string) string {
-	if exists(filepath.Join(dir, "SKILL.md")) {
-		return "SKILL.md"
-	}
-	files, err := markdownFiles(dir)
-	if err != nil || len(files) == 0 {
-		return ""
-	}
-	return filepath.Base(files[0])
-}
-
-func readMeta(path string) (map[string]interface{}, string) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, ""
-	}
-	return meta.SplitLenient(data)
-}
-
-func metaString(m map[string]interface{}, key string) string {
-	if v, ok := m[key]; ok {
-		return strings.TrimSpace(fmt.Sprint(v))
-	}
-	return ""
-}
-
-func metaStrings(m map[string]interface{}, key string) []string {
-	v, ok := m[key]
-	if !ok {
-		return nil
-	}
-	var out []string
-	switch t := v.(type) {
-	case []interface{}:
-		for _, item := range t {
-			out = append(out, strings.TrimSpace(fmt.Sprint(item)))
-		}
-	case []string:
-		out = append(out, t...)
-	case string:
-		for _, part := range strings.Split(t, ",") {
-			out = append(out, strings.TrimSpace(part))
-		}
-	}
-	return out
-}
-
-type rule struct {
-	category string
-	re       *regexp.Regexp
-}
-
-var categoryRules = []rule{
-	{"languages/go", regexp.MustCompile(`(?i)\b(golang|go)\b|gorm|gin-gonic`)},
-	{"languages/rust", regexp.MustCompile(`(?i)\brust\b|tokio|cargo`)},
-	{"languages/java", regexp.MustCompile(`(?i)\bjava\b|spring|jpa|hibernate|quarkus|maven|gradle|mybatis`)},
-	{"languages/kotlin", regexp.MustCompile(`(?i)kotlin|android|jetpack`)},
-	{"languages/swift", regexp.MustCompile(`(?i)\bswift\b|swiftui|xcode|foundationmodels`)},
-	{"languages/typescript", regexp.MustCompile(`(?i)typescript|javascript|\breact\b|\bvue\b|next\.?js|nuxt|\bnode\b|angular|vite|frontend|jsx|tsx`)},
-	{"languages/python", regexp.MustCompile(`(?i)python|django|fastapi|\bflask\b|pandas|pytest`)},
-	{"languages/csharp", regexp.MustCompile(`(?i)c#|csharp|\.net\b|dotnet|asp\.net|\bfsharp\b|\bf#\b`)},
-	{"languages/dart", regexp.MustCompile(`(?i)flutter|\bdart\b`)},
-	{"languages/php", regexp.MustCompile(`(?i)\bphp\b|laravel`)},
-	{"languages/ruby", regexp.MustCompile(`(?i)\bruby\b|rails`)},
-	{"languages/cpp", regexp.MustCompile(`(?i)c\+\+|cpp|cmake`)},
-	{"testing", regexp.MustCompile(`(?i)\btest(s|ing)?\b|\btdd\b|\be2e\b|playwright|coverage|jest|vitest|regression`)},
-	{"security", regexp.MustCompile(`(?i)security|auth\b|owasp|vulnerab|threat|hipaa|compliance|encrypt|secret`)},
-	{"ai-llm", regexp.MustCompile(`(?i)\bllm\b|\brag\b|prompt|\bagent(s|ic)?\b|eval|machine-learning|\bml\b|pytorch|embedding|vector|openai|anthropic|\bmcp\b`)},
-	{"devops", regexp.MustCompile(`(?i)docker|kubernetes|k8s|terraform|ci-?cd|deploy|observability|grafana|prometheus|pipeline|github-actions`)},
-	{"databases", regexp.MustCompile(`(?i)database|postgres|mysql|redis|mongo|clickhouse|\bsql\b|prisma|supabase`)},
-	{"code-review", regexp.MustCompile(`(?i)review|audit`)},
-	{"planning", regexp.MustCompile(`(?i)plan(ning)?|spec(ification)?|\bprd\b|requirement|estimat|brainstorm`)},
-	{"engineering", regexp.MustCompile(`(?i)architecture|architect|clean-code|design-pattern|refactor|performance|code-quality|standards|engineering|simplif`)},
-	{"general/git", regexp.MustCompile(`(?i)\bgit\b|commit|changelog|branch`)},
-	{"general/documentation", regexp.MustCompile(`(?i)\bdocs?\b|documentation|readme|writing|markdown`)},
-	{"general/debugging", regexp.MustCompile(`(?i)debug|troubleshoot|diagnos`)},
-	{"general/research", regexp.MustCompile(`(?i)research|search|lookup`)},
-}
-
-func classify(id, description string, tags []string) string {
-	tagText := strings.Join(tags, " ")
-	best, bestScore := "engineering", 0
-	for _, r := range categoryRules {
-		score := 0
-		if r.re.MatchString(id) {
-			score += 3
-		}
-		if r.re.MatchString(tagText) {
-			score += 2
-		}
-		if r.re.MatchString(description) {
-			score++
-		}
-		if score > bestScore {
-			best, bestScore = r.category, score
-		}
-	}
-	if bestScore < 2 {
-		return "engineering"
-	}
-	return best
-}
-
 func writeEntry(outputDir string, e *entry, tracked trackedFile, flat bool) ([]string, string, error) {
 	relDir := e.relDir(flat)
 	resourceDir := filepath.Join(outputDir, filepath.FromSlash(relDir))
@@ -736,7 +394,7 @@ func prepareFiles(e entry) (map[string][]byte, string, error) {
 		if name == primaryTarget {
 			content = []byte(body)
 		}
-		if strings.HasSuffix(name, ".md") {
+		if !e.verbatim && strings.HasSuffix(name, ".md") {
 			sanitized, _ := stripModelLines(string(content))
 			content = []byte(sanitized)
 		}
@@ -818,91 +476,6 @@ func sourceFiles(e entry) (map[string]string, string, error) {
 	return sources, e.bodyName, nil
 }
 
-var modelName = regexp.MustCompile(`(?i)\b(opus|sonnet|haiku|fable|gpt-?[0-9][\w.-]*|o[134](-mini)?|gemini[- ]?[0-9][\w.-]*|claude-[\w.-]+|llama[- ]?[0-9][\w.-]*|mistral[\w.-]*|deepseek[\w.-]*|command-r[\w.-]*)\b`)
-
-var modelAssignment = regexp.MustCompile(`(?i)\(?\s*(with\s+|using\s+)?model[:=]\s*("[^"]*"|'[^']*'|\x60[^\x60]*\x60|[\w./:-]+)`)
-
-var modelPhrase = regexp.MustCompile(`(?i)\b(with|using|on|via)\s+(the\s+)?(model\s+)?["\x60]?(claude|gpt|gemini|opus|sonnet|haiku|fable|o[134]|llama|mistral|deepseek)[\w./ -]*["\x60]?`)
-
-func stripModelLines(text string) (string, int) {
-	lines := strings.Split(text, "\n")
-	out := make([]string, 0, len(lines))
-	removed := 0
-	for _, line := range lines {
-		clean := modelAssignment.ReplaceAllString(line, "")
-		clean = modelPhrase.ReplaceAllString(clean, "")
-		if modelName.MatchString(clean) {
-			removed++
-			continue
-		}
-		if clean != line {
-			removed++
-		}
-		out = append(out, clean)
-	}
-	return strings.Join(out, "\n"), removed
-}
-
-func displayName(e entry) string {
-	if e.name != "" {
-		return e.name
-	}
-	return meta.Humanize(e.id)
-}
-
-func description(e entry) string {
-	if e.description != "" {
-		return e.description
-	}
-	return fmt.Sprintf("Imported %s from %s", e.typ, e.sourceName)
-}
-
-func tags(e entry) []string {
-	seen := map[string]bool{}
-	out := []string{}
-	add := func(v string) {
-		v = strings.TrimSpace(strings.ToLower(v))
-		if v != "" && !seen[v] {
-			seen[v] = true
-			out = append(out, v)
-		}
-	}
-	for _, t := range e.tags {
-		add(t)
-	}
-	add(string(e.typ))
-	add(e.sourceName)
-	for _, part := range strings.Split(e.category, "/") {
-		add(part)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func compatibility(e entry) domain.Compatibility {
-	h := domain.HarnessCapability{Name: e.sourceName, Strategy: domain.StrategyDegraded, Features: []domain.Feature{domain.FeatureFrontmatter}}
-	if e.typ == domain.TypeAutomation {
-		return domain.Compatibility{Harnesses: []domain.HarnessCapability{{
-			Name: e.sourceName, Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureHooks},
-		}}}
-	}
-	switch e.sourceName {
-	case "opencode":
-		h = domain.HarnessCapability{Name: "opencode", Strategy: domain.StrategyNative, Features: []domain.Feature{domain.FeatureFrontmatter, domain.FeatureTools, domain.FeaturePermissions}}
-	case "agents":
-		h = domain.HarnessCapability{Name: "agentsmd", Strategy: domain.StrategyDegraded, Features: []domain.Feature{domain.FeatureFrontmatter}}
-	}
-	return domain.Compatibility{Harnesses: []domain.HarnessCapability{h}}
-}
-
-func language(category string) (string, bool) {
-	parts := strings.Split(category, "/")
-	if len(parts) == 2 && parts[0] == "languages" {
-		return parts[1], true
-	}
-	return "", false
-}
-
 func relTo(root, path string) string {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
@@ -913,7 +486,7 @@ func relTo(root, path string) string {
 
 func sortedWithFirst(files []string, first string) []string {
 	out := make([]string, 0, len(files))
-	if contains(files, first) {
+	if slices.Contains(files, first) {
 		out = append(out, first)
 	}
 	for _, f := range files {
@@ -925,75 +498,4 @@ func sortedWithFirst(files []string, first string) []string {
 		return files
 	}
 	return out
-}
-
-func contains(values []string, want string) bool {
-	for _, v := range values {
-		if v == want {
-			return true
-		}
-	}
-	return false
-}
-
-func Forget(outputDir, relDir string) error {
-	tracked, err := loadTracked(outputDir)
-	if err != nil {
-		return err
-	}
-	relDir = filepath.ToSlash(relDir)
-	if _, ok := tracked.Resources[relDir]; !ok {
-		return nil
-	}
-	delete(tracked.Resources, relDir)
-	return saveTracked(outputDir, tracked)
-}
-
-func loadTracked(outputDir string) (trackedFile, error) {
-	t := trackedFile{Version: 2, Resources: map[string]trackedResource{}}
-	data, err := os.ReadFile(filepath.Join(outputDir, trackedFileName))
-	if os.IsNotExist(err) {
-		return t, nil
-	}
-	if err != nil {
-		return t, err
-	}
-	var raw struct {
-		Version   int                        `json:"version"`
-		Resources map[string]json.RawMessage `json:"resources"`
-	}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return t, fmt.Errorf("parse %s: %w", trackedFileName, err)
-	}
-	for dir, msg := range raw.Resources {
-		var rec trackedResource
-		if err := json.Unmarshal(msg, &rec); err == nil && rec.Files != nil {
-			t.Resources[dir] = rec
-			continue
-		}
-		var files []string
-		if err := json.Unmarshal(msg, &files); err == nil {
-			t.Resources[dir] = trackedResource{Files: files}
-		}
-	}
-	return t, nil
-}
-
-func saveTracked(outputDir string, t trackedFile) error {
-	data, err := json.MarshalIndent(t, "", "  ")
-	if err != nil {
-		return err
-	}
-	return fsx.WriteFile(outputDir, trackedFileName, append(data, '\n'), 0o644)
-}
-
-type trackedFile struct {
-	Version   int                        `json:"version"`
-	Resources map[string]trackedResource `json:"resources"`
-}
-
-type trackedResource struct {
-	Files  []string `json:"files"`
-	Source string   `json:"source"`
-	Type   string   `json:"type"`
 }

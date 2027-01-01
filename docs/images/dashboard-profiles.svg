@@ -33,8 +33,9 @@
 <text x="402.4" y="209.5" fill="#9e9e9e" textLength="134.4" xml:space="preserve">quarkus-patterns</text>
 <text x="32.8" y="227.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] pstack                           50</text>
 <text x="402.4" y="227.5" fill="#9e9e9e" textLength="142.8" xml:space="preserve">postgres-patterns</text>
-<text x="32.8" y="245.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] rust-backend                      9</text>
+<text x="32.8" y="245.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] qa-engineer                      20</text>
 <text x="402.4" y="245.5" fill="#9e9e9e" textLength="100.8" xml:space="preserve">tdd-workflow</text>
+<text x="32.8" y="263.5" fill="#eeeeee" textLength="327.6" xml:space="preserve">[ ] rust-backend                      9</text>
 <text x="402.4" y="263.5" fill="#9e9e9e" textLength="92.4" xml:space="preserve">code-review</text>
 <text x="402.4" y="281.5" fill="#9e9e9e" textLength="126.0" xml:space="preserve">security-review</text>
 <text x="402.4" y="299.5" fill="#9e9e9e" textLength="100.8" xml:space="preserve">git-workflow</text>

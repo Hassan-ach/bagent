@@ -1,0 +1,18 @@
+id: cypress-automation
+name: cypress-automation
+version: 0.1.0
+type: skill
+category: qa
+description: 'Build Cypress test suites in TypeScript: E2E tests, component tests, custom commands, cy.intercept network control, cy.session login, Cypress Cloud, and CI integration. Covers retry-ability, the command queue, cross-origin flows with cy.origin, and data-driven testing with fixtures. Use when: "write E2E test in Cypress," "Cypress page object / custom command," "cy.," "cy.intercept," "Cypress component test," "Cypress Cloud," "cypress.config.ts." Not for: Playwright suites — use playwright-automation; flaky-test healing or quarantine — use test-reliability; bulk selector regeneration after a UI refactor — use selector-drift-recovery; Selenium-to-Cypress conversion — use test-migration. Related: playwright-automation, ci-cd-integration, visual-testing, unit-testing, test-reliability.'
+tags:
+- automation
+- framework
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/ci-recipes.md
+- references/component-and-fixtures.md
+- references/config-and-commands.md
+- references/intercept-patterns.md

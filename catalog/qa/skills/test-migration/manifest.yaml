@@ -1,0 +1,16 @@
+id: test-migration
+name: test-migration
+version: 0.1.0
+type: skill
+category: qa
+description: 'Migrate a test suite from one framework to another, incrementally and without losing coverage. Covers Selenium→Playwright, Cypress→Playwright, Jest→Vitest, Mocha→Vitest, and Protractor→Playwright, with parallel CI running, locator/assertion translation, and a coverage-parity track. Use when: "migrate tests," "switch framework," "Selenium to Playwright," "Jest to Vitest," "framework migration." Not for: bulk selector regeneration after a UI refactor on the SAME framework — use selector-drift-recovery. Not for: healing one flaky test at runtime — use test-reliability. Not for: modernizing patterns without changing framework — use ai-qa-review. Related: playwright-automation, cypress-automation, unit-testing, ci-cd-integration, test-reliability.'
+tags:
+- framework
+- knowledge
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/framework-guides.md
+- references/parallel-ci.md

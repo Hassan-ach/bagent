@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -26,7 +27,11 @@ type Harness struct {
 	Name string
 	// Configured harnesses are already part of the project and stay on.
 	Configured bool
-	Support    map[string]Support
+	// Missing harnesses have no program on this computer. They stay hidden
+	// until the user asks for them; Setup tells how to get the program.
+	Missing bool
+	Setup   string
+	Support map[string]Support
 	// Target is the path or config key that receives a resource.
 	Target func(typ, id string) string
 }
@@ -146,17 +151,19 @@ type Dashboard struct {
 	menu    int
 	choices []choice
 	cursor  int // absolute, always past the harness choices
-	harness int
-	focusID string
-	dropped []string
-	plan    []PlanLine
-	planErr error
-	scroll  int
-	issues  []Problem
-	issErr  error
-	page    int
-	finder  // the Catalog screen
-	draft   profileDraft
+	harness int // row on the Harness screen
+	// showMissing lists the harnesses that are not on this computer too.
+	showMissing bool
+	focusID     string
+	dropped     []string
+	plan        []PlanLine
+	planErr     error
+	scroll      int
+	issues      []Problem
+	issErr      error
+	page        int
+	finder      // the Catalog screen
+	draft       profileDraft
 }
 
 func NewDashboard(data Data) *Dashboard {
@@ -178,13 +185,16 @@ func NewDashboard(data Data) *Dashboard {
 		}
 	}
 	for _, h := range data.Harnesses {
-		if !data.Initialized && h.Name == data.Suggested {
-			d.harness = len(d.choices)
-		}
 		if h.Configured {
 			d.menu = int(screenCompose) - 1
 		}
 		d.choices = append(d.choices, choice{group: groupHarnesses, name: h.Name, on: h.Configured, locked: h.Configured})
+	}
+	d.showMissing = d.missing() == len(data.Harnesses)
+	for row, i := range d.shown() {
+		if !data.Initialized && data.Harnesses[i].Name == data.Suggested {
+			d.harness = row
+		}
 	}
 	d.cursor = len(d.choices)
 	facets(groupLanguages, data.Languages)
@@ -275,12 +285,45 @@ func (d *Dashboard) on(group string, onlyNew bool) []string {
 func (d *Dashboard) harnesses() []Harness {
 	var out []Harness
 	for _, h := range d.data.Harnesses {
-		if containsStr(d.on(groupHarnesses, false), h.Name) {
+		if slices.Contains(d.on(groupHarnesses, false), h.Name) {
 			out = append(out, h)
 		}
 	}
 	return out
 }
+
+func absent(h Harness) bool { return h.Missing && !h.Configured }
+
+// missing counts the harnesses that are not on this computer.
+func (d *Dashboard) missing() int {
+	n := 0
+	for _, h := range d.data.Harnesses {
+		if absent(h) {
+			n++
+		}
+	}
+	return n
+}
+
+// shown lists the harnesses on screen as indexes into the data: the ones on
+// this computer, then the others once the user asked for them.
+func (d *Dashboard) shown() []int {
+	var present, others []int
+	for i, h := range d.data.Harnesses {
+		if absent(h) {
+			others = append(others, i)
+		} else {
+			present = append(present, i)
+		}
+	}
+	if d.showMissing {
+		return append(present, others...)
+	}
+	return present
+}
+
+// hidden counts the harnesses behind the "not installed" row.
+func (d *Dashboard) hidden() int { return len(d.data.Harnesses) - len(d.shown()) }
 
 // blocked explains why the plan cannot be applied, or returns "".
 func (d *Dashboard) blocked() string {
@@ -485,24 +528,37 @@ func point(at screen, key string) screen {
 }
 
 func (d *Dashboard) harnessKey(key string) {
-	n := len(d.data.Harnesses)
-	if n == 0 {
+	shown := d.shown()
+	rows := len(shown)
+	if d.hidden() > 0 {
+		rows++
+	}
+	if rows == 0 {
 		return
 	}
+	onMore := d.harness == len(shown)
 	switch key {
 	case "toggle":
-		if c := &d.choices[d.harness]; !c.locked {
+		d.notice = ""
+		if onMore {
+			// The cursor lands on the first harness it reveals.
+			d.showMissing = true
+			return
+		}
+		if c := &d.choices[shown[d.harness]]; !c.locked {
 			c.on = !c.on
 		}
-		d.notice = ""
 	case "confirm", "right":
 		if d.needsHarness(d.wanted) {
-			d.notice = "Press space to choose " + clean(d.choices[d.harness].name) + ", then enter to continue."
+			d.notice = "Press space to show the harnesses that are not installed."
+			if !onMore {
+				d.notice = "Press space to choose " + clean(d.choices[shown[d.harness]].name) + ", then enter to continue."
+			}
 			return
 		}
 		d.open(d.wanted)
 	default:
-		d.harness = move(d.harness, key, n, d.page)
+		d.harness = move(d.harness, key, rows, d.page)
 	}
 }
 
@@ -608,13 +664,4 @@ func indexOf(list []string, want string) int {
 		}
 	}
 	return 0
-}
-
-func containsStr(list []string, want string) bool {
-	for _, v := range list {
-		if v == want {
-			return true
-		}
-	}
-	return false
 }

@@ -1,0 +1,15 @@
+id: qa-report-humanizer
+name: qa-report-humanizer
+version: 0.1.0
+type: skill
+category: qa
+description: 'Remove AI-generated patterns from QA reports, bug reports, test summaries, status updates, and quality communications. Detects and rewrites robotic test-result language, template-sounding status updates, inflated severity descriptions, and generic stakeholder reports — without inventing facts. Makes QA writing sound like a real engineer wrote it. Use when: "humanize report," "rewrite QA summary," "fix test report," "make this sound human," "clean up status update." Not for: general prose, blog, or marketing-copy cleanup — use the global humanizer skill. Not for: classifying or routing CI failures — use ai-bug-triage. Related: ai-bug-triage, qa-metrics, qa-dashboard, quality-postmortem.'
+tags:
+- framework
+- process
+- qa
+- qa-skills
+- skill
+files:
+- SKILL.md
+- references/filler-blocklist.md

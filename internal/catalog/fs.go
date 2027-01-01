@@ -6,7 +6,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
+	"sync"
+	"sync/atomic"
 
 	"github.com/Hassan-ach/bagent/internal/domain"
 	"github.com/Hassan-ach/bagent/internal/manifest"
@@ -32,6 +35,7 @@ func NewFSWithSkip(root string, skip func(path string) bool) (*FSCatalog, error)
 	if _, err := os.Stat(root); os.IsNotExist(err) {
 		return c, nil
 	}
+	var dirs []string
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -45,24 +49,48 @@ func NewFSWithSkip(root string, skip func(path string) bool) (*FSCatalog, error)
 		if d.Name() != manifest.ManifestFile {
 			return nil
 		}
-		dir := filepath.Dir(path)
-		r, err := manifest.LoadResource(dir)
-		if err != nil {
-			return domain.NewCatalogLoadFailed(dir, err)
-		}
-		if r.Manifest.ID == "" {
-			return domain.NewInvalidManifest(fmt.Sprintf("resource at %s has no id", dir))
-		}
-		if _, exists := c.resources[r.Manifest.ID]; exists {
-			return domain.ErrCatalogDuplicateID(r.Manifest.ID)
-		}
-		c.resources[r.Manifest.ID] = r
+		dirs = append(dirs, filepath.Dir(path))
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
+	resources, errs := loadResources(dirs)
+	// Walk order decides which error is reported, as if loading were serial.
+	for i, r := range resources {
+		if errs[i] != nil {
+			return nil, domain.NewCatalogLoadFailed(dirs[i], errs[i])
+		}
+		if r.Manifest.ID == "" {
+			return nil, domain.NewInvalidManifest(fmt.Sprintf("resource at %s has no id", dirs[i]))
+		}
+		if _, exists := c.resources[r.Manifest.ID]; exists {
+			return nil, domain.ErrCatalogDuplicateID(r.Manifest.ID)
+		}
+		c.resources[r.Manifest.ID] = r
+	}
 	return c, nil
+}
+
+// maxLoaders bounds the open files of a catalog load.
+const maxLoaders = 8
+
+// loadResources reads every directory; results keep the order of dirs.
+func loadResources(dirs []string) ([]domain.Resource, []error) {
+	resources, errs := make([]domain.Resource, len(dirs)), make([]error, len(dirs))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(maxLoaders, runtime.GOMAXPROCS(0), len(dirs)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := int(next.Add(1)) - 1; i < len(dirs); i = int(next.Add(1)) - 1 {
+				resources[i], errs[i] = manifest.LoadResource(dirs[i])
+			}
+		}()
+	}
+	wg.Wait()
+	return resources, errs
 }
 
 func (c *FSCatalog) Name() string { return c.name }

@@ -7,13 +7,21 @@ The CLI is built with **Cobra** (`internal/cli`). Command handlers stay thin: lo
 | Flag | Default | Purpose |
 |------|---------|---------|
 | `--dir` | `.` | Project root |
-| `--catalog` | resolved | Catalog directory |
+| `--catalog` | resolved, see below | Catalog directory |
 | `--config` | user config path | `config.yaml` location |
 | `--profiles-dir` | `<catalog>/profiles` | Profile YAML directory |
 | `--json` | off | Machine-readable output where supported |
 | `--debug` | off | Structured debug logs on stderr |
 
-Catalog resolution order is documented in the root README.
+The catalog is the first of these that applies:
+
+1. `--catalog`
+2. `BAGENT_CATALOG`, then the catalog in the user config (`config set-catalog`)
+3. `<dir>/catalog`, if the folder exists
+4. the shared catalog, `$XDG_DATA_HOME/bagent/catalog` or `~/.local/share/bagent/catalog`
+   (`%LOCALAPPDATA%\bagent\catalog` on Windows), where the install scripts put it
+
+`fetch`, `import` and `seed` create the shared catalog if nothing else applies.
 
 ## Command overview
 
@@ -179,6 +187,9 @@ left untouched, so re-running is idempotent. `--json` reports `id`, `dest`,
 `files`, and `changed` per skill. The command reads the same resolved catalog as
 every other command, and the global directory is independent of `--dir`.
 
+The install scripts offer to run this for `bagent-cli`. Claude Code reads another folder:
+`bagent skill install --dest ~/.claude/skills`.
+
 ## `import` and `export`
 
 - `bagent import <path>...` reads third-party Markdown into the catalog.
@@ -245,7 +256,8 @@ Other commands ignore `--json` and print their normal text output.
 
 ## Binaries
 
-`cmd/bagent` and `cmd/bgt` are identical except name; both call `cli.Run` with `bootstrap.Adapters()`.
+`bgt` is a link to `bagent` (a copy on Windows). `cmd/bagent` and `cmd/bgt` build the same
+program through `cli.Main`; error messages use the name it was started with.
 
 ## Related reading
 

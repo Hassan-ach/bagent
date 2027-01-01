@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -141,7 +142,7 @@ func TestDashboardApplyThenExtendThenSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Conflict != domain.ConflictBackup || len(cfg.Resources) != 3 || !reflect.DeepEqual(cfg.Languages, []string{"go"}) || !containsString(cfg.Harnesses, "claude") || !containsString(cfg.Harnesses, "cursor") {
+	if cfg.Conflict != domain.ConflictBackup || len(cfg.Resources) != 3 || !reflect.DeepEqual(cfg.Languages, []string{"go"}) || !slices.Contains(cfg.Harnesses, "claude") || !slices.Contains(cfg.Harnesses, "cursor") {
 		t.Fatalf("extending must keep the existing config: %+v", cfg)
 	}
 

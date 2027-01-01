@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/Hassan-ach/bagent/internal/adapters"
@@ -120,11 +121,13 @@ func dashboardData(cmd *cobra.Command, a *app.App) (tui.Data, error) {
 			return data, err
 		}
 		h := dashboardHarness(adapter)
-		h.Configured = data.Initialized && containsString(cfg.Harnesses, name)
+		h.Configured = data.Initialized && slices.Contains(cfg.Harnesses, name)
+		tool := detect.FindTool(name)
+		h.Missing, h.Setup = !tool.Installed, tool.Setup
 		data.Harnesses = append(data.Harnesses, h)
 	}
 	dashboardProfiles(cmd, a, &data)
-	data.Suggested = defaultHarness(a)
+	data.Suggested = suggestedHarness(a)
 
 	data.Search = func(q string) []string {
 		found, err := a.Catalog.Search(ctx, domain.Query{Text: q})
@@ -233,13 +236,13 @@ func dashboardFacets(a *app.App, cfg domain.ProjectConfig, data *tui.Data) error
 	for _, name := range facets.LanguageNames() {
 		data.Languages = append(data.Languages, tui.Facet{
 			Name: name, IDs: facets.Languages[name], On: detected[name],
-			Locked: containsString(cfg.Languages, name),
+			Locked: slices.Contains(cfg.Languages, name),
 		})
 	}
 	for _, name := range facets.StrategyNames() {
 		data.Strategies = append(data.Strategies, tui.Facet{
 			Name: name, IDs: facets.Strategies[name],
-			Locked: containsString(cfg.Strategies, name),
+			Locked: slices.Contains(cfg.Strategies, name),
 		})
 	}
 	return nil
@@ -251,7 +254,7 @@ func orderedHarnesses(a *app.App) []string {
 	names := a.Registry.Names()
 	var out []string
 	for _, name := range harnessOrder {
-		if containsString(names, name) {
+		if slices.Contains(names, name) {
 			out = append(out, name)
 		}
 	}
@@ -321,7 +324,9 @@ func applyDashboard(cmd *cobra.Command, a *app.App, res tui.Result) error {
 		if err != nil {
 			return err
 		}
+		added := res.Harnesses
 		if initialized {
+			added = slices.DeleteFunc(slices.Clone(added), func(name string) bool { return slices.Contains(cfg.Harnesses, name) })
 			cfg.Harnesses = appendUnique(cfg.Harnesses, res.Harnesses...)
 		} else {
 			cfg.Harnesses = appendUnique(nil, res.Harnesses...)
@@ -335,9 +340,31 @@ func applyDashboard(cmd *cobra.Command, a *app.App, res tui.Result) error {
 		cfg.Resources = dedupeSelected(cfg.Resources)
 		a.Log.Info("dashboard applying plan", logging.Op("dashboard"), logging.Path(a.Root),
 			logging.Attr("resources", res.IDs), logging.Attr("harnesses", cfg.Harnesses))
-		return previewAndApply(cmd, a, cfg, false, true, false)
+		if err := previewAndApply(cmd, a, cfg, false, true, false); err != nil {
+			return err
+		}
+		remindMissingTools(cmd, added)
 	}
 	return nil
+}
+
+// remindMissingTools tells how to get the programs the project is ready for.
+func remindMissingTools(cmd *cobra.Command, harnesses []string) {
+	for _, name := range harnesses {
+		if tool := detect.FindTool(name); !tool.Installed {
+			out(cmd, "%s is not installed on this computer. Get it: %s\n", name, tool.Setup)
+		}
+	}
+}
+
+// suggestedHarness prefers a program that is on this computer.
+func suggestedHarness(a *app.App) string {
+	for _, name := range orderedHarnesses(a) {
+		if detect.FindTool(name).Installed {
+			return name
+		}
+	}
+	return defaultHarness(a)
 }
 
 func projectName(root string) string {

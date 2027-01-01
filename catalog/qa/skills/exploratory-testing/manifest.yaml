@@ -1,0 +1,16 @@
+id: exploratory-testing
+name: exploratory-testing
+version: 0.1.0
+type: skill
+category: qa
+description: 'Design and execute structured exploratory testing sessions. Covers Session-Based Test Management (SBTM), charter writing, heuristic-based exploration (HICCUPS, FEW HICCUPS), bug discovery patterns, note-taking templates, and conversion of findings to automated tests. Use when: "exploratory testing," "SBTM," "manual testing," "bug hunting," "test charter," "heuristic testing." Not for: an AI browser agent autonomously exploring the app from a natural-language goal — use agentic-browser-testing. Not for: testing your product''s own AI/LLM features — use ai-system-testing. Related: test-planning, ai-bug-triage, risk-based-testing, agentic-browser-testing.'
+tags:
+- framework
+- qa
+- qa-skills
+- skill
+- strategy
+files:
+- SKILL.md
+- references/heuristics-and-automation.md
+- references/session-templates.md

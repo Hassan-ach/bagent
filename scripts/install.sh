@@ -17,7 +17,7 @@ make -C "$REPO_ROOT" build
 echo "==> Installing bagent and bgt to $INSTALL_DIR"
 mkdir -p "$INSTALL_DIR"
 install -m 0755 "$REPO_ROOT/bin/bagent" "$INSTALL_DIR/bagent"
-install -m 0755 "$REPO_ROOT/bin/bgt"   "$INSTALL_DIR/bgt"
+ln -sf bagent "$INSTALL_DIR/bgt"
 
 echo "==> Installed bagent and bgt to $INSTALL_DIR"
 

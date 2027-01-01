@@ -99,7 +99,7 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 	}
 	root.Flags().Bool("no-tui", false, "print this help instead of opening the dashboard")
 	root.PersistentFlags().String("dir", ".", "project root directory (defaults to current directory)")
-	root.PersistentFlags().String("catalog", "", "catalog source path or configured name (default: config catalog, then <dir>/catalog)")
+	root.PersistentFlags().String("catalog", "", "catalog source path or configured name (default: config catalog, then <dir>/catalog, then the shared catalog)")
 	root.PersistentFlags().String("config", "", "config file path (default: $BAGENT_CONFIG or user config dir)")
 	root.PersistentFlags().String("profiles-dir", "", "profiles directory (default: <catalog>/profiles)")
 	root.PersistentFlags().Bool("json", false, "emit machine-readable JSON where supported")
@@ -116,6 +116,23 @@ func NewRootCommand(adapters ...domain.Adapter) *cobra.Command {
 
 func Run(args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
 	return RunWithInput(os.Stdin, args, stdout, stderr, adapters...)
+}
+
+// Main runs the program and returns its exit code. Errors carry the name it
+// was started with, because the alias is a link to the same binary.
+func Main(adapters ...domain.Adapter) int {
+	if err := Run(os.Args[1:], os.Stdout, os.Stderr, adapters...); err != nil {
+		fmt.Fprintf(os.Stderr, "%s: %v\n", programName(os.Args[0]), err)
+		return 1
+	}
+	return 0
+}
+
+func programName(arg0 string) string {
+	if strings.TrimSuffix(filepath.Base(arg0), ".exe") == Alias {
+		return Alias
+	}
+	return AppName
 }
 
 func RunWithInput(stdin io.Reader, args []string, stdout, stderr io.Writer, adapters ...domain.Adapter) error {
@@ -244,7 +261,11 @@ func resolveCatalog(projectDir, flag string, cfg config.Config, mayCreate bool) 
 		}
 		return p, nil
 	}
-	return filepath.Join(projectDir, "catalog"), nil
+	own := filepath.Join(projectDir, "catalog")
+	if info, err := os.Stat(own); err == nil && info.IsDir() {
+		return own, nil
+	}
+	return config.DefaultCatalogDir(), nil
 }
 
 func catalogMayBeCreated(cmd *cobra.Command) bool {
