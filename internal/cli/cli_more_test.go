@@ -17,6 +17,7 @@ import (
 
 func runCLIAt(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
+	isolateDataDir(t, dir)
 	t.Setenv("BAGENT_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	var stdout, stderr bytes.Buffer
 

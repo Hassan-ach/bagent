@@ -18,7 +18,7 @@ func TestConfigShowMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "catalog: (not set; defaults to <dir>/catalog)") {
+	if !strings.Contains(out, "catalog: (not set; defaults to <dir>/catalog, then ") {
 		t.Fatalf("out:\n%s", out)
 	}
 }
@@ -132,6 +132,7 @@ func TestConfigSetAgentsOnly(t *testing.T) {
 
 func runCLIWithConfig(t *testing.T, dir, cfgPath string, args ...string) (string, error) {
 	t.Helper()
+	isolateDataDir(t, dir)
 
 	_ = os.MkdirAll(filepath.Dir(cfgPath), 0o755)
 	full := append([]string{"--dir", dir, "--config", cfgPath}, args...)
@@ -207,5 +208,26 @@ func TestConfigSetCatalogKeepsHomeRelativePath(t *testing.T) {
 	}
 	if cfg.Catalog.Path != "~/catalog" {
 		t.Fatalf("stored path = %q, want ~/catalog", cfg.Catalog.Path)
+	}
+}
+
+func TestDefaultCatalogDir(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", data)
+	shared := filepath.Join(data, "bagent", "catalog")
+	project := t.TempDir()
+
+	got, err := resolveCatalog(project, "", config.Default(), false)
+	if err != nil || got != shared {
+		t.Fatalf("without a project catalog: got %q, %v, want %q", got, err, shared)
+	}
+
+	own := filepath.Join(project, "catalog")
+	if err := os.Mkdir(own, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, err = resolveCatalog(project, "", config.Default(), false)
+	if err != nil || got != own {
+		t.Fatalf("with a project catalog: got %q, %v, want %q", got, err, own)
 	}
 }

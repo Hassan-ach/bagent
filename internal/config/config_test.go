@@ -97,3 +97,19 @@ func TestLoadInvalidYAML(t *testing.T) {
 		t.Fatal("expected parse error")
 	}
 }
+
+func TestDataDir(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", data)
+	if got := DataDir(); got != filepath.Join(data, "bagent") {
+		t.Errorf("DataDir() = %s, want it under XDG_DATA_HOME", got)
+	}
+	if got := DefaultCatalogDir(); got != filepath.Join(data, "bagent", "catalog") {
+		t.Errorf("DefaultCatalogDir() = %s", got)
+	}
+	// The XDG rules say a relative path must be ignored.
+	t.Setenv("XDG_DATA_HOME", "relative")
+	if got := DataDir(); !filepath.IsAbs(got) {
+		t.Errorf("DataDir() = %s, want an absolute path", got)
+	}
+}

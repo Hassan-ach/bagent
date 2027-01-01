@@ -46,7 +46,7 @@ func newConfigShowCommand() *cobra.Command {
 			out(cmd, "config: %s\n", cfgPath)
 			out(cmd, "install.agents_only: %t\n", cfg.Install.AgentsOnly)
 			if cfg.Catalog.Kind == "" && cfg.Catalog.Path == "" && cfg.Catalog.Repo == "" && cfg.Catalog.URL == "" {
-				out(cmd, "catalog: (not set; defaults to <dir>/catalog)\n")
+				out(cmd, "catalog: (not set; defaults to <dir>/catalog, then %s)\n", config.DefaultCatalogDir())
 			} else {
 				out(cmd, "catalog.kind: %s\n", cfg.Catalog.Kind)
 				if cfg.Catalog.Path != "" {

@@ -13,6 +13,8 @@ REAL_CATALOG="${REAL_CATALOG:-./catalog}"
 PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
 
 TEST_ROOT="${TEST_ROOT:-/tmp/opencode/bagent-test/e2e-run}"
+# Keep the default catalog out of the real home folder.
+export XDG_DATA_HOME="$TEST_ROOT/data"
 
 FAIL_COUNT=0
 PASS_COUNT=0

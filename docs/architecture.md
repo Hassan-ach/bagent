@@ -98,7 +98,7 @@ Every command (except `config`) runs `PersistentPreRunE`:
 
 1. Resolve project `--dir` (default `.`).
 2. Load user config (`config.LoadPath`).
-3. Resolve catalog: flag → env/config → `<dir>/catalog`.
+3. Resolve catalog: flag → env/config → `<dir>/catalog` if it exists → the shared catalog (`config.DefaultCatalogDir`).
 4. Layer the project's own catalog (`<dir>/.agents`, where `fetch --to project` keeps manifests beside installed copies) over it when present; a legacy `.agents/fetched` tree is still read.
 5. `app.NewWithCatalog(dir, layeredCatalog, adapters...)` (the adapters are injected by the binary, normally `bootstrap.Adapters()`).
 
