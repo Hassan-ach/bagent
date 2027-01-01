@@ -12,13 +12,16 @@ param(
     [string]$Dir,
     [string]$DataDir,
     [switch]$NoCatalog,
+    [switch]$Skill,
+    [switch]$NoSkill,
+    [switch]$Yes,
     [switch]$NoPath,
     [switch]$Uninstall,
     [switch]$Help
 )
 
 function Install-Bagent {
-    param($Version, $Dir, $DataDir, $NoCatalog, $NoPath, $Uninstall, $Help)
+    param($Version, $Dir, $DataDir, $NoCatalog, $Skill, $NoSkill, $Yes, $NoPath, $Uninstall, $Help)
 
     # Local to this function: the caller's session keeps its own settings.
     # Failures are thrown, because exit would close the user's window.
@@ -136,12 +139,53 @@ function Install-Bagent {
         $bagent = Join-Path $Dir 'bagent.exe'
         $config = @(& $bagent config show)
         if ($config -match '^catalog: \(not set') {
-            & $bagent config set-catalog $catalog | Out-Null
+            $saved = & $bagent config set-catalog $catalog | Select-Object -First 1
             if ($LASTEXITCODE -ne 0) { Fail "could not configure the catalog; run: bagent config set-catalog `"$catalog`"" }
+            Say "    $saved"
         } elseif ($config -notcontains "catalog.path: $catalog") {
             $current = $config -match '^catalog\.(path|repo|url): ' -replace '^catalog\.\w+: ', '' | Select-Object -First 1
             Say "    your configured catalog is unchanged: $current"
             Say "    to use the new one: bagent config set-catalog `"$catalog`""
+        }
+    }
+
+    # Confirm-Choice returns whether the user agrees. Enter means yes; $default is
+    # used when PowerShell runs with -NonInteractive and refuses to ask.
+    function Confirm-Choice($question, $default) {
+        if ($env:BAGENT_ANSWERS) { # set by the tests, one letter per question
+            $answer = $env:BAGENT_ANSWERS.Substring(0, 1)
+            $env:BAGENT_ANSWERS = $env:BAGENT_ANSWERS.Substring(1)
+        } else {
+            try { $answer = Read-Host "$question [Y/n]" } catch { return $default }
+        }
+        return (-not $answer) -or ($answer -match '^\s*(y|$)')
+    }
+
+    # Install-Skill copies the bagent-cli skill. A copy the user edited is kept: it
+    # no longer has the checksum saved when it was installed.
+    function Install-Skill($from) {
+        $source = Get-ChildItem -Path (Join-Path $from '*/skills/bagent-cli/SKILL.md') | Select-Object -First 1
+        if (-not $source) {
+            Say "    release $Version has no bagent skill; skipped"
+            return
+        }
+        $record = Join-Path $DataDir 'skill.sha256'
+        if (Test-Path -LiteralPath $skillFile) {
+            $current = (Get-FileHash -LiteralPath $skillFile -Algorithm SHA256).Hash
+            $known = if (Test-Path -LiteralPath $record) { [IO.File]::ReadAllText($record).Trim() }
+            if ($current -ne $known -and $current -ne (Get-FileHash -LiteralPath $source.FullName -Algorithm SHA256).Hash) {
+                Say "    you changed $skillFile, so it was kept"
+                Say '    to replace it: bagent skill install --force'
+                return
+            }
+        }
+        # --dir keeps a project in the current folder out of it.
+        & (Join-Path $Dir 'bagent.exe') skill install --force --catalog $from --dir $tmp | Out-Null
+        if ($LASTEXITCODE -ne 0) { Fail 'could not install the skill' }
+        New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+        [IO.File]::WriteAllText($record, (Get-FileHash -LiteralPath $skillFile -Algorithm SHA256).Hash)
+        if (Test-Path -LiteralPath (Join-Path $userHome '.claude')) {
+            Say '    Claude Code reads another folder: bagent skill install --dest ~/.claude/skills'
         }
     }
 
@@ -166,17 +210,22 @@ function Install-Bagent {
 
     if ($Help) {
         Say @'
-Install bagent (and its alias bgt) with the resource catalog.
+Install bagent (and its alias bgt), with the resource catalog and the skill that
+teaches coding agents to use bagent. In a terminal, it asks about those two.
 
 Options:
   -Version <x.y.z>  release to install (default: latest)
   -Dir <path>       where the programs go (default: %LOCALAPPDATA%\Programs\bagent)
   -DataDir <path>   where the catalog goes (default: %LOCALAPPDATA%\bagent)
-  -NoCatalog        install the programs only
+  -NoCatalog        do not install the catalog
+  -Skill            install the bagent-cli skill to ~/.agents/skills
+  -NoSkill          do not install the skill
+  -Yes              install both without asking
   -NoPath           do not add the programs to your PATH
-  -Uninstall        remove the programs; the catalog and your settings are kept
+  -Uninstall        remove the programs; the catalog, skill and settings are kept
   -Help             show this help
 
+Without a terminal, the catalog is installed and the skill is not, unless you say so.
 Run it again to update. Resources and profiles you added to the catalog are kept.
 '@
         return
@@ -184,10 +233,18 @@ Run it again to update. Resources and profiles you added to the catalog are kept
 
     if (-not $env:LOCALAPPDATA -and -not ($Dir -and $DataDir)) { Fail 'LOCALAPPDATA is not set; use -Dir and -DataDir' }
     if (-not $Dir) { $Dir = Join-Path $env:LOCALAPPDATA 'Programs\bagent' }
-    if (-not $DataDir) { $DataDir = Join-Path $env:LOCALAPPDATA 'bagent' }
+    if (-not $DataDir) {
+        # bagent looks in the same place.
+        $xdg = $env:XDG_DATA_HOME
+        $share = if ($xdg -and [IO.Path]::IsPathRooted($xdg)) { $xdg } else { $env:LOCALAPPDATA }
+        $DataDir = Join-Path $share 'bagent'
+    }
     $shell = $ExecutionContext.SessionState.Path
     $Dir = $shell.GetUnresolvedProviderPathFromPSPath($Dir).TrimEnd('\')
     $DataDir = $shell.GetUnresolvedProviderPathFromPSPath($DataDir).TrimEnd('\')
+    # The home folder as bagent itself sees it.
+    $userHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
+    $skillFile = Join-Path $userHome '.agents/skills/bagent-cli/SKILL.md'
 
     if ($Uninstall) {
         foreach ($name in 'bagent.exe', 'bgt.exe', 'bagent.exe.old', 'bgt.exe.old') {
@@ -197,12 +254,25 @@ Run it again to update. Resources and profiles you added to the catalog are kept
         if (-not $NoPath) { Edit-UserPath $false | Out-Null }
         Say "Removed bagent and bgt from $Dir."
         if (Test-Path -LiteralPath $DataDir) { Say "The catalog is still in $DataDir. It may hold resources and profiles you added." }
+        if (Test-Path -LiteralPath $skillFile) { Say "The bagent skill is still in $(Split-Path $skillFile)." }
         return
     }
 
     if (-not [Environment]::Is64BitOperatingSystem) { Fail "no build for 32-bit Windows; build from source: $repo" }
     # Older systems do not offer TLS 1.2 by default, and GitHub requires it.
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+    # What to install besides the programs: options first, then what is already
+    # here (so a second run updates it), then the user.
+    $canAsk = $env:BAGENT_ANSWERS -or (-not $env:CI -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected)
+    $catalogDir = Join-Path $DataDir 'catalog'
+    $withCatalog = if ($NoCatalog) { $false }
+    elseif ($Yes -or -not $canAsk -or (Test-Path -LiteralPath $catalogDir)) { $true }
+    else { Confirm-Choice "Install the resource catalog to ${catalogDir}?" $true }
+    $withSkill = if ($NoSkill) { $false }
+    elseif ($Skill -or $Yes -or (Test-Path -LiteralPath $skillFile)) { $true }
+    elseif (-not $canAsk) { $false }
+    else { Confirm-Choice "Install the bagent skill for your coding agents to $(Split-Path $skillFile)?" $false }
 
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('bagent-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -229,7 +299,7 @@ Run it again to update. Resources and profiles you added to the catalog are kept
         Step "Downloading bagent $Version for Windows"
         $name = "bagent_${Version}_windows_amd64"
         Expand-Archive -LiteralPath (Get-Release "$name.zip") -DestinationPath $tmp -Force
-        if (-not $NoCatalog) {
+        if ($withCatalog -or $withSkill) {
             Step 'Downloading the catalog'
             $catalogSource = Get-Catalog
         }
@@ -238,11 +308,15 @@ Run it again to update. Resources and profiles you added to the catalog are kept
         Step "Installing to $Dir"
         New-Item -ItemType Directory -Force -Path $Dir | Out-Null
         foreach ($program in 'bagent.exe', 'bgt.exe') { Put-Binary (Join-Path (Join-Path $tmp $name) $program) $program }
-        if (-not $NoCatalog) {
+        if ($withCatalog) {
             New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
             Step "Installing the catalog to $(Join-Path $DataDir 'catalog')"
             Install-Catalog $catalogSource
             Set-Catalog
+        }
+        if ($withSkill) {
+            Step "Installing the bagent skill to $(Split-Path $skillFile)"
+            Install-Skill $catalogSource
         }
 
         Say ''
@@ -253,6 +327,9 @@ Run it again to update. Resources and profiles you added to the catalog are kept
             Say 'It was added to your PATH. Terminals that are already open need a restart.'
         }
         if (-not $NoPath -and ($env:Path -split ';') -notcontains $Dir) { $env:Path = "$env:Path;$Dir" }
+        if (@(& (Join-Path $Dir 'bagent.exe') config show) -match '^catalog: \(not set') {
+            Say 'No catalog is set. Run this again to install it, or use yours: bagent config set-catalog <path>'
+        }
         Say 'Then, in a project:  cd my-project; bagent'
     } finally {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
@@ -260,4 +337,4 @@ Run it again to update. Resources and profiles you added to the catalog are kept
 }
 
 # Called last, so a download cut short runs nothing.
-Install-Bagent $Version $Dir $DataDir $NoCatalog $NoPath $Uninstall $Help
+Install-Bagent $Version $Dir $DataDir $NoCatalog $Skill $NoSkill $Yes $NoPath $Uninstall $Help

@@ -114,7 +114,7 @@ resources:
     <div>
       <h3>Linux and macOS</h3>
       <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh</code><button type="button">Copy</button></div>
-      <p>Installs the binary and the catalog, after checking the binary's SHA-256. Run it again to update: resources and profiles you added are kept.</p>
+      <p>Checks the binary's SHA-256, then asks if you want the catalog and the skill that teaches your agents to use bagent. Run it again to update: resources and profiles you added are kept.</p>
     </div>
     <div>
       <h3>From source, with Go 1.23</h3>
@@ -126,7 +126,7 @@ bagent config set-catalog "$PWD/catalog"</code><button type="button">Copy</butto
     <div>
       <h3>Windows</h3>
       <div class="cmd"><code>irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1 | iex</code><button type="button">Copy</button></div>
-      <p>Run it in PowerShell. It installs for your user only and adds bagent to your PATH.</p>
+      <p>Run it in PowerShell. It asks the same questions, installs for your user only and adds bagent to your PATH.</p>
     </div>
   </div>
   <h3>Then, in your project</h3>

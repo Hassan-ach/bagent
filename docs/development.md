@@ -85,6 +85,11 @@ On update, files shipped by the previous release (listed in `catalog.files`) are
 and everything else in the catalog is kept. The old catalog stays in `catalog.previous`.
 `tests/e2e/shell/test_install.sh` covers this offline with a fake release.
 
+Both scripts ask about the catalog and the `bagent-cli` skill only when neither an option
+nor an earlier install settles it. The checksum of the installed skill is kept in
+`skill.sha256`, so an update replaces it only if the user did not edit it. The tests answer
+the questions through `BAGENT_TTY` (a file) and `BAGENT_ANSWERS` (Windows).
+
 `install.ps1` does the same on Windows. Keep it ASCII and compatible with PowerShell 5.1.
 `tests/e2e/windows/test_install.ps1` runs in CI on both PowerShell 5.1 and 7.
 

@@ -6,6 +6,11 @@
 
 **Universal Agent Toolkit** — define coding-agent capabilities once in a catalog, pick what each project needs, and render them for Claude Code, Cursor, OpenCode, Codex, or Gemini.
 
+<p align="center">
+  <a href="assets/bagent-intro.mp4"><img src="assets/bagent-intro.jpg" alt="The word BAGENT in glowing mauve letters, reflected on dark water" width="640"></a><br>
+  <a href="assets/bagent-intro.mp4">Watch the intro</a> (42 seconds, with sound)
+</p>
+
 | | |
 |---|---|
 | **CLI** | `bagent` (alias `bgt`) |
@@ -22,21 +27,31 @@ On Linux and macOS:
 curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh
 ```
 
-This checks the binary's SHA-256, installs `bagent` and `bgt` to `~/.local/bin`, puts
-the catalog in `~/.local/share/bagent/catalog` and configures it. It needs no `sudo` and
-does not edit your shell profile. Run it again to update: resources and profiles you
-added to the catalog are kept.
+This checks the binary's SHA-256 and installs `bagent` and `bgt` to `~/.local/bin`. In a
+terminal it then asks about two optional parts:
+
+- the **resource catalog**, in `~/.local/share/bagent/catalog`. The installer also writes
+  the config file that points bagent at it, unless you already chose a catalog.
+- the **`bagent-cli` skill**, in `~/.agents/skills/bagent-cli`. It teaches your coding
+  agents to use bagent themselves.
+
+It needs no `sudo` and does not edit your shell profile. Run it again to update: resources
+and profiles you added to the catalog are kept, and so is a skill you edited.
 
 | Option | Effect |
 |---|---|
 | `--version 0.1.0` | install a given release instead of the latest |
 | `--dir <path>`, `--data-dir <path>` | choose where the binaries and the catalog go |
-| `--no-catalog` | install the binaries only |
-| `--uninstall` | remove the binaries, keep the catalog and your settings |
+| `--no-catalog` | do not install the catalog |
+| `--skill`, `--no-skill` | install the `bagent-cli` skill, or not, without asking |
+| `--yes` | install the catalog and the skill without asking |
+| `--uninstall` | remove the binaries, keep the catalog, the skill and your settings |
 
+Without a terminal, for example in CI, the catalog is installed and the skill is not.
 Pass options after `sh -s --`, for example `curl -fsSL <url> | sh -s -- --version 0.1.0`.
 
-> Release 0.1.0 predates the dashboard. Until the next release, build from source to get it.
+> Release 0.1.0 has neither the dashboard nor the `bagent-cli` skill. Until the next
+> release, build from source to get them.
 
 On Windows, in PowerShell:
 
@@ -44,10 +59,10 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1 | iex
 ```
 
-It does the same checks, installs to `%LOCALAPPDATA%\Programs\bagent` with the catalog in
+It asks the same questions and does the same checks, installs to `%LOCALAPPDATA%\Programs\bagent` with the catalog in
 `%LOCALAPPDATA%\bagent`, and adds bagent to your user PATH. It needs no administrator
-rights. The options are `-Version`, `-Dir`, `-DataDir`, `-NoCatalog`, `-NoPath` and
-`-Uninstall`:
+rights. The options are `-Version`, `-Dir`, `-DataDir`, `-NoCatalog`, `-Skill`,
+`-NoSkill`, `-Yes`, `-NoPath` and `-Uninstall`:
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1))) -Version 0.1.0
@@ -66,10 +81,11 @@ make install        # installs bagent and bgt to ~/.local/bin
 Optional: put `bin/` on your `PATH`, or call `./bin/bagent` directly.
 
 After a source install, point bagent at your catalog once (stored in user
-config; the install scripts do this for you):
+config; the install scripts do this for you), and install the skill if you want it:
 
 ```bash
 bagent config set-catalog /path/to/bagent/catalog
+bagent skill install
 ```
 
 From any project directory:
@@ -182,7 +198,8 @@ Commands: `bagent config show`, `bagent config set-catalog <path|github:owner/re
 
 1. `--catalog <dir>`
 2. `BAGENT_CATALOG` or user config `catalog.path`
-3. `<project>/catalog` (implicit default; may be absent)
+3. `<project>/catalog`, if the folder exists
+4. `~/.local/share/bagent/catalog`, the shared catalog the install scripts create
 
 The project tree (`.agents/`, where `fetch --to project` keeps manifests beside installed copies) is layered on top of the resolved catalog, so its resources win on duplicate IDs for `Get`/`List` (`Search` keeps the best-scoring copy). A legacy `.agents/fetched/` catalog is still read.
 

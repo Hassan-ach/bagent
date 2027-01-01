@@ -31,6 +31,9 @@ function New-Release($version, $resource) {
     Write-File "$stage/catalog/baseline.yaml" 'resources: []'
     Write-File "$stage/catalog/$resource/file" $version
     Write-File "$stage/catalog/profiles/shipped.yaml" 'id: shipped'
+    $skillDir = "$stage/catalog/engineering/skills/bagent-cli"
+    Write-File "$skillDir/SKILL.md" "# bagent-cli $version"
+    Copy-Item (Join-Path $PSScriptRoot '../../../catalog/engineering/skills/bagent-cli/manifest.yaml') $skillDir
     $tar = if ($onWindows) { "$env:SystemRoot\System32\tar.exe" } else { 'tar' }
     & $tar -czf "$rel/bagent_${version}_catalog.tar.gz" -C $stage catalog
     $sums = Get-ChildItem $rel -Filter 'bagent_*' | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLower() + '  ' + $_.Name }
@@ -51,6 +54,11 @@ function Install([hashtable]$options) {
 
 New-Item -ItemType Directory -Path $root | Out-Null
 $env:BAGENT_CONFIG = $configFile
+$env:CI = 'true' # no questions, except where a test answers them
+$homes = $env:USERPROFILE, $env:HOME
+$env:USERPROFILE = $env:HOME = Join-Path $root 'home'
+$skill = Join-Path $root 'home/.agents/skills/bagent-cli/SKILL.md'
+function Get-Skill { if (Test-Path $skill) { [IO.File]::ReadAllText($skill) } }
 $env:BAGENT_RELEASES_URL = 'file:///' + $root.Replace('\', '/').TrimStart('/').Replace(' ', '%20') + '/rel'
 try {
     New-Release '1.0.0' 'old'
@@ -58,6 +66,11 @@ try {
     Check 'install reports the version' ($out -match 'bagent 1\.0\.0 is installed')
     Check 'install puts both programs' ((Test-Path "$bin/bagent.exe") -and (Test-Path "$bin/bgt.exe"))
     Check 'install configures the catalog' (@(& $Bagent config show) -contains "catalog.path: $catalog")
+
+    Check 'install names the config file' ($out -match 'Saved catalog config')
+    Check 'no skill without a terminal or -Skill' (-not (Test-Path $skill))
+    $out = Install @{ Skill = $true }
+    Check '-Skill installs the skill' ((Get-Skill) -eq '# bagent-cli 1.0.0')
 
     Write-File "$catalog/profiles/mine.yaml" 'id: mine'
     New-Release '1.1.0' 'new'
@@ -70,6 +83,23 @@ try {
     Check 'update adds new files' ((Get-Content "$catalog/new/file" -ErrorAction SilentlyContinue) -eq '1.1.0')
     Check 'update drops removed files' (-not (Test-Path "$catalog/old"))
     Check 'update keeps the previous catalog' (Test-Path "$catalog.previous/old/file")
+
+    Check 'update refreshes the skill' ((Get-Skill) -eq '# bagent-cli 1.1.0')
+
+    Write-File $skill 'mine'
+    $out = Install @{ Skill = $true }
+    Check 'own skill is kept' ((Get-Skill) -eq 'mine' -and $out -match 'skill install --force')
+
+    # Questions: no to the catalog, yes to the skill.
+    Remove-Item $skill
+    $env:BAGENT_ANSWERS = 'ny'
+    $env:BAGENT_CONFIG = Join-Path $root 'other.yaml'
+    $data2 = Join-Path $root 'data two'
+    $out = Install @{ DataDir = $data2 }
+    Check 'a declined catalog is not installed' (-not (Test-Path "$data2/catalog") -and -not (Test-Path $env:BAGENT_CONFIG))
+    Check 'a declined catalog explains the next step' ($out -match 'No catalog is set')
+    Check 'the skill installs without the catalog' ((Get-Skill) -eq '# bagent-cli 1.1.0')
+    $env:BAGENT_CONFIG = $configFile
 
     $own = Join-Path $root 'stage/1.0.0/catalog'
     & $Bagent config set-catalog $own | Out-Null
@@ -112,6 +142,7 @@ try {
     Check 'uninstall removes the programs' (-not (Test-Path "$bin/bagent.exe") -and -not (Test-Path "$bin/bgt.exe"))
     Check 'uninstall keeps the catalog' (Test-Path "$catalog/profiles/mine.yaml")
 } finally {
+    $env:USERPROFILE, $env:HOME = $homes
     Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($script:failed) { throw "$($script:failed) check(s) failed" }

@@ -7,27 +7,40 @@ bagent defines capabilities once in a **catalog** (`catalog/<category>/<type>/<i
 ## Install
 
 ```bash
-git clone https://github.com/Hassan-ach/bagent
-cd bagent
-make build          # bin/bagent, bin/bgt
-export PATH="$PWD/bin:$PATH"
-bagent --version    # bagent version 0.1.0
+# Linux, macOS
+curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh
+# Windows, in PowerShell
+irm https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.ps1 | iex
 ```
 
-## Configure catalog (create your personal catalog)
+In a terminal the installer asks whether to install the catalog and this skill. From an agent or CI, answer with options: `curl -fsSL <url> | sh -s -- --yes` installs both, `--no-catalog` and `--no-skill` leave one out. It writes the config file that points at the catalog. Running it again updates and keeps what the user added.
+
+From source (needs Go 1.23+):
 
 ```bash
-# Use the shipped catalog
-bagent config set-catalog /path/to/bagent/catalog
+git clone https://github.com/Hassan-ach/bagent
+cd bagent
+make install        # bagent and bgt in ~/.local/bin
+bagent config set-catalog "$PWD/catalog"
+bagent --version
+```
 
-# Or a personal fork (recommended — you control versions)
+## Configure the catalog
+
+The installer puts the catalog in `~/.local/share/bagent/catalog` (`%LOCALAPPDATA%\bagent\catalog` on Windows). To use another one, for example a personal fork where you control versions:
+
+```bash
 git clone https://github.com/Hassan-ach/bagent ~/my-bagent-catalog
 bagent config set-catalog ~/my-bagent-catalog/catalog
 
 bagent config show   # --json for machine-readable output
 ```
 
-User config: `~/.config/bagent/config.yaml` (Linux), overridable via `BAGENT_CONFIG` / `BAGENT_CATALOG`. Resolution: `--catalog` → env/config → `<project>/catalog`, then the project tree (`.agents/`, including resources fetched with `fetch --to project`) is layered on top and wins on duplicate IDs for `Get`/`List` (`Search` keeps the best-scoring copy). Only local paths are resolved today (`github:`/`git:` stored but not yet resolved).
+`bagent config show` prints the config file path, which `BAGENT_CONFIG` overrides. Resolution: `--catalog` → `BAGENT_CATALOG` → config → `<project>/catalog` if it exists → the shared catalog above. The project tree (`.agents/`, including resources fetched with `fetch --to project`) is then layered on top and wins on duplicate IDs for `Get`/`List` (`Search` keeps the best-scoring copy). Only local paths are resolved today (`github:`/`git:` stored but not yet resolved).
+
+## Dashboard
+
+`bagent` without a command opens a full-screen dashboard for people (choose harnesses, compose, search the catalog, review the plan, create profiles). Agents should use the commands below: without a terminal, `bagent` prints the help.
 
 ## Set up an existing project
 
@@ -136,6 +149,7 @@ bagent skill install                      # installs bagent-cli
 bagent skill install stacked-delivery      # any catalog skill ID
 bagent skill install --dest /opt/skills    # override the destination
 bagent skill install --force              # overwrite files whose content differs
+bagent skill install --dest ~/.claude/skills   # where Claude Code looks
 ```
 
 Re-running is idempotent; identical files are skipped. `--json` reports `id`,
@@ -188,14 +202,10 @@ bagent import <path>...   # third-party Markdown into catalog (--type skill|agen
 bagent export <dest>      # snapshot: config.yaml, manifest.json, lockfile (requires .agents/config.yaml)
 ```
 
-## Quick reference — personal catalog from scratch
+## Quick reference
 
 ```bash
-git clone https://github.com/Hassan-ach/bagent ~/bagent && cd ~/bagent && make build
-export PATH="$HOME/bagent/bin:$PATH"
-
-git clone https://github.com/Hassan-ach/bagent ~/my-bagent-catalog
-bagent config set-catalog ~/my-bagent-catalog/catalog
+curl -fsSL https://raw.githubusercontent.com/Hassan-ach/bagent/main/install.sh | sh -s -- --yes
 bagent config show
 
 cd ~/my-project

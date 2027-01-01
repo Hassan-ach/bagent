@@ -19,6 +19,9 @@ All notable changes to bagent are documented here. The format follows
   catalog archive.
 - `website/`: a presentation site, as a separate package with no dependencies,
   published by a GitHub Pages workflow once Pages is on.
+- Both install scripts ask whether to install the catalog and the `bagent-cli` skill, and
+  write the config file that points at the catalog. `--skill`, `--no-skill`,
+  `--no-catalog` and `--yes` answer in advance.
 - `install.ps1` installs a release on Windows, with the same checks and updates as
   `install.sh`, and adds bagent to the user PATH.
 - QA catalog: 50 testing skills from petrkindlmann/qa-skills (MIT), the `qa-engineer`
@@ -32,6 +35,9 @@ All notable changes to bagent are documented here. The format follows
 
 ### Changed
 
+- Without a configured catalog and without `<dir>/catalog`, bagent uses the shared
+  `~/.local/share/bagent/catalog`. `fetch`, `import` and `seed` used to create
+  `<dir>/catalog` in that case.
 - `init` asks for the harnesses first. In `init` and `fetch`, the left arrow
   returns to the previous step with its choices kept, and the right arrow goes on.
 - The dashboard lists the harnesses installed on the computer. The others are one
