@@ -9,7 +9,7 @@ fake_release() { # root version resource-name
       stage="$1/stage/bagent_$2_${os}_${arch}"
       mkdir -p "$stage"
       cp "$BAGENT_BIN" "$stage/bagent"
-      cp "$BAGENT_BIN" "$stage/bgt"
+      ln -s bagent "$stage/bgt"
       tar -czf "$rel/bagent_$2_${os}_${arch}.tar.gz" -C "$1/stage" "bagent_$2_${os}_${arch}"
     done
   done

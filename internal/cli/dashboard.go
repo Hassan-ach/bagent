@@ -324,7 +324,9 @@ func applyDashboard(cmd *cobra.Command, a *app.App, res tui.Result) error {
 		if err != nil {
 			return err
 		}
+		added := res.Harnesses
 		if initialized {
+			added = slices.DeleteFunc(slices.Clone(added), func(name string) bool { return slices.Contains(cfg.Harnesses, name) })
 			cfg.Harnesses = appendUnique(cfg.Harnesses, res.Harnesses...)
 		} else {
 			cfg.Harnesses = appendUnique(nil, res.Harnesses...)
@@ -341,7 +343,7 @@ func applyDashboard(cmd *cobra.Command, a *app.App, res tui.Result) error {
 		if err := previewAndApply(cmd, a, cfg, false, true, false); err != nil {
 			return err
 		}
-		remindMissingTools(cmd, res.Harnesses)
+		remindMissingTools(cmd, added)
 	}
 	return nil
 }

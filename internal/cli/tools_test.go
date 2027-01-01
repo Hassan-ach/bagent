@@ -58,6 +58,15 @@ func TestDashboardMarksMissingTools(t *testing.T) {
 	if !strings.Contains(got, "gemini is not installed on this computer. Get it: npm install -g @google/gemini-cli") || strings.Contains(got, "codex is not installed") {
 		t.Errorf("only the missing tool needs a reminder:\n%s", got)
 	}
+
+	output.Reset()
+	res.IDs = []string{"git-rules"}
+	if err := applyDashboard(cmd, a, res); err != nil {
+		t.Fatal(err)
+	}
+	if got := output.String(); strings.Contains(got, "is not installed") {
+		t.Errorf("a harness the project already has needs no reminder:\n%s", got)
+	}
 }
 
 func TestInitListsInstalledHarnessesFirst(t *testing.T) {
